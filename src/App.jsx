@@ -53,6 +53,8 @@ export default function App() {
   const [showCatalogTopButton, setShowCatalogTopButton] = useState(false);
   const publicRequestIdRef = useRef(0);
   useEffect(() => {
+    // При переходе на другой раздел открываем его с начала страницы.
+    window.scrollTo(0, 0);
     const updateCatalogTopButton = () => setShowCatalogTopButton(tab === 'catalog' && window.scrollY > 320);
     updateCatalogTopButton();
     window.addEventListener('scroll', updateCatalogTopButton, { passive: true });
