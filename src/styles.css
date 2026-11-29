@@ -1546,7 +1546,7 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
   box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 18px rgba(155,125,255,.16);
 }
 .surprise-icon svg{filter:drop-shadow(0 0 7px rgba(222,211,255,.48));transform:rotate(-9deg)}
-.surprise-arrow{color:#fff;font-size:25px;font-weight:300;text-shadow:0 0 14px rgba(255,255,255,.7)}
+.surprise-arrow{display:inline-flex;align-items:center;justify-content:center;font-size:25px;line-height:1;filter:drop-shadow(0 0 8px rgba(222,211,255,.42));animation:surprise-tap 1.7s ease-in-out infinite}\n@keyframes surprise-tap{0%,65%,100%{transform:translateY(0) scale(1)}78%{transform:translateY(3px) scale(.94)}88%{transform:translateY(-1px) scale(1.02)}}
 .surprise-roulette{
   z-index:1;
   border-color:rgba(177,158,255,.38);
