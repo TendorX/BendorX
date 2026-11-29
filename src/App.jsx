@@ -5,7 +5,7 @@ import {
   ChevronDown, ChevronRight, CircleHelp, Clock3, Crown, ExternalLink, Eye, FileText,
   Filter, Flame, Grid2X2, Heart, Home, ImagePlus, LayoutDashboard, LoaderCircle,
   LogIn, List, Menu, MessageCircle, Plus, RefreshCw, Search, Send, ShieldCheck,
-  SlidersHorizontal, Sparkles, Dices, Star, ThumbsUp, Trash2, Trophy, Users, X, Pencil
+  SlidersHorizontal, Sparkles, Dices, Star, ThumbsUp, Trash2, Trophy, Users, X
 } from 'lucide-react';
 
 const CFG = window.CFG || {};
@@ -77,11 +77,6 @@ export default function App() {
   const [selectedPublication, setSelectedPublication] = useState(null);
   const [publicationStats, setPublicationStats] = useState(null);
   const [publicationStatsLoading, setPublicationStatsLoading] = useState(false);
-  const [editingPublication, setEditingPublication] = useState(null);
-  const [editDraft, setEditDraft] = useState(null);
-  const [editImageFile, setEditImageFile] = useState(null);
-  const [editImagePreview, setEditImagePreview] = useState('');
-  const [editSubmitting, setEditSubmitting] = useState(false);
   const [profilePage, setProfilePage] = useState('main');
   const [add, setAdd] = useState({ title: '', link: '', description: '', category_ids: [], kind: 'channel', tags: '', card_theme: 'violet', card_emoji: null });
   const [addCategoriesOpen, setAddCategoriesOpen] = useState(false);
@@ -290,8 +285,8 @@ export default function App() {
 
   const loadMe = useCallback(async () => {
     if (!initData) { setMe(null); return; }
-    const [data, edits] = await Promise.all([api('me'), api('my_edits')]);
-    setMe(data ? { ...data, community_edits: edits || [] } : null);
+    const data = await api('me');
+    setMe(data || null);
   }, [api, initData]);
 
   const loadAdmin = useCallback(async () => {
@@ -463,84 +458,6 @@ export default function App() {
     }
   };
 
-  const openEditPublication = async (item) => {
-    try {
-      const detail = await api('community_edit_detail', { id: item.id });
-      setEditingPublication(detail);
-      setEditDraft({
-        title: detail.title || '',
-        description: detail.description || '',
-        kind: detail.kind || 'channel',
-        category_ids: (detail.category_ids || []).map(Number),
-        avatar_path: detail.avatar_path || ''
-      });
-      setEditImageFile(null);
-      setEditImagePreview('');
-    } catch (err) {
-      notify(err.message || 'Не удалось открыть редактор профиля');
-    }
-  };
-
-  const uploadEditAvatar = async () => {
-    if (!editImageFile) return editDraft?.avatar_path || '';
-    if (!supabase) throw new Error('Supabase не настроен');
-    if (editImageFile.size > 8 * 1024 * 1024) throw new Error('Изображение должно быть меньше 8 МБ');
-    const normalized = await new Promise((resolve, reject) => {
-      const image = new Image();
-      const url = URL.createObjectURL(editImageFile);
-      image.onload = () => {
-        const canvas = document.createElement('canvas');
-        const scale = Math.min(1, 1200 / Math.max(image.width, image.height));
-        canvas.width = Math.max(1, Math.round(image.width * scale));
-        canvas.height = Math.max(1, Math.round(image.height * scale));
-        canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-        URL.revokeObjectURL(url);
-        canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Не удалось обработать изображение')), 'image/jpeg', 0.86);
-      };
-      image.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Не удалось прочитать изображение')); };
-      image.src = url;
-    });
-    const signed = await api('upload_url');
-    const { error: uploadError } = await supabase.storage.from('community-media').uploadToSignedUrl(
-      signed.path, signed.token, normalized, { contentType: 'image/jpeg' }
-    );
-    if (uploadError) throw new Error(`Не удалось загрузить изображение: ${uploadError.message}`);
-    return signed.path;
-  };
-
-  const submitCommunityEdit = async (event) => {
-    event.preventDefault();
-    if (!editingPublication || !editDraft) return;
-    if (editDraft.title.trim().length < 2) return notify('Название должно содержать минимум 2 символа.');
-    if (editDraft.description.trim().length > 500) return notify('Описание слишком длинное.');
-    if (!editDraft.category_ids.length || editDraft.category_ids.length > 3) return notify('Выбери от 1 до 3 категорий.');
-    setEditSubmitting(true);
-    try {
-      const avatarPath = await uploadEditAvatar();
-      await api('submit_edit', {
-        id: editingPublication.id,
-        title: editDraft.title.trim(),
-        description: editDraft.description.trim(),
-        kind: editDraft.kind,
-        categories: editDraft.category_ids,
-        avatar_path: avatarPath
-      });
-      setEditingPublication(null);
-      setEditDraft(null);
-      setEditImageFile(null);
-      setEditImagePreview('');
-      await reloadEverything();
-      if (selectedPublication?.id === editingPublication.id) {
-        setSelectedPublication((current) => current ? { ...current, edit_status: 'pending' } : current);
-      }
-      notify('Изменения отправлены на модерацию. Текущий профиль пока остаётся опубликованным.');
-    } catch (err) {
-      notify(err.message || 'Не удалось отправить изменения');
-    } finally {
-      setEditSubmitting(false);
-    }
-  };
-
   const openTelegram = (target) => {
     const value = String(target || '').trim();
     if (!value) return notify('У сообщества нет доступной ссылки Telegram.');
@@ -660,15 +577,6 @@ export default function App() {
     } catch (err) { notify(err.message); }
   };
 
-  const moderateEdit = async (item, status, reason = '') => {
-    try {
-      await api('moderate_edit', { revision_id: item.revision_id || item.id, status, reason });
-      setRejecting(null); setRejectReason(''); setSelectedQueueItem(null);
-      await reloadEverything();
-      notify(status === 'approved' ? 'Новая версия профиля опубликована' : 'Изменения отклонены. Старый профиль сохранён.');
-    } catch (err) { notify(err.message); }
-  };
-
   const adminDelete = async (item) => {
     if (!window.confirm(`Полностью удалить «${item.title}»? Запись, голоса и избранное будут удалены без возможности восстановления. После этого сообщество можно будет подать заново.`)) return;
     try { await api('admin_delete', { id: item.id }); await reloadEverything(); notify('Сообщество удалено'); }
@@ -758,10 +666,7 @@ export default function App() {
   }, [surpriseState.phase, surpriseState.item, initData]);
   const favCommunities = useMemo(() => communities.filter((x) => favoriteIds.has(Number(x.id))), [communities, favoriteIds]);
   const votedCommunities = useMemo(() => communities.filter((x) => votedIds.has(Number(x.id))), [communities, votedIds]);
-  const myCommunities = (me?.communities || []).map((item) => {
-    const edit = (me?.community_edits || []).find((entry) => Number(entry.community_id) === Number(item.id));
-    return edit ? { ...item, edit_status: edit.status, edit_reason: edit.reject_reason, edit_created_at: edit.created_at } : item;
-  });
+  const myCommunities = me?.communities || [];
   const categoryLabel = (id) => categories.find((x) => Number(x.id) === Number(id))?.title || 'Без категории';
   const avatarUrl = (item) => { const path = media[item.id] || item.avatar_path; return path ? `${CFG.url}/storage/v1/object/public/community-media/${path}` : ''; };
 
@@ -1015,7 +920,7 @@ export default function App() {
 
   const renderMyPublications = () => renderProfileSubpage(
     'publications', 'Мои публикации', 'Нажми на публикацию, чтобы открыть её статистику.',
-    <div className="my-pubs">{myCommunities.length ? myCommunities.map((item)=><button className="my-pub my-pub-button" key={item.id} onClick={()=>openPublication(item)}><div className="my-pub-main"><b>{item.title}</b><small>@{item.username || 'telegram'} · {fmt(item.votes)} голосов</small>{item.edit_status === 'pending' && <small className="edit-status-note">Изменения профиля на модерации</small>}{item.edit_status === 'rejected' && <small className="edit-status-note edit-status-rejected">Последняя редакция отклонена</small>}</div><span className={`status status-${item.status}`}>{STATUS[item.status]?.[0] || item.status}</span><ChevronRight className="my-pub-chevron" size={17}/></button>) : <EmptyState text="У тебя пока нет публикаций."/>}</div>
+    <div className="my-pubs">{myCommunities.length ? myCommunities.map((item)=><button className="my-pub my-pub-button" key={item.id} onClick={()=>openPublication(item)}><div className="my-pub-main"><b>{item.title}</b><small>@{item.username || 'telegram'} · {fmt(item.votes)} голосов</small></div><span className={`status status-${item.status}`}>{STATUS[item.status]?.[0] || item.status}</span><ChevronRight className="my-pub-chevron" size={17}/></button>) : <EmptyState text="У тебя пока нет публикаций."/>}</div>
   );
 
   const renderPublicationDetail = () => {
@@ -1051,10 +956,6 @@ export default function App() {
             </div>
           </section>
 
-          {selectedPublication?.status === 'approved' && <section className="pub-edit-card">
-            <div><b>Управление профилем</b><p>{selectedPublication.edit_status === 'pending' ? 'Изменения уже отправлены и ожидают проверки. Пока в каталоге отображается прежняя версия.' : selectedPublication.edit_status === 'rejected' ? `Последние изменения отклонены: ${selectedPublication.edit_reason || 'причина не указана'}` : 'Исправь название, описание, категории или фотографию сообщества.'}</p></div>
-            <button className="secondary-button" disabled={selectedPublication.edit_status === 'pending'} onClick={() => openEditPublication(selectedPublication)}><Pencil size={15}/> {selectedPublication.edit_status === 'pending' ? 'На модерации' : 'Редактировать профиль'}</button>
-          </section>}
           <section className="pub-chart-card">
             <div className="pub-section-heading">
               <div><span className="pub-eyebrow">ДИНАМИКА</span><h2>Переходы по дням</h2><p>Как менялся интерес к публикации</p></div>
@@ -1142,14 +1043,14 @@ export default function App() {
           <p className="staff-footnote">Поиск работает среди пользователей, которые хотя бы раз открывали Bendor-X. Главный администратор защищён от изменения роли.</p>
         </section>}
         <div className="section-head"><h3>Очередь модерации</h3><button className="text-action" onClick={()=>loadAdmin()}>Обновить</button></div>
-        {queue.length?queue.map(item=><article className="queue-item" key={`${item.type || 'submission'}-${item.id}`}>
+        {queue.length?queue.map(item=><article className="queue-item" key={item.id}>
           <button className="queue-item-open" onClick={()=>setSelectedQueueItem(item)}>
-            <span className="queue-item-topline"><b>{item.title}</b><span className="status status-pending">{item.type === 'edit' ? 'Изменение профиля' : 'Новая заявка'}</span></span>
+            <span className="queue-item-topline"><b>{item.title}</b><span className="status status-pending">На модерации</span></span>
             <small>@{item.username || 'ссылка не указана'} · {item.category || 'Без категории'} · {item.owner || 'Пользователь Telegram'}</small>
-            <p>{item.type === 'edit' ? 'Владелец обновил данные уже опубликованного сообщества.' : (item.description || 'Описание не добавлено.')}</p>
+            <p>{item.description || 'Описание не добавлено.'}</p>
             <span className="queue-open-hint">Открыть подробности заявки <ChevronRight size={15}/></span>
           </button>
-          <div className="queue-actions">{canModerate && <><button className="approve-button" onClick={()=>item.type === 'edit' ? moderateEdit(item,'approved') : moderate(item,'approved')}><Check size={15}/> Одобрить</button><button className="reject-button" onClick={()=>{setSelectedQueueItem(null);setRejecting(item);setRejectReason('');}}><X size={15}/> Отклонить</button></>}</div>
+          <div className="queue-actions">{canModerate && <><button className="approve-button" onClick={()=>moderate(item,'approved')}><Check size={15}/> Одобрить</button><button className="reject-button" onClick={()=>{setSelectedQueueItem(null);setRejecting(item);setRejectReason('');}}><X size={15}/> Отклонить</button></>}</div>
         </article>):<EmptyState text="Очередь модерации пуста."/>}
         <div className="section-head"><h3>Публикации</h3><button className="text-action" onClick={()=>loadAdmin().catch(e=>notify(e.message))}>Обновить</button></div>
         {canManage && (adminItems.length ? adminItems.map(item=><div className="my-pub" key={item.id}><div><b>{item.title}</b><small>@{item.username} · {item.status}</small></div><button className="icon-button danger" aria-label={`Полностью удалить ${item.title}`} onClick={()=>adminDelete(item)}><Trash2 size={16}/></button></div>) : <EmptyState text="Опубликованных сообществ пока нет."/>)}
@@ -1207,63 +1108,19 @@ export default function App() {
           </>}
         </section>
       </div>}
-      {editingPublication && editDraft && <div className="modal-backdrop edit-community-backdrop" onClick={()=>!editSubmitting && setEditingPublication(null)}>
-        <section className="edit-community-modal" onClick={(e)=>e.stopPropagation()}>
-          <button className="modal-close" type="button" onClick={()=>setEditingPublication(null)} aria-label="Закрыть"><X size={18}/></button>
-          <div className="eyebrow">РЕДАКТИРОВАНИЕ СООБЩЕСТВА</div>
-          <h2>Обновить профиль</h2>
-          <p className="edit-community-intro">Изменения сначала проверит модератор. До одобрения прежняя версия останется в каталоге, а голоса и рейтинг сохранятся.</p>
-          <form onSubmit={submitCommunityEdit}>
-            <label>Название сообщества</label>
-            <input required maxLength={80} value={editDraft.title} onChange={(e)=>setEditDraft((current)=>({...current,title:e.target.value}))}/>
-            <label>Описание</label>
-            <textarea rows={4} maxLength={500} value={editDraft.description} onChange={(e)=>setEditDraft((current)=>({...current,description:e.target.value}))} placeholder="Расскажи о сообществе"/>
-            <label>Тип сообщества</label>
-            <div className="choice-row">
-              <button type="button" className={editDraft.kind === 'channel' ? 'chosen' : ''} onClick={()=>setEditDraft((current)=>({...current,kind:'channel'}))}>Канал</button>
-              <button type="button" className={editDraft.kind !== 'channel' ? 'chosen' : ''} onClick={()=>setEditDraft((current)=>({...current,kind:'group'}))}>Группа / чат</button>
-            </div>
-            <label>Категории <small>(от 1 до 3)</small></label>
-            <div className="edit-category-grid">
-              {categories.map((item)=><label className={'edit-category-option ' + (editDraft.category_ids.includes(Number(item.id)) ? 'selected' : '')} key={item.id}>
-                <input type="checkbox" checked={editDraft.category_ids.includes(Number(item.id))} onChange={(e)=>setEditDraft((current)=>{
-                  const exists=current.category_ids.includes(Number(item.id));
-                  if(exists) return {...current,category_ids:current.category_ids.filter((id)=>id!==Number(item.id))};
-                  if(current.category_ids.length>=3) { notify('Можно выбрать не более трёх категорий.'); return current; }
-                  return {...current,category_ids:[...current.category_ids,Number(item.id)]};
-                })}/>
-                <span>{item.icon || '•'} {item.title}</span>
-              </label>)}
-            </div>
-            <label>Фотография сообщества</label>
-            <div className="edit-avatar-row">
-              <div className="edit-avatar-preview">{editImagePreview ? <img src={editImagePreview} alt="Предпросмотр"/> : avatarUrl(editingPublication) ? <img src={avatarUrl(editingPublication)} alt="Текущая фотография"/> : (editDraft.title || '?').slice(0,1).toUpperCase()}</div>
-              <div><input type="file" accept="image/*" onChange={(e)=>{const next=e.target.files?.[0] || null;setEditImageFile(next);setEditImagePreview(next ? URL.createObjectURL(next) : '');}}/><small>JPG, PNG или WEBP · до 8 МБ</small></div>
-            </div>
-            <div className="edit-community-actions">
-              <button type="button" className="secondary-button" disabled={editSubmitting} onClick={()=>setEditingPublication(null)}>Отмена</button>
-              <button type="submit" className="primary-button" disabled={editSubmitting}>{editSubmitting ? <><LoaderCircle className="spin" size={15}/> Отправляем…</> : <><Send size={15}/> Отправить на модерацию</>}</button>
-            </div>
-          </form>
-        </section>
-      </div>}
       {selectedQueueItem && <div className="modal-backdrop queue-detail-backdrop" onClick={()=>setSelectedQueueItem(null)}>
         <section className="queue-detail-modal" onClick={(e)=>e.stopPropagation()}>
           <button className="modal-close" onClick={()=>setSelectedQueueItem(null)} aria-label="Закрыть"><X size={18}/></button>
-          <div className="eyebrow">{selectedQueueItem.type === "edit" ? "ИЗМЕНЕНИЕ ПРОФИЛЯ" : "ЗАЯВКА НА МОДЕРАЦИЮ"} · №{selectedQueueItem.id}</div>
+          <div className="eyebrow">ЗАЯВКА НА МОДЕРАЦИЮ · №{selectedQueueItem.id}</div>
           <div className="queue-channel-preview">
             {selectedQueueItem.avatar_path
               ? <img src={`${CFG.url}/storage/v1/object/public/community-media/${selectedQueueItem.avatar_path}`} alt={`Фотография канала ${selectedQueueItem.title}`} />
               : <div className="queue-channel-preview-fallback">{(selectedQueueItem.title || '?').slice(0, 1).toUpperCase()}</div>}
             <div><h2>{selectedQueueItem.title}</h2><small>{selectedQueueItem.username ? '@' + selectedQueueItem.username : 'Telegram-сообщество'}</small></div>
           </div>
-          <span className="status status-pending">{selectedQueueItem.type === 'edit' ? 'Изменение опубликованного профиля' : 'На модерации'}</span>
-          {selectedQueueItem.type === 'edit' && <div className="queue-edit-comparison">
-            <div className="queue-edit-version"><small>ТЕКУЩАЯ ВЕРСИЯ</small><b>{selectedQueueItem.current?.title}</b><p>{selectedQueueItem.current?.description || 'Описание не добавлено.'}</p></div>
-            <div className="queue-edit-version proposed"><small>ПРЕДЛОЖЕННЫЕ ИЗМЕНЕНИЯ</small><b>{selectedQueueItem.proposed?.title}</b><p>{selectedQueueItem.proposed?.description || 'Описание не добавлено.'}</p><small>Категории: {(selectedQueueItem.proposed?.category_ids || []).map(categoryLabel).join(', ')}</small></div>
-          </div>}
+          <span className="status status-pending">На модерации</span>
           <div className="queue-detail-section">
-            <h3><FileText size={16}/> {selectedQueueItem.type === 'edit' ? 'Описание текущего профиля' : 'Описание'}</h3>
+            <h3><FileText size={16}/> Описание</h3>
             <p>{selectedQueueItem.description || 'Отправитель не добавил описание.'}</p>
           </div>
           <div className="queue-detail-grid">
@@ -1287,13 +1144,13 @@ export default function App() {
             {!selectedQueueItem.owner_username && !selectedQueueItem.owner_tid && <p className="queue-profile-hint">Данные профиля появятся после применения SQL-миграции в Supabase.</p>}
           </div>
           {canModerate && <div className="queue-detail-actions">
-            <button className="approve-button" onClick={()=>selectedQueueItem.type === 'edit' ? moderateEdit(selectedQueueItem,'approved') : moderate(selectedQueueItem,'approved')}><Check size={16}/> {selectedQueueItem.type === 'edit' ? 'Применить изменения' : 'Одобрить заявку'}</button>
+            <button className="approve-button" onClick={()=>moderate(selectedQueueItem,'approved')}><Check size={16}/> Одобрить заявку</button>
             <button className="reject-button" onClick={()=>{setRejecting(selectedQueueItem);setSelectedQueueItem(null);setRejectReason('');}}><X size={16}/> Отклонить</button>
           </div>}
         </section>
       </div>}
       {details && <div className="modal-backdrop" onClick={()=>setDetails(null)}><section className={`detail-modal card-theme-${CARD_THEMES.some((theme) => theme.id === details.card_theme) ? details.card_theme : 'default'} ${avatarUrl(details) ? 'detail-modal-art' : ''}`} style={avatarUrl(details) ? {'--community-art': `url("${avatarUrl(details)}")`} : undefined} onClick={(e)=>e.stopPropagation()}><button className="modal-close" onClick={()=>setDetails(null)}><X size={18}/></button><div className="detail-modal-scroll"><div className="detail-avatar">{avatarUrl(details)?<img src={avatarUrl(details)} alt=""/>:(details.title||'?').slice(0,1)}</div><div className="eyebrow">{details.category || categoryLabel(details.category_id)}</div><h2>{details.title}</h2><p className="detail-username">@{details.username}</p><p>{details.description || 'Описание не добавлено.'}</p><div className="detail-stats"><Metric icon={Trophy} value={fmt(details.rank)} label="Место"/><Metric icon={ThumbsUp} value={fmt(details.votes)} label="Голоса"/><Metric icon={Flame} value={`+${fmt(details.growth)}`} label="За неделю"/></div><div className="detail-actions"><button className={`secondary-button favorite-detail-button ${favoriteIds.has(Number(details.id)) ? 'favorite-selected' : ''}`} onClick={()=>changeFavorite(details.id)}><Bookmark size={16}/>{favoriteIds.has(Number(details.id))?'Убрать из закладок':'Добавить в закладки'}</button><button className="primary-button" onClick={()=>changeVote(details.id)}>{votedIds.has(Number(details.id))?'Отменить голос':'Проголосовать'}</button><button className="secondary-button" onClick={()=>openCommunityTelegram(details)}>Открыть в Telegram <ExternalLink size={15}/></button></div></div></section></div>}
-      {rejecting && <div className="modal-backdrop" onClick={()=>setRejecting(null)}><section className="confirm-modal" onClick={(e)=>e.stopPropagation()}><button className="modal-close" onClick={()=>setRejecting(null)}><X size={18}/></button><h2>{rejecting.type === 'edit' ? 'Отклонить изменения профиля' : 'Отклонить публикацию'}</h2><p>{rejecting.title}</p><label>Причина (минимум 3 символа)</label><textarea rows={3} value={rejectReason} onChange={(e)=>setRejectReason(e.target.value)} placeholder="Укажи причину отказа"/><button className="reject-button full" disabled={rejectReason.trim().length<3} onClick={()=>rejecting.type === 'edit' ? moderateEdit(rejecting,'rejected',rejectReason) : moderate(rejecting,'rejected',rejectReason)}>Подтвердить отклонение</button></section></div>}
+      {rejecting && <div className="modal-backdrop" onClick={()=>setRejecting(null)}><section className="confirm-modal" onClick={(e)=>e.stopPropagation()}><button className="modal-close" onClick={()=>setRejecting(null)}><X size={18}/></button><h2>Отклонить публикацию</h2><p>{rejecting.title}</p><label>Причина (минимум 3 символа)</label><textarea rows={3} value={rejectReason} onChange={(e)=>setRejectReason(e.target.value)} placeholder="Укажи причину отказа"/><button className="reject-button full" disabled={rejectReason.trim().length<3} onClick={()=>moderate(rejecting,'rejected',rejectReason)}>Подтвердить отклонение</button></section></div>}
       <footer className="footer-note">Bendor-X · Каталог Telegram-сообществ</footer>
     </div>
   );
