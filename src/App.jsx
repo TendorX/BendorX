@@ -629,23 +629,19 @@ export default function App() {
     }, 10400);
     return () => { window.cancelAnimationFrame(frame); window.clearTimeout(reveal); };
   }, [surpriseState.phase, surpriseState.item]);
-  useEffect(() => {
-    if (surpriseState.phase !== 'revealed' || !surpriseState.item) return undefined;
-    const timer = window.setTimeout(() => {
-      // The roulette winner is the single source of truth for both display and navigation.
-      const item = surpriseState.track?.[surpriseState.winnerIndex] || surpriseState.item;
-      const telegramTarget = (isTelegramDestination(item?.link) ? item.link : parseTelegramLink(item?.link)) || item?.username;
-      if (telegramTarget) {
-        // Do not wait for analytics: Telegram navigation must never depend on an API response.
-        openTelegram(telegramTarget);
-        if (initData && item?.id) api('click', { id: item.id }).catch(() => {});
-      } else {
-        notify('У выбранного сообщества нет доступной ссылки Telegram.');
-      }
-      setSurpriseState({ phase: 'idle', item: null, preview: null });
-    }, 350);
-    return () => window.clearTimeout(timer);
-  }, [surpriseState.phase, surpriseState.item, initData]);
+  // Telegram navigation is deliberately started by the user's tap on the revealed result.
+  const openSurpriseWinner = () => {
+    if (surpriseState.phase !== 'revealed') return;
+    const item = surpriseState.track?.[surpriseState.winnerIndex] || surpriseState.item;
+    const telegramTarget = (isTelegramDestination(item?.link) ? item.link : parseTelegramLink(item?.link)) || item?.username;
+    if (!telegramTarget) {
+      notify('У выбранного сообщества нет доступной ссылки Telegram.');
+      return;
+    }
+    openTelegram(telegramTarget);
+    if (initData && item?.id) api('click', { id: item.id }).catch(() => {});
+    setSurpriseState({ phase: 'idle', item: null, preview: null });
+  };
   const favCommunities = useMemo(() => communities.filter((x) => favoriteIds.has(Number(x.id))), [communities, favoriteIds]);
   const votedCommunities = useMemo(() => communities.filter((x) => votedIds.has(Number(x.id))), [communities, votedIds]);
   const myCommunities = me?.communities || [];
@@ -735,6 +731,7 @@ export default function App() {
             </div>
           </div>
           <div className="surprise-roulette-caption">{surpriseState.phase === "spinning" ? "Выбираем случайное сообщество…" : "Сообщество выбрано"}</div>
+          {surpriseState.phase === "revealed" && <button type="button" className="surprise-open-button" onClick={openSurpriseWinner}>Открыть выбранное сообщество <ExternalLink size={15}/></button>}
         </div>}
       </section>
       <div className="section-head home-section-heading">
