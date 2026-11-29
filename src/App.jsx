@@ -904,6 +904,14 @@ export default function App() {
     return edit ? { ...item, edit_status: edit.status, edit_reason: edit.reject_reason, edit_created_at: edit.created_at } : item;
   });
   const categoryLabel = (id) => categories.find((x) => Number(x.id) === Number(id))?.title || 'Без категории';
+  const categoryCountLabel = (count) => {
+    const n = Math.abs(Number(count)) % 100;
+    const last = n % 10;
+    if (n >= 11 && n <= 14) return 'категорий';
+    if (last === 1) return 'категория';
+    if (last >= 2 && last <= 4) return 'категории';
+    return 'категорий';
+  };
   const avatarUrl = (item) => { const path = media[item.id] || item.avatar_path; return path ? `${CFG.url}/storage/v1/object/public/community-media/${path}` : ''; };
 
   const CommunityCard = ({ item, compact = false, badge = '', featured = false }) => (
@@ -1024,7 +1032,7 @@ export default function App() {
       <PageHeader eyebrow="ПОИСК ПО ТЕМАМ И СООБЩЕСТВАМ" title="Категории" subtitle="Выбери интересующую тему — сообщества откроются сразу."/>
       <div className="categories-picker-head">
         <div><span className="eyebrow">ТЕМАТИКИ</span><h2>Что тебя интересует?</h2></div>
-        <span className="categories-picker-count">{categories.length} категорий</span>
+        <span className="categories-picker-count">{categories.length} {categoryCountLabel(categories.length)}</span>
       </div>
       <div className="categories-page-grid">
         <button className={`category-list-item ${category==='all'?'category-list-item-active':''}`} aria-pressed={category==='all'} onClick={()=>selectCatalogCategory('all')}>
