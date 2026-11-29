@@ -376,6 +376,81 @@ Deno.serve(async (req: Request) => {
       },
     });
 
+    // Получаем именно фотографию Telegram-профиля пользователя по его проверенному Telegram ID.
+    // Сохраняем файл в собственном Storage: Telegram file URL временный.
+    const cacheTelegramProfilePhoto = async (userId: number): Promise<string | null> => {
+      try {
+        const photosResponse = await fetch(
+          `https://api.telegram.org/bot${verifiedBotToken}/getUserProfilePhotos`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ user_id: userId, limit: 1 }),
+            signal: AbortSignal.timeout(10000),
+          },
+        );
+        const photosPayload = await photosResponse.json().catch(() => null);
+        if (!photosResponse.ok || photosPayload?.ok !== true) {
+          console.warn("Telegram user profile photo lookup failed", photosPayload?.error_code ?? photosResponse.status);
+          return null;
+        }
+
+        const photoSizes = Array.isArray(photosPayload.result?.photos?.[0])
+          ? photosPayload.result.photos[0]
+          : [];
+        if (!photoSizes.length) return null;
+        const photo = [...photoSizes].sort((a: any, b: any) =>
+          Number(b.width || 0) * Number(b.height || 0) - Number(a.width || 0) * Number(a.height || 0)
+        )[0];
+        if (!photo?.file_id) return null;
+
+        const fileResponse = await fetch(
+          `https://api.telegram.org/bot${verifiedBotToken}/getFile?file_id=${encodeURIComponent(photo.file_id)}`,
+          { signal: AbortSignal.timeout(10000) },
+        );
+        const filePayload = await fileResponse.json().catch(() => null);
+        const filePath = filePayload?.ok === true ? filePayload.result?.file_path : null;
+        const fileSize = Number(filePayload?.result?.file_size || 0);
+        if (!filePath || (fileSize > 0 && fileSize > 2 * 1024 * 1024)) return null;
+
+        const imageResponse = await fetch(
+          `https://api.telegram.org/file/bot${verifiedBotToken}/${filePath}`,
+          { signal: AbortSignal.timeout(15000) },
+        );
+        const contentType = (imageResponse.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+        if (!imageResponse.ok || contentType !== "image/jpeg") return null;
+        const imageBytes = new Uint8Array(await imageResponse.arrayBuffer());
+        if (!imageBytes.length || imageBytes.length > 2 * 1024 * 1024) return null;
+
+        const storagePath = `profiles/${userId}/telegram-avatar.jpg`;
+        const { error: uploadError } = await db.storage.from("community-media").upload(
+          storagePath,
+          imageBytes,
+          { contentType: "image/jpeg", upsert: true, cacheControl: "3600" },
+        );
+        if (uploadError) {
+          console.warn("Telegram profile photo storage failed", uploadError.message);
+          return null;
+        }
+
+        const { data: publicUrl } = db.storage.from("community-media").getPublicUrl(storagePath);
+        const photoUrl = publicUrl?.publicUrl;
+        if (!photoUrl) return null;
+
+        const { error: profilePhotoError } = await db.from("profiles")
+          .update({ photo_url: photoUrl })
+          .eq("tid", userId);
+        if (profilePhotoError) {
+          console.warn("Telegram profile photo profile update failed", profilePhotoError.code);
+          return null;
+        }
+        return photoUrl;
+      } catch (photoError) {
+        console.warn("Telegram profile photo caching failed", photoError);
+        return null;
+      }
+    };
+
     // Вызов SQL-функций с безопасной обработкой ошибок.
     const rpc = async (
       functionName: string,
@@ -1092,10 +1167,23 @@ Deno.serve(async (req: Request) => {
         }
         const communityIds = [...new Set((reportRows ?? []).map((row: any) => Number(row.community_id)))];
         const reporterIds = [...new Set((reportRows ?? []).map((row: any) => Number(row.reporter_tid)))];
-        const [{ data: reportCommunities, error: reportCommunitiesError }, { data: reporters, error: reportersError }] = await Promise.all([
+        const [{ data: reportCommunities, error: reportCommunitiesError }, { data: initialReporters, error: reportersError }] = await Promise.all([
           communityIds.length ? db.from("communities").select("id,title,username,link,description,kind,avatar_path").in("id", communityIds) : Promise.resolve({ data: [], error: null }),
           reporterIds.length ? db.from("profiles").select("tid,name,username,photo_url").in("tid", reporterIds) : Promise.resolve({ data: [], error: null }),
         ]);
+        // Постепенно подгружаем фото и для старых жалоб, если их ещё нет в профиле.
+        const reportersWithoutPhotos = (initialReporters ?? []).filter((profile: any) => !profile.photo_url).slice(0, 10);
+        if (reportersWithoutPhotos.length) {
+          await Promise.all(reportersWithoutPhotos.map((profile: any) =>
+            cacheTelegramProfilePhoto(Number(profile.tid))
+          ));
+        }
+        const { data: reporters, error: refreshedReportersError } = reporterIds.length
+          ? await db.from("profiles").select("tid,name,username,photo_url").in("tid", reporterIds)
+          : { data: [], error: null };
+        if (refreshedReportersError) {
+          console.error("Community reports reporter photos refresh failed", refreshedReportersError.code);
+        }
         if (reportCommunitiesError || reportersError) {
           console.error("Community reports details lookup failed", reportCommunitiesError?.code ?? reportersError?.code);
           throw new ApiError(500, "Не удалось загрузить подробности жалоб");
@@ -1149,6 +1237,10 @@ Deno.serve(async (req: Request) => {
         if (!community || community.status !== "approved" || community.deleted_at) {
           throw new ApiError(404, "Это сообщество больше недоступно для жалоб.");
         }
+
+        // Обновляем фото отправителя по Telegram ID, подтверждённому подписью initData.
+        // Отсутствие фото не блокирует отправку жалобы.
+        if (!user.photo_url) await cacheTelegramProfilePhoto(tid);
 
         const { data: report, error: reportError } = await db.from("community_reports")
           .insert({ community_id: communityId, reporter_tid: tid, category, description })
