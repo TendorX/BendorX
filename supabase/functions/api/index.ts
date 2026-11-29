@@ -1245,6 +1245,7 @@ Deno.serve(async (req: Request) => {
             "Ваша жалоба №" + resolved.id + " на сообщество «" + communityTitle + "» рассмотрена.",
             "Решение: " + (status === "resolved" ? "жалоба принята" : "жалоба отклонена") + ".",
             ...(actionLine ? ["Действие: " + actionLine + "."] : []),
+            ...(actionComment ? ["Обоснование действия: " + actionComment] : []),
             ...(reviewComment ? ["Комментарий модератора: " + reviewComment] : []),
           ].join(" ");
           const { error: notificationInsertError } = await db.from("notifications").insert({
@@ -1260,6 +1261,7 @@ Deno.serve(async (req: Request) => {
             "Сообщество: " + communityTitle,
             "Решение: " + (status === "resolved" ? "жалоба принята" : "жалоба отклонена"),
             ...(actionLine ? ["Действие: " + actionLine] : []),
+            ...(actionComment ? ["Обоснование действия: " + actionComment] : []),
             ...(reviewComment ? ["", "Комментарий модератора: " + reviewComment] : []),
             "", "Спасибо, что помогаете поддерживать порядок в Bender X.",
           ].join("\n");
