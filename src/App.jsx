@@ -29,7 +29,7 @@ function fmt(value) {
 function telegramLink(username) { return `https://t.me/${String(username || '').replace(/^@/, '')}`; }
 function isTelegramDestination(raw) {
   const value = String(raw || '').trim();
-  return /^(?:https?:\\/\\/)?(?:www\\.)?(?:t\\.me|telegram\\.me)\\/(?:[a-zA-Z0-9_]{4,32}\\/?|\\+[a-zA-Z0-9_-]+|joinchat\\/[a-zA-Z0-9_-]+)\\/?$/i.test(value);
+  return /^(?:https?:\/\/)?(?:www\.)?(?:t\.me|telegram\.me)\/(?:[a-zA-Z0-9_]{4,32}\/?|\+[a-zA-Z0-9_-]+|joinchat\/[a-zA-Z0-9_-]+)\/?$/i.test(value);
 }
 function parseTelegramLink(raw) {
   const value = String(raw || '').trim();
@@ -460,8 +460,8 @@ export default function App() {
   const openTelegram = (target) => {
     const value = String(target || '').trim();
     if (!value) return notify('У сообщества нет доступной ссылки Telegram.');
-    const link = /^(?:https?:\\/\\/)?(?:www\\.)?(?:t\\.me|telegram\\.me)\\//i.test(value)
-      ? (/^https?:\\/\\//i.test(value) ? value : `https://${value.replace(/^\\/\\//, '')}`)
+    const link = /^(?:https?:\/\/)?(?:www\.)?(?:t\.me|telegram\.me)\//i.test(value)
+      ? (/^https?:\/\//i.test(value) ? value : 'https://' + value.replace(/^\/\//, ''))
       : telegramLink(value);
     if (tg?.openTelegramLink) tg.openTelegramLink(link);
     else window.location.href = link;
@@ -626,7 +626,7 @@ export default function App() {
     });
     const reveal = window.setTimeout(() => {
       setSurpriseState((current) => current.phase === 'spinning' ? { ...current, phase: 'revealed', animate: true } : current);
-    }, 8600);
+    }, 10400);
     return () => { window.cancelAnimationFrame(frame); window.clearTimeout(reveal); };
   }, [surpriseState.phase, surpriseState.item]);
   useEffect(() => {
