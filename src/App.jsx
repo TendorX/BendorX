@@ -362,6 +362,15 @@ export default function App() {
     refresh();
   }, []);
 
+  // Prevent Telegram Mini App from treating modal scroll gestures as app-dismiss swipes.
+  useEffect(() => {
+    if (!details) return;
+    try { tg?.disableVerticalSwipes?.(); } catch {}
+    return () => {
+      try { tg?.enableVerticalSwipes?.(); } catch {}
+    };
+  }, [Boolean(details)]);
+
   useEffect(() => {
     if (me && isStaff) loadAdmin().catch((err) => notify(err.message));
     if (me?.role === 'master_admin' && tab === 'admin') loadStaff().catch((err) => notify(err.message));
