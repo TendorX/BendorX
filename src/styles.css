@@ -1690,6 +1690,9 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
 
 /* Moderation: frozen communities and reasoned actions */
 .status-frozen{background:#6a8cff20;color:#a9bdff;border:1px solid #6a8cff40}
+.status-deleted{background:#ff5b5b18;color:#ff9a9a;border:1px solid #ff5b5b40}
+.admin-community-priority{border-color:#6a8cff55;background:linear-gradient(100deg,#6a8cff0c,transparent 70%)}
+.admin-community-reason{display:block;margin-top:5px;color:var(--muted);font-size:10px;line-height:1.4}
 .admin-community-row{align-items:center}
 .admin-community-row>div:first-child{flex:1}
 .my-pub>.admin-community-actions{display:flex;flex-direction:row;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}
