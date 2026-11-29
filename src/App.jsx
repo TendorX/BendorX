@@ -194,7 +194,9 @@ export default function App() {
       finally { busy = false; }
     };
     const onVisible = () => { if (document.visibilityState === 'visible') syncNotes(); };
-    const interval = window.setInterval(syncNotes, 10000);
+    // Сразу синхронизируем список при запуске подписки, затем проверяем каждые 2 секунды.
+    syncNotes();
+    const interval = window.setInterval(syncNotes, 2000);
     window.addEventListener('focus', onVisible);
     document.addEventListener('visibilitychange', onVisible);
     return () => {
