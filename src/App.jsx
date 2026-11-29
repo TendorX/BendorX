@@ -744,11 +744,25 @@ export default function App() {
           <span className="surprise-icon"><Dices size={25} strokeWidth={1.9}/></span>
           <span><b>{surpriseState.phase === "idle" ? "Удиви меня" : surpriseState.phase === "spinning" ? "Крутим рулетку…" : "Твой сюрприз!"}</b><small>{surpriseState.phase === "idle" ? "Открой для себя новое сообщество" : surpriseState.phase === "spinning" ? "Выбираем случайное сообщество" : "Открываем сообщество в Telegram"}</small></span>
           <span className="surprise-arrow" aria-hidden="true">
-            <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M18 22V10.5C18 7.9 19.7 6 22 6C24.3 6 26 7.9 26 10.5V24L29.2 20.8C31 19 33.8 18.8 35.5 20.4C37 21.9 37 24.2 35.8 26L29 36.2C27.5 38.5 25 40 22.2 40H19.5C16.8 40 14.3 38.7 12.8 36.4L8.2 29.5C7 27.7 7.5 25.3 9.2 24C10.8 22.8 13 23.1 14.3 24.6L18 29V22Z" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
-              <circle className="surprise-ripple ripple-one" cx="22" cy="9.5" r="4"/>
-              <circle className="surprise-ripple ripple-two" cx="22" cy="9.5" r="4"/>
-              <circle className="surprise-ripple ripple-three" cx="22" cy="9.5" r="4"/>
+            <svg viewBox="0 0 100 104" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="handMetal" x1="28" y1="22" x2="79" y2="75" gradientUnits="userSpaceOnUse">
+                  <stop stopColor="#D8E8FF"/><stop offset=".28" stopColor="#6FAEFF"/><stop offset=".68" stopColor="#2369D9"/><stop offset="1" stopColor="#102B70"/>
+                </linearGradient>
+                <linearGradient id="handCuff" x1="67" y1="0" x2="96" y2="19" gradientUnits="userSpaceOnUse">
+                  <stop stopColor="#A9D2FF"/><stop offset=".48" stopColor="#286BDB"/><stop offset="1" stopColor="#14275C"/>
+                </linearGradient>
+              </defs>
+              <path d="M67 -2L94 5L88 27L59 19L67 -2Z" fill="url(#handCuff)" stroke="#8DC3FF" strokeWidth="2"/>
+              <path d="M63 16C59 24 54 29 48 35L42 42C39 46 37 51 35 57L27 77C25 82 28 87 33 88C37 89 41 86 43 82L54 60L57 69C59 74 64 77 69 75L79 69C84 66 86 60 83 55L77 44C74 39 72 34 74 29L80 19" fill="url(#handMetal)" stroke="#B9D9FF" strokeWidth="2.4" strokeLinejoin="round"/>
+              <path d="M42 43C47 37 54 31 59 26C63 22 68 21 72 24C76 27 75 32 72 36L63 47" fill="url(#handMetal)" stroke="#9AC9FF" strokeWidth="2"/>
+              <path d="M58 48L70 39C74 36 79 37 81 41C83 45 81 49 77 52L67 60" fill="url(#handMetal)" stroke="#8FC2FF" strokeWidth="2"/>
+              <path d="M66 59L76 53C81 50 85 52 86 56C88 60 85 64 81 67L69 75" fill="url(#handMetal)" stroke="#80B5FF" strokeWidth="2"/>
+              <path d="M35 58L29 75C27 80 29 84 33 85C37 86 40 83 42 79L51 60" stroke="#E1F0FF" strokeWidth="2" strokeLinecap="round"/>
+              <path d="M68 4L91 10M62 15L84 21" stroke="#D6E9FF" strokeWidth="1.5" opacity=".7"/>
+              <circle className="surprise-ripple ripple-one" cx="31" cy="86" r="5"/>
+              <circle className="surprise-ripple ripple-two" cx="31" cy="86" r="5"/>
+              <circle className="surprise-ripple ripple-three" cx="31" cy="86" r="5"/>
             </svg>
           </span>
         </button>
