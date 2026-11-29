@@ -1424,3 +1424,31 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
     padding:8px 8px 4px !important;
   }
 }
+
+
+/* Clean bottom navigation active state: illuminate only the icon and label.
+   Remove the sliding glass frame and the extra tile/border around active icons. */
+.bottom-nav .nav-active-indicator{
+  display:none !important;
+  opacity:0 !important;
+}
+.bottom-nav button:not(.add-nav).active .nav-icon-wrap,
+.bottom-nav button:not(.add-nav):active .nav-icon-wrap{
+  background:transparent !important;
+  border:0 !important;
+  box-shadow:none !important;
+  filter:none !important;
+}
+.bottom-nav button:not(.add-nav).active .nav-icon,
+.bottom-nav button:not(.add-nav):active .nav-icon{
+  color:#ffd45a !important;
+  filter:drop-shadow(0 0 7px rgba(255,204,55,.58)) !important;
+}
+.bottom-nav button:not(.add-nav).active small,
+.bottom-nav button:not(.add-nav):active small{
+  color:#ffd45a !important;
+  text-shadow:0 0 9px rgba(255,204,55,.38);
+}
+.bottom-nav button:not(.add-nav):active:after{
+  content:none !important;
+}
