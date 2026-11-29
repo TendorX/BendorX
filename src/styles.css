@@ -1706,3 +1706,26 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
 .moderation-action-modal .queue-detail-actions{margin-top:18px}
 .moderation-action-modal .queue-detail-actions button{min-width:0}
 @media(max-width:560px){.admin-community-row{align-items:flex-start;flex-direction:column}.admin-community-actions{width:100%;justify-content:flex-start}.moderation-action-modal .queue-detail-actions{flex-direction:column}}
+
+
+/* Переработанный каталог категорий: компактный список вместо сетки плиток */
+.categories-picker-head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:22px 0 12px}
+.categories-picker-head h2{margin:5px 0 0;font-size:17px;letter-spacing:-.35px}
+.categories-picker-count{padding:5px 9px;border:1px solid var(--line);border-radius:9px;color:#9299a7;font-size:10px;white-space:nowrap}
+.categories-page-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:0}
+.category-list-item{display:flex;align-items:center;gap:10px;min-width:0;min-height:62px;padding:10px 12px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(120deg,#1c2028,#191c23);color:#fff;text-align:left;transition:border-color .18s,background .18s}
+.category-list-item:active{transform:scale(.99)}
+.category-list-item>svg{flex:none;color:#737b8a}
+.category-list-item-active{border-color:#8b7cff99;background:linear-gradient(115deg,#302b4b,#202333);box-shadow:inset 0 0 0 1px #8b7cff25}
+.category-list-item-active>svg{color:#b8adff}
+.category-list-item .category-symbol{width:36px;height:36px;flex:0 0 36px;border-radius:11px}
+.category-list-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.category-list-copy b{overflow:hidden;font-size:12px;line-height:1.25;text-overflow:ellipsis;white-space:nowrap}
+.category-list-copy small{color:var(--muted);font-size:10px}
+.categories-results-anchor{scroll-margin-top:18px}
+.categories-community-heading{margin-top:26px}
+@media(max-width:600px){
+  .categories-page-grid{grid-template-columns:minmax(0,1fr);gap:7px}
+  .category-list-item{min-height:57px;padding:9px 11px}
+  .categories-picker-head{margin-top:18px}
+}
