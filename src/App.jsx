@@ -27,7 +27,7 @@ const REPORT_CATEGORIES = [
 const STATUS = {
   pending: ['На модерации', 'pending'], approved: ['Опубликовано', 'approved'],
   rejected: ['Отклонено', 'rejected'], changes: ['Нужны исправления', 'changes'],
-  hidden: ['Скрыто', 'hidden'], blocked: ['Заблокировано', 'blocked'], draft: ['Черновик', 'draft']
+  hidden: ['Скрыто', 'hidden'], blocked: ['Заблокировано', 'blocked'], frozen: ['Заморожено', 'frozen'], draft: ['Черновик', 'draft']
 };
 const CARD_THEMES = [{"id":"violet","label":"Фиолетовый","a":"#30245f","b":"#7655d9"},{"id":"ocean","label":"Океан","a":"#123b59","b":"#1689a8"},{"id":"sunset","label":"Закат","a":"#642b42","b":"#d66b54"},{"id":"emerald","label":"Изумруд","a":"#124c43","b":"#229b76"},{"id":"ruby","label":"Рубин","a":"#5c2037","b":"#bd4564"},{"id":"gold","label":"Золото","a":"#59421e","b":"#bd8a36"},{"id":"blue","label":"Синий","a":"#1c3268","b":"#456ed0"},{"id":"midnight","label":"Ночь","a":"#252b42","b":"#59627e"},{"id":"crimson","label":"Бордовый","a":"#4b1025","b":"#a8274e"},{"id":"coral","label":"Коралловый","a":"#78332d","b":"#ed8069"},{"id":"pink","label":"Розовый","a":"#702b58","b":"#dc70ae"},{"id":"lavender","label":"Лавандовый","a":"#40345f","b":"#a58be8"},{"id":"ice","label":"Ледяной","a":"#16485d","b":"#70c9df"},{"id":"turquoise","label":"Бирюзовый","a":"#07545a","b":"#20b9b0"},{"id":"lime","label":"Лаймовый","a":"#344b20","b":"#91b94a"},{"id":"forest","label":"Лесной","a":"#123a2b","b":"#43865b"},{"id":"amber","label":"Янтарный","a":"#60400e","b":"#d69b28"},{"id":"copper","label":"Медный","a":"#57301f","b":"#bd7047"},{"id":"graphite","label":"Графитовый","a":"#25282d","b":"#626b75"},{"id":"plum","label":"Сливовый","a":"#3f204e","b":"#9154a8"},{"id":"mint","label":"Мятный","a":"#205044","b":"#83cdb0"},{"id":"sand","label":"Песочный","a":"#55432d","b":"#c6a878"},{"id":"aurora","label":"Северное сияние","a":"#123b55","b":"#287c83","c":"#8a5cc2"},{"id":"galaxy","label":"Галактика","a":"#21133f","b":"#633b9b","c":"#d05b9c"},{"id":"tropical","label":"Тропики","a":"#064c48","b":"#13a58c","c":"#c5c84b"}];
 
@@ -116,6 +116,12 @@ export default function App() {
   const [rejecting, setRejecting] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
   const [reportReviewComment, setReportReviewComment] = useState('');
+  const [reportActionItem, setReportActionItem] = useState(null);
+  const [reportActionChoice, setReportActionChoice] = useState('none');
+  const [reportActionReason, setReportActionReason] = useState('');
+  const [communityAction, setCommunityAction] = useState(null);
+  const [communityActionReason, setCommunityActionReason] = useState('');
+  const [communityActionSaving, setCommunityActionSaving] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [showAllHomeCategories, setShowAllHomeCategories] = useState(false);
@@ -172,6 +178,31 @@ export default function App() {
     return () => { active = false; };
   }, [tab, initData, unreadNoteCount, api, notify]);
 
+
+  // Обновляем уведомления автоматически, без ручной перезагрузки страницы.
+  // В фоне запросы не выполняются; при возвращении в приложение проверяем сразу.
+  useEffect(() => {
+    if (!initData || !subscription?.subscribed || !me) return undefined;
+    let busy = false;
+    const syncNotes = async () => {
+      if (busy || document.visibilityState !== 'visible') return;
+      busy = true;
+      try {
+        const notes = await api('notes_latest');
+        setMe((current) => current ? { ...current, notes: notes || [] } : current);
+      } catch {}
+      finally { busy = false; }
+    };
+    const onVisible = () => { if (document.visibilityState === 'visible') syncNotes(); };
+    const interval = window.setInterval(syncNotes, 10000);
+    window.addEventListener('focus', onVisible);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('focus', onVisible);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [api, initData, subscription?.subscribed, Boolean(me)]);
 
   const loadPromotions = useCallback(async () => {
     if (!initData) { setActivePromotions([]); return; }
@@ -714,17 +745,22 @@ export default function App() {
     }
   };
 
-  const resolveCommunityReport = async (item, status) => {
+  const resolveCommunityReport = async (item, status, action = 'none', actionComment = '') => {
     try {
       await api('report_resolve', {
         report_id: item.report_id || item.id,
         status,
         comment: reportReviewComment.trim(),
+        action,
+        action_comment: actionComment.trim(),
       });
       setSelectedQueueItem(null);
+      setReportActionItem(null);
       setReportReviewComment('');
-      await loadAdmin();
-      notify(status === 'resolved' ? 'Жалоба принята.' : 'Жалоба отклонена.');
+      setReportActionReason('');
+      await reloadEverything();
+      const actionText = action === 'freeze' ? 'Сообщество заморожено.' : action === 'delete' ? 'Сообщество удалено.' : '';
+      notify(status === 'resolved' ? (actionText || 'Жалоба принята. Сообщество не изменено.') : 'Жалоба отклонена.');
     } catch (err) {
       notify(err.message || 'Не удалось обновить жалобу.');
     }
@@ -739,10 +775,33 @@ export default function App() {
     } catch (err) { notify(err.message); }
   };
 
-  const adminDelete = async (item) => {
-    if (!window.confirm(`Полностью удалить «${item.title}»? Запись, голоса и избранное будут удалены без возможности восстановления. После этого сообщество можно будет подать заново.`)) return;
-    try { await api('admin_delete', { id: item.id }); await reloadEverything(); notify('Сообщество удалено'); }
-    catch (err) { notify(err.message); }
+  const openCommunityAction = (item, type) => {
+    setCommunityAction({ item, type });
+    setCommunityActionReason('');
+  };
+
+  const adminDelete = (item) => openCommunityAction(item, 'delete');
+  const adminFreeze = (item) => openCommunityAction(item, 'freeze');
+  const adminRestore = (item) => openCommunityAction(item, 'restore');
+
+  const submitCommunityAction = async () => {
+    if (!communityAction || communityActionReason.trim().length < 3) return;
+    const { item, type } = communityAction;
+    const actionLabels = { freeze: 'Заморозить', restore: 'Восстановить', delete: 'Удалить навсегда' };
+    setCommunityActionSaving(true);
+    try {
+      await api(type === 'freeze' ? 'admin_freeze' : type === 'restore' ? 'admin_restore' : 'admin_delete', {
+        id: item.id, reason: communityActionReason.trim(),
+      });
+      setCommunityAction(null);
+      setCommunityActionReason('');
+      await reloadEverything();
+      notify(type === 'freeze' ? 'Сообщество заморожено.' : type === 'restore' ? 'Сообщество восстановлено в каталоге.' : 'Сообщество удалено.');
+    } catch (err) {
+      notify(err.message || 'Не удалось выполнить действие.');
+    } finally {
+      setCommunityActionSaving(false);
+    }
   };
 
   const homeCommunities = useMemo(() => [...communities].sort((a, b) => Number(b.votes || 0) - Number(a.votes || 0)), [communities]);
@@ -1223,7 +1282,7 @@ export default function App() {
           {item.type !== 'report' && <div className="queue-actions">{canModerate && <><button className="approve-button" onClick={()=>item.type === 'edit' ? moderateEdit(item,'approved') : moderate(item,'approved')}><Check size={15}/> Одобрить</button><button className="reject-button" onClick={()=>{setSelectedQueueItem(null);setRejecting(item);setRejectReason('');}}><X size={15}/> Отклонить</button></>}</div>}
         </article>):<EmptyState text="Очередь модерации пуста."/>}
         <div className="section-head"><h3>Публикации</h3><button className="text-action" onClick={()=>loadAdmin().catch(e=>notify(e.message))}>Обновить</button></div>
-        {canManage && (adminItems.length ? adminItems.map(item=><div className="my-pub" key={item.id}><div><b>{item.title}</b><small>@{item.username} · {item.status}</small></div><button className="icon-button danger" aria-label={`Полностью удалить ${item.title}`} onClick={()=>adminDelete(item)}><Trash2 size={16}/></button></div>) : <EmptyState text="Опубликованных сообществ пока нет."/>)}
+        {canManage && (adminItems.length ? adminItems.map(item=><div className="my-pub admin-community-row" key={item.id}><div><b>{item.title}</b><small>@{item.username} · <span className={`status status-${item.status}`}>{STATUS[item.status]?.[0] || item.status}</span></small></div><div className="admin-community-actions">{item.status === 'approved' && <button className="secondary-button" onClick={()=>adminFreeze(item)}>Заморозить</button>}{item.status === 'frozen' && <button className="approve-button" onClick={()=>adminRestore(item)}>Вернуть</button>}<button className="icon-button danger" aria-label={`Удалить ${item.title}`} title="Удалить навсегда" onClick={()=>adminDelete(item)}><Trash2 size={16}/></button></div></div>) : <EmptyState text="Опубликованных сообществ пока нет."/>)}
       </div>}
     </>
   );
@@ -1357,7 +1416,7 @@ export default function App() {
                 <span>{reportReviewComment.length}/500</span>
               </div>
               <div className="queue-detail-actions">
-                <button className="approve-button" onClick={()=>resolveCommunityReport(selectedQueueItem,'resolved')}><Check size={16}/> Принять жалобу</button>
+                <button className="approve-button" onClick={()=>{setReportActionItem(selectedQueueItem);setReportActionChoice('none');setReportActionReason('');setSelectedQueueItem(null);}}><Check size={16}/> Принять жалобу</button>
                 <button className="reject-button" onClick={()=>resolveCommunityReport(selectedQueueItem,'dismissed')}><X size={16}/> Отклонить жалобу</button>
               </div>
             </>}
@@ -1432,6 +1491,40 @@ export default function App() {
         </section>
       </div>}
       {rejecting && <div className="modal-backdrop" onClick={()=>setRejecting(null)}><section className="confirm-modal" onClick={(e)=>e.stopPropagation()}><button className="modal-close" onClick={()=>setRejecting(null)}><X size={18}/></button><h2>{rejecting.type === 'edit' ? 'Отклонить изменения профиля' : 'Отклонить публикацию'}</h2><p>{rejecting.title}</p><label>Причина (минимум 3 символа)</label><textarea rows={3} value={rejectReason} onChange={(e)=>setRejectReason(e.target.value)} placeholder="Укажи причину отказа"/><button className="reject-button full" disabled={rejectReason.trim().length<3} onClick={()=>rejecting.type === 'edit' ? moderateEdit(rejecting,'rejected',rejectReason) : moderate(rejecting,'rejected',rejectReason)}>Подтвердить отклонение</button></section></div>}
+      {reportActionItem && <div className="modal-backdrop" onClick={()=>setReportActionItem(null)}>
+        <section className="confirm-modal moderation-action-modal" onClick={(e)=>e.stopPropagation()}>
+          <button className="modal-close" onClick={()=>setReportActionItem(null)} aria-label="Закрыть"><X size={18}/></button>
+          <div className="eyebrow">РЕШЕНИЕ ПО ЖАЛОБЕ</div>
+          <h2>Жалоба принята. Что сделать с сообществом?</h2>
+          <p>{reportActionItem.title}</p>
+          <div className="report-action-options">
+            <label><input type="radio" name="report-action" checked={reportActionChoice==='none'} onChange={()=>setReportActionChoice('none')}/> Ничего не делать — оставить сообщество как есть</label>
+            <label><input type="radio" name="report-action" checked={reportActionChoice==='freeze'} onChange={()=>setReportActionChoice('freeze')}/> Заморозить — временно скрыть из каталога</label>
+            <label><input type="radio" name="report-action" checked={reportActionChoice==='delete'} onChange={()=>setReportActionChoice('delete')}/> Удалить навсегда — удалить сообщество и связанные голоса</label>
+          </div>
+          {reportActionChoice !== 'none' && <>
+            <label>{reportActionChoice === 'freeze' ? 'Причина заморозки (обязательно)' : 'Причина окончательного удаления (обязательно)'}</label>
+            <textarea rows={3} maxLength={500} value={reportActionReason} onChange={(e)=>setReportActionReason(e.target.value)} placeholder="Обоснуй принятое решение (минимум 3 символа)"/>
+          </>}
+          <div className="queue-detail-actions">
+            <button className="secondary-button" onClick={()=>setReportActionItem(null)}>Отмена</button>
+            <button className={reportActionChoice==='delete'?'reject-button':'approve-button'} disabled={reportActionChoice!=='none' && reportActionReason.trim().length<3} onClick={()=>resolveCommunityReport(reportActionItem,'resolved',reportActionChoice,reportActionReason)}>{reportActionChoice==='delete'?'Подтвердить удаление':reportActionChoice==='freeze'?'Подтвердить заморозку':'Принять без изменений'}</button>
+          </div>
+        </section>
+      </div>}
+      {communityAction && <div className="modal-backdrop" onClick={()=>!communityActionSaving && setCommunityAction(null)}>
+        <section className="confirm-modal moderation-action-modal" onClick={(e)=>e.stopPropagation()}>
+          <button className="modal-close" onClick={()=>!communityActionSaving && setCommunityAction(null)} aria-label="Закрыть"><X size={18}/></button>
+          <h2>{communityAction.type==='freeze'?'Временно заморозить сообщество':communityAction.type==='restore'?'Вернуть сообщество в каталог':'Удалить сообщество навсегда'}</h2>
+          <p>{communityAction.item.title}</p>
+          <label>{communityAction.type==='freeze'?'Причина заморозки':communityAction.type==='restore'?'Почему принято решение восстановить сообщество':'Почему принято решение удалить сообщество?'} (обязательно)</label>
+          <textarea rows={3} maxLength={500} value={communityActionReason} onChange={(e)=>setCommunityActionReason(e.target.value)} placeholder="Обоснуй решение (минимум 3 символа)"/>
+          <div className="queue-detail-actions">
+            <button className="secondary-button" disabled={communityActionSaving} onClick={()=>setCommunityAction(null)}>Отмена</button>
+            <button className={communityAction.type==='delete'?'reject-button':'approve-button'} disabled={communityActionSaving || communityActionReason.trim().length<3} onClick={submitCommunityAction}>{communityActionSaving?'Сохраняем…':communityAction.type==='freeze'?'Заморозить':communityAction.type==='restore'?'Вернуть в каталог':'Удалить навсегда'}</button>
+          </div>
+        </section>
+      </div>}
       <footer className="footer-note">Bendor-X · Каталог Telegram-сообществ</footer>
     </div>
   );
