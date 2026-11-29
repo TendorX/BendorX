@@ -1310,7 +1310,7 @@ Deno.serve(async (req: Request) => {
             "",
             "Решение принял: " + roleLabel + " " + moderatorLabel,
             ...(reviewComment ? ["Комментарий: " + reviewComment] : ["Комментарий: не оставлен"]),
-            "Дата: " + new Date(updatedReport.resolved_at).toLocaleString("ru-RU", { timeZone: "UTC" }) + " UTC",
+            "Дата: " + new Date(updatedReport.resolved_at).toLocaleString("ru-RU", { timeZone: "Europe/Moscow", hour12: false }) + " МСК",
           ].join("\n");
           try {
             const adminResponse = await fetch(`https://api.telegram.org/bot${verifiedBotToken}/sendMessage`, {
