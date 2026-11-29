@@ -1122,7 +1122,7 @@ Deno.serve(async (req: Request) => {
             const roleLabel = ["master_admin", "admin", "administrator"].includes(role) ? "администратор" : "модератор";
             const moderatorLabel = [displayName, user.username ? `@${cleanText(user.username, 32)}` : ""].filter(Boolean).join(" ");
             const changedFields: string[] = [];
-            if (beforeEdit && proposedEdit && moderationStatus === "approved") {
+            if (beforeEdit && proposedEdit) {
               if (String(beforeEdit.title ?? "") !== String(proposedEdit.title ?? "")) changedFields.push("название");
               if (String(beforeEdit.description ?? "") !== String(proposedEdit.description ?? "")) changedFields.push("описание");
               if (String(beforeEdit.kind ?? "") !== String(proposedEdit.kind ?? "")) changedFields.push("тип сообщества");
