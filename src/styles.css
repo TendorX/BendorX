@@ -1415,3 +1415,13 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
     border-radius:28px !important;
   }
 }
+
+
+/* Position the existing rounded card just above the fixed bottom navigation.
+   Keep the established scroll sizing and touch behavior unchanged. */
+@media(max-width:560px){
+  .modal-backdrop:has(.detail-modal){
+    inset:0 0 112px 0 !important;
+    padding:10px 14px 8px !important;
+  }
+}
