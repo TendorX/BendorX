@@ -753,7 +753,7 @@ export default function App() {
         report_id: item.report_id || item.id,
         status,
         comment: reportReviewComment.trim(),
-        action,
+        community_action: action,
         action_comment: actionComment.trim(),
       });
       setSelectedQueueItem(null);
