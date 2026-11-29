@@ -115,6 +115,7 @@ export default function App() {
   const [staffSaving, setStaffSaving] = useState(false);
   const [rejecting, setRejecting] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
+  const [reportReviewComment, setReportReviewComment] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [showAllHomeCategories, setShowAllHomeCategories] = useState(false);
@@ -702,10 +703,15 @@ export default function App() {
 
   const resolveCommunityReport = async (item, status) => {
     try {
-      await api('report_resolve', { report_id: item.report_id || item.id, status });
+      await api('report_resolve', {
+        report_id: item.report_id || item.id,
+        status,
+        comment: reportReviewComment.trim(),
+      });
       setSelectedQueueItem(null);
+      setReportReviewComment('');
       await loadAdmin();
-      notify(status === 'resolved' ? 'Жалоба отмечена рассмотренной.' : 'Жалоба отклонена.');
+      notify(status === 'resolved' ? 'Жалоба принята.' : 'Жалоба отклонена.');
     } catch (err) {
       notify(err.message || 'Не удалось обновить жалобу.');
     }
@@ -1185,7 +1191,7 @@ export default function App() {
         </section>}
         <div className="section-head"><h3>Очередь модерации</h3><button className="text-action" onClick={()=>loadAdmin()}>Обновить</button></div>
         {queue.length?queue.map(item=><article className={`queue-item ${item.type === 'report' ? 'queue-item-report' : ''}`} key={item.type + '-' + item.id}>
-          <button className="queue-item-open" onClick={()=>setSelectedQueueItem(item)}>
+          <button className="queue-item-open" onClick={()=>{setReportReviewComment('');setSelectedQueueItem(item);}}>
             <span className="queue-item-topline"><b>{item.type === 'report' ? `Жалоба: ${item.title}` : item.title}</b><span className={`status ${item.type === 'report' ? 'status-report' : 'status-pending'}`}>{item.type === 'report' ? 'Жалоба' : item.type === 'edit' ? 'Изменение профиля' : 'Новая заявка'}</span></span>
             <small>{item.type === 'report' ? `@{item.username || 'ссылка не указана'} · ${item.category_label || item.category} · ${item.reporter || 'Пользователь Telegram'}` : `@${item.username || 'ссылка не указана'} · ${item.category || 'Без категории'} · ${item.owner || 'Пользователь Telegram'}`}</small>
             <p>{item.type === 'report' ? (item.report_description || 'Пользователь сообщил о нарушении в сообществе.') : item.type === 'edit' ? 'Владелец обновил данные опубликованного сообщества.' : (item.description || 'Описание не добавлено.')}</p>
@@ -1321,10 +1327,17 @@ export default function App() {
               </div>
               <button className="secondary-button full" disabled={!selectedQueueItem.reporter_username && !selectedQueueItem.reporter_tid} onClick={()=>openTelegramUser(selectedQueueItem.reporter_username,selectedQueueItem.reporter_tid)}>Открыть профиль отправителя <ExternalLink size={15}/></button>
             </div>
-            {canModerate && <div className="queue-detail-actions">
-              <button className="approve-button" onClick={()=>resolveCommunityReport(selectedQueueItem,'resolved')}><Check size={16}/> Отметить рассмотренной</button>
-              <button className="reject-button" onClick={()=>resolveCommunityReport(selectedQueueItem,'dismissed')}><X size={16}/> Отклонить жалобу</button>
-            </div>}
+            {canModerate && <>
+              <div className="queue-detail-section report-review-comment">
+                <h3><MessageCircle size={16}/> Комментарий модератора <small>необязательно</small></h3>
+                <textarea value={reportReviewComment} maxLength={500} onChange={(e)=>setReportReviewComment(e.target.value)} placeholder="Добавь пояснение к решению, если нужно…" />
+                <span>{reportReviewComment.length}/500</span>
+              </div>
+              <div className="queue-detail-actions">
+                <button className="approve-button" onClick={()=>resolveCommunityReport(selectedQueueItem,'resolved')}><Check size={16}/> Принять жалобу</button>
+                <button className="reject-button" onClick={()=>resolveCommunityReport(selectedQueueItem,'dismissed')}><X size={16}/> Отклонить жалобу</button>
+              </div>
+            </>}
           </> : <>
           <div className="eyebrow">{selectedQueueItem.type === "edit" ? "ИЗМЕНЕНИЕ ПРОФИЛЯ" : "ЗАЯВКА НА МОДЕРАЦИЮ"} · №{selectedQueueItem.id}</div>
           <div className="queue-channel-preview">
