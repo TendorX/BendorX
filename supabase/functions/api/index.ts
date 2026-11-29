@@ -978,7 +978,7 @@ Deno.serve(async (req: Request) => {
           try {
             const { data: submitted, error: submittedError } = await db
               .from("communities")
-              .select("id,title,username,link,kind,created_at,owner_tid")
+              .select("id,title,username,link,kind,created_at,owner_tid,status")
               .eq("id", communityId)
               .eq("owner_tid", tid)
               .maybeSingle();
@@ -990,19 +990,34 @@ Deno.serve(async (req: Request) => {
                 : submitted.kind === "supergroup" ? "Супергруппа" : "Группа / чат";
               const userLabel = [displayName, user.username ? `@${cleanText(user.username, 32)}` : ""]
                 .filter(Boolean).join(" ");
-              const message = [
-                "🔔 НОВАЯ ЗАЯВКА НА МОДЕРАЦИЮ",
-                "",
-                `Пользователь: ${userLabel}`,
-                `Telegram ID: ${tid}`,
-                `Название: ${cleanText(submitted.title, 80)}`,
-                `Тип: ${kindLabel}`,
-                `Ссылка: ${cleanText(submitted.link, 200)}`,
-                `Заявка №: ${submitted.id}`,
-                `Дата: ${new Date(submitted.created_at).toLocaleString("ru-RU", { timeZone: "Europe/Moscow" })}`,
-                "",
-                "Статус: ожидает проверки"
-              ].join("\n");
+              const isAdminPublished = submitted.status === "approved";
+              const message = isAdminPublished
+                ? [
+                    "✅ АДМИНИСТРАТОР ДОБАВИЛ СООБЩЕСТВО",
+                    "",
+                    `Администратор: ${userLabel}`,
+                    `Telegram ID: ${tid}`,
+                    `Сообщество: ${cleanText(submitted.title, 80)}`,
+                    `Тип: ${kindLabel}`,
+                    `Ссылка: ${cleanText(submitted.link, 200)}`,
+                    `Сообщество №: ${submitted.id}`,
+                    `Дата: ${new Date(submitted.created_at).toLocaleString("ru-RU", { timeZone: "Europe/Moscow" })}`,
+                    "",
+                    "Статус: опубликовано без модерации"
+                  ].join("\n")
+                : [
+                    "🔔 НОВАЯ ЗАЯВКА НА МОДЕРАЦИЮ",
+                    "",
+                    `Пользователь: ${userLabel}`,
+                    `Telegram ID: ${tid}`,
+                    `Название: ${cleanText(submitted.title, 80)}`,
+                    `Тип: ${kindLabel}`,
+                    `Ссылка: ${cleanText(submitted.link, 200)}`,
+                    `Заявка №: ${submitted.id}`,
+                    `Дата: ${new Date(submitted.created_at).toLocaleString("ru-RU", { timeZone: "Europe/Moscow" })}`,
+                    "",
+                    "Статус: ожидает проверки"
+                  ].join("\n");
 
               const telegramResponse = await fetch(`https://api.telegram.org/bot${verifiedBotToken}/sendMessage`, {
                 method: "POST",
@@ -1021,6 +1036,16 @@ Deno.serve(async (req: Request) => {
           console.warn("BENDORX_ADMIN_CHAT_ID is not configured; notifications are disabled");
         }
 
+        const { data: finalCommunity, error: finalCommunityError } = await db
+          .from("communities")
+          .select("status")
+          .eq("id", communityId)
+          .eq("owner_tid", tid)
+          .maybeSingle();
+        if (finalCommunityError || !finalCommunity) {
+          throw new ApiError(500, "Сообщество добавлено, но не удалось проверить его статус.");
+        }
+        data = { id: communityId, status: finalCommunity.status };
 
         break;
       }
