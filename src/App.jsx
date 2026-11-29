@@ -5,7 +5,7 @@ import {
   ChevronDown, ChevronRight, CircleHelp, Clock3, Crown, ExternalLink, Eye, FileText,
   Filter, Flame, Grid2X2, Heart, Home, ImagePlus, LayoutDashboard, LoaderCircle,
   LogIn, List, Menu, MessageCircle, Plus, RefreshCw, Search, Send, ShieldCheck,
-  SlidersHorizontal, Sparkles, Star, ThumbsUp, Trash2, Trophy, Users, X
+  SlidersHorizontal, Sparkles, Dices, Star, ThumbsUp, Trash2, Trophy, Users, X
 } from 'lucide-react';
 
 const CFG = window.CFG || {};
@@ -741,9 +741,9 @@ export default function App() {
       </section>}
       <section className={"surprise-section " + (surpriseState.phase !== "idle" ? "is-rolling" : "")}>
         <button type="button" className="surprise-button" onClick={startSurprise} disabled={surpriseState.phase !== "idle"}>
-          <span className="surprise-icon"><Sparkles size={20}/></span>
-          <span><b>{surpriseState.phase === "idle" ? "Удиви меня" : surpriseState.phase === "spinning" ? "Крутим рулетку…" : "Твой сюрприз!"}</b><small>{surpriseState.phase === "idle" ? "Случайный канал или группа из каталога" : surpriseState.phase === "spinning" ? "Выбираем случайное сообщество" : "Открываем сообщество в Telegram"}</small></span>
-          <span className="surprise-arrow">✦</span>
+          <span className="surprise-icon"><Dices size={25} strokeWidth={1.9}/></span>
+          <span><b>{surpriseState.phase === "idle" ? "Удиви меня" : surpriseState.phase === "spinning" ? "Крутим рулетку…" : "Твой сюрприз!"}</b><small>{surpriseState.phase === "idle" ? "Открой для себя новое сообщество" : surpriseState.phase === "spinning" ? "Выбираем случайное сообщество" : "Открываем сообщество в Telegram"}</small></span>
+          <span className="surprise-arrow">→</span>
         </button>
         {surpriseState.phase !== "idle" && <div className={"surprise-roulette " + (surpriseState.phase === "spinning" ? "rolling" : "revealed")}>
           <span className="surprise-roulette-marker" aria-hidden="true"/>
