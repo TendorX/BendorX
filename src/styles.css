@@ -1365,3 +1365,37 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
     max-height:calc(100dvh - 24px - env(safe-area-inset-bottom)) !important;
   }
 }
+
+
+/* Reserve visible space for Telegram header and Bendor-X bottom navigation.
+   The content area gets a real bounded height, so long descriptions can scroll fully. */
+@media(max-width:560px){
+  .modal-backdrop:has(.detail-modal){
+    position:fixed !important;
+    inset:0 0 calc(94px + env(safe-area-inset-bottom)) 0 !important;
+    height:auto !important;
+    padding:10px 14px 10px !important;
+    overflow:hidden !important;
+    align-items:stretch !important;
+    justify-content:center !important;
+  }
+  .detail-modal{
+    height:100% !important;
+    max-height:100% !important;
+    min-height:0 !important;
+    width:100% !important;
+    flex:1 1 auto !important;
+    overflow:hidden !important;
+  }
+  .detail-modal-scroll{
+    height:0 !important;
+    flex:1 1 0 !important;
+    min-height:0 !important;
+    max-height:none !important;
+    overflow-y:scroll !important;
+    overscroll-behavior-y:contain !important;
+    -webkit-overflow-scrolling:touch !important;
+    touch-action:pan-y !important;
+    padding-bottom:28px !important;
+  }
+}
