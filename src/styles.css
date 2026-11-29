@@ -1652,7 +1652,7 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
 /* Жалобы на сообщества */
 .detail-modal-top-actions{position:absolute;top:14px;right:14px;z-index:3;display:flex;gap:7px}
 .detail-modal-top-actions .modal-close{position:static}
-.modal-report{width:30px;height:30px;display:grid;place-items:center;border:1px solid #ff9a9a55;border-radius:9px;background:#ff6e7f18;color:#ff9aa6}
+.modal-report{width:32px;height:32px;display:grid;place-items:center;border:1px solid #ff9a9a55;border-radius:9px;background:#ff6e7f18;color:#ff9aa6}
 .modal-report svg{width:16px;height:16px}
 .detail-modal-top-actions .modal-report:hover{background:#ff6e7f2b;border-color:#ff9a9a99}
 /* The report dialog must appear above the community detail overlay (z-index: 60). */
