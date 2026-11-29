@@ -5,7 +5,7 @@ import {
   ChevronDown, ChevronRight, CircleHelp, Clock3, Crown, ExternalLink, Eye, FileText,
   Filter, Flame, Grid2X2, Heart, Home, ImagePlus, LayoutDashboard, LoaderCircle,
   LogIn, List, Menu, MessageCircle, Plus, RefreshCw, Search, Send, ShieldCheck,
-  SlidersHorizontal, Sparkles, Dices, Star, ThumbsUp, Trash2, Trophy, Users, X, Pencil
+  SlidersHorizontal, Sparkles, Dices, Star, ThumbsUp, Trash2, Trophy, Users, X, Pencil, CircleAlert
 } from 'lucide-react';
 
 const CFG = window.CFG || {};
@@ -15,6 +15,15 @@ const supabase = CFG.url && CFG.anon ? createClient(CFG.url, CFG.anon, {
 const tg = window.Telegram?.WebApp;
 const API_URL = `${String(CFG.url || '').replace(/\/$/, '')}/functions/v1/api`;
 const STAFF = ['master_admin', 'admin', 'moderator', 'analyst'];
+const REPORT_CATEGORIES = [
+  ['spam', 'Спам и навязчивая реклама'],
+  ['scam', 'Мошенничество или обман'],
+  ['impersonation', 'Фейковое сообщество или выдача себя за другое'],
+  ['dangerous', 'Запрещённый или опасный контент'],
+  ['harassment', 'Оскорбления и травля'],
+  ['broken_link', 'Ссылка не работает или ведёт не туда'],
+  ['other', 'Другая причина'],
+];
 const STATUS = {
   pending: ['На модерации', 'pending'], approved: ['Опубликовано', 'approved'],
   rejected: ['Отклонено', 'rejected'], changes: ['Нужны исправления', 'changes'],
@@ -73,6 +82,10 @@ export default function App() {
   const [category, setCategory] = useState('all');
   const [sort, setSort] = useState('top');
   const [details, setDetails] = useState(null);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportCategory, setReportCategory] = useState('spam');
+  const [reportReason, setReportReason] = useState('');
+  const [reportSubmitting, setReportSubmitting] = useState(false);
   const [selectedPublication, setSelectedPublication] = useState(null);
   const [publicationStats, setPublicationStats] = useState(null);
   const [publicationStatsLoading, setPublicationStatsLoading] = useState(false);
@@ -664,6 +677,40 @@ export default function App() {
     } catch (err) { notify(err.message); }
   };
 
+  const submitCommunityReport = async (event) => {
+    event?.preventDefault?.();
+    if (!details?.id || reportSubmitting) return;
+    if (reportCategory === 'other' && reportReason.trim().length < 3) {
+      return notify('Опиши причину жалобы минимум тремя символами.');
+    }
+    setReportSubmitting(true);
+    try {
+      await api('report_submit', {
+        community_id: Number(details.id),
+        category: reportCategory,
+        description: reportCategory === 'other' ? reportReason.trim() : '',
+      });
+      setReportOpen(false);
+      setReportReason('');
+      notify('Жалоба отправлена на рассмотрение модерации.');
+    } catch (err) {
+      notify(err.message || 'Не удалось отправить жалобу.');
+    } finally {
+      setReportSubmitting(false);
+    }
+  };
+
+  const resolveCommunityReport = async (item, status) => {
+    try {
+      await api('report_resolve', { report_id: item.report_id || item.id, status });
+      setSelectedQueueItem(null);
+      await loadAdmin();
+      notify(status === 'resolved' ? 'Жалоба отмечена рассмотренной.' : 'Жалоба отклонена.');
+    } catch (err) {
+      notify(err.message || 'Не удалось обновить жалобу.');
+    }
+  };
+
   const moderateEdit = async (item, status, reason = '') => {
     try {
       await api('moderate_edit', { revision_id: item.revision_id || item.id, status, reason });
@@ -1137,14 +1184,14 @@ export default function App() {
           <p className="staff-footnote">Поиск работает среди пользователей, которые хотя бы раз открывали Bendor-X. Главный администратор защищён от изменения роли.</p>
         </section>}
         <div className="section-head"><h3>Очередь модерации</h3><button className="text-action" onClick={()=>loadAdmin()}>Обновить</button></div>
-        {queue.length?queue.map(item=><article className="queue-item" key={item.type + '-' + item.id}>
+        {queue.length?queue.map(item=><article className={`queue-item ${item.type === 'report' ? 'queue-item-report' : ''}`} key={item.type + '-' + item.id}>
           <button className="queue-item-open" onClick={()=>setSelectedQueueItem(item)}>
-            <span className="queue-item-topline"><b>{item.title}</b><span className="status status-pending">{item.type === 'edit' ? 'Изменение профиля' : 'Новая заявка'}</span></span>
-            <small>@{item.username || 'ссылка не указана'} · {item.category || 'Без категории'} · {item.owner || 'Пользователь Telegram'}</small>
-            <p>{item.type === 'edit' ? 'Владелец обновил данные опубликованного сообщества.' : (item.description || 'Описание не добавлено.')}</p>
-            <span className="queue-open-hint">Открыть подробности заявки <ChevronRight size={15}/></span>
+            <span className="queue-item-topline"><b>{item.type === 'report' ? `Жалоба: ${item.title}` : item.title}</b><span className={`status ${item.type === 'report' ? 'status-report' : 'status-pending'}`}>{item.type === 'report' ? 'Жалоба' : item.type === 'edit' ? 'Изменение профиля' : 'Новая заявка'}</span></span>
+            <small>{item.type === 'report' ? `@{item.username || 'ссылка не указана'} · ${item.category_label || item.category} · ${item.reporter || 'Пользователь Telegram'}` : `@${item.username || 'ссылка не указана'} · ${item.category || 'Без категории'} · ${item.owner || 'Пользователь Telegram'}`}</small>
+            <p>{item.type === 'report' ? (item.report_description || 'Пользователь сообщил о нарушении в сообществе.') : item.type === 'edit' ? 'Владелец обновил данные опубликованного сообщества.' : (item.description || 'Описание не добавлено.')}</p>
+            <span className="queue-open-hint">{item.type === 'report' ? 'Открыть жалобу' : 'Открыть подробности заявки'} <ChevronRight size={15}/></span>
           </button>
-          <div className="queue-actions">{canModerate && <><button className="approve-button" onClick={()=>item.type === 'edit' ? moderateEdit(item,'approved') : moderate(item,'approved')}><Check size={15}/> Одобрить</button><button className="reject-button" onClick={()=>{setSelectedQueueItem(null);setRejecting(item);setRejectReason('');}}><X size={15}/> Отклонить</button></>}</div>
+          {item.type !== 'report' && <div className="queue-actions">{canModerate && <><button className="approve-button" onClick={()=>item.type === 'edit' ? moderateEdit(item,'approved') : moderate(item,'approved')}><Check size={15}/> Одобрить</button><button className="reject-button" onClick={()=>{setSelectedQueueItem(null);setRejecting(item);setRejectReason('');}}><X size={15}/> Отклонить</button></>}</div>}
         </article>):<EmptyState text="Очередь модерации пуста."/>}
         <div className="section-head"><h3>Публикации</h3><button className="text-action" onClick={()=>loadAdmin().catch(e=>notify(e.message))}>Обновить</button></div>
         {canManage && (adminItems.length ? adminItems.map(item=><div className="my-pub" key={item.id}><div><b>{item.title}</b><small>@{item.username} · {item.status}</small></div><button className="icon-button danger" aria-label={`Полностью удалить ${item.title}`} onClick={()=>adminDelete(item)}><Trash2 size={16}/></button></div>) : <EmptyState text="Опубликованных сообществ пока нет."/>)}
@@ -1245,6 +1292,40 @@ export default function App() {
       {selectedQueueItem && <div className="modal-backdrop queue-detail-backdrop" onClick={()=>setSelectedQueueItem(null)}>
         <section className="queue-detail-modal" onClick={(e)=>e.stopPropagation()}>
           <button className="modal-close" onClick={()=>setSelectedQueueItem(null)} aria-label="Закрыть"><X size={18}/></button>
+          {selectedQueueItem.type === 'report' ? <>
+            <div className="eyebrow">ЖАЛОБА НА СООБЩЕСТВО · №{selectedQueueItem.report_id || selectedQueueItem.id}</div>
+            <div className="queue-channel-preview">
+              {selectedQueueItem.avatar_path ? <img src={`${CFG.url}/storage/v1/object/public/community-media/${selectedQueueItem.avatar_path}`} alt={`Фотография сообщества ${selectedQueueItem.title}`}/> : <div className="queue-channel-preview-fallback">{(selectedQueueItem.title || '?').slice(0,1).toUpperCase()}</div>}
+              <div><h2>{selectedQueueItem.title}</h2><small>{selectedQueueItem.username ? '@' + selectedQueueItem.username : 'Telegram-сообщество'}</small></div>
+            </div>
+            <span className="status status-report">Жалоба ожидает рассмотрения</span>
+            <div className="queue-detail-section">
+              <h3><CircleAlert size={16}/> Причина жалобы</h3>
+              <b>{selectedQueueItem.category_label || selectedQueueItem.category || 'Не указана'}</b>
+              <p>{selectedQueueItem.report_description || 'Дополнительное описание не указано.'}</p>
+            </div>
+            <div className="queue-detail-grid">
+              <div><small>Сообщество №</small><b>{selectedQueueItem.community_id}</b></div>
+              <div><small>Получена</small><b>{selectedQueueItem.at ? new Date(selectedQueueItem.at).toLocaleString('ru-RU') : 'Дата не указана'}</b></div>
+            </div>
+            <div className="queue-detail-section">
+              <h3><Send size={16}/> Telegram-сообщество</h3>
+              <b className="queue-detail-username">@{selectedQueueItem.username || 'username не указан'}</b>
+              <button className="secondary-button full" disabled={!selectedQueueItem.username} onClick={()=>openTelegram(selectedQueueItem.username)}>Открыть сообщество в Telegram <ExternalLink size={15}/></button>
+            </div>
+            <div className="queue-detail-section queue-sender-section">
+              <h3><Users size={16}/> Кто отправил жалобу</h3>
+              <div className="queue-sender-card">
+                <span className="queue-sender-avatar">{(selectedQueueItem.reporter || 'П').slice(0,1).toUpperCase()}</span>
+                <span><b>{selectedQueueItem.reporter || 'Пользователь Telegram'}</b><small>{selectedQueueItem.reporter_username ? '@' + String(selectedQueueItem.reporter_username).replace(/^@/,'') : 'Telegram username не указан'}</small>{selectedQueueItem.reporter_tid && <small>ID: {selectedQueueItem.reporter_tid}</small>}</span>
+              </div>
+              <button className="secondary-button full" disabled={!selectedQueueItem.reporter_username && !selectedQueueItem.reporter_tid} onClick={()=>openTelegramUser(selectedQueueItem.reporter_username,selectedQueueItem.reporter_tid)}>Открыть профиль отправителя <ExternalLink size={15}/></button>
+            </div>
+            {canModerate && <div className="queue-detail-actions">
+              <button className="approve-button" onClick={()=>resolveCommunityReport(selectedQueueItem,'resolved')}><Check size={16}/> Отметить рассмотренной</button>
+              <button className="reject-button" onClick={()=>resolveCommunityReport(selectedQueueItem,'dismissed')}><X size={16}/> Отклонить жалобу</button>
+            </div>}
+          </> : <>
           <div className="eyebrow">{selectedQueueItem.type === "edit" ? "ИЗМЕНЕНИЕ ПРОФИЛЯ" : "ЗАЯВКА НА МОДЕРАЦИЮ"} · №{selectedQueueItem.id}</div>
           <div className="queue-channel-preview">
             {selectedQueueItem.avatar_path
@@ -1285,9 +1366,35 @@ export default function App() {
             <button className="approve-button" onClick={()=>selectedQueueItem.type === 'edit' ? moderateEdit(selectedQueueItem,'approved') : moderate(selectedQueueItem,'approved')}><Check size={16}/> {selectedQueueItem.type === 'edit' ? 'Применить изменения' : 'Одобрить заявку'}</button>
             <button className="reject-button" onClick={()=>{setRejecting(selectedQueueItem);setSelectedQueueItem(null);setRejectReason('');}}><X size={16}/> Отклонить</button>
           </div>}
+
+          </>}
         </section>
       </div>}
-      {details && <div className="modal-backdrop" onClick={()=>setDetails(null)}><section className={`detail-modal card-theme-${CARD_THEMES.some((theme) => theme.id === details.card_theme) ? details.card_theme : 'default'} ${avatarUrl(details) ? 'detail-modal-art' : ''}`} style={avatarUrl(details) ? {'--community-art': `url("${avatarUrl(details)}")`} : undefined} onClick={(e)=>e.stopPropagation()}><button className="modal-close" onClick={()=>setDetails(null)}><X size={18}/></button><div className="detail-modal-scroll"><div className="detail-avatar">{avatarUrl(details)?<img src={avatarUrl(details)} alt=""/>:(details.title||'?').slice(0,1)}</div><div className="eyebrow">{details.category || categoryLabel(details.category_id)}</div><h2>{details.title}</h2><p className="detail-username">@{details.username}</p><p>{details.description || 'Описание не добавлено.'}</p><div className="detail-stats"><Metric icon={Trophy} value={fmt(details.rank)} label="Место"/><Metric icon={ThumbsUp} value={fmt(details.votes)} label="Голоса"/><Metric icon={Flame} value={`+${fmt(details.growth)}`} label="За неделю"/></div><div className="detail-actions"><button className={`secondary-button favorite-detail-button ${favoriteIds.has(Number(details.id)) ? 'favorite-selected' : ''}`} onClick={()=>changeFavorite(details.id)}><Bookmark size={16}/>{favoriteIds.has(Number(details.id))?'Убрать из избранного':'Добавить в избранное'}</button><button className="primary-button" onClick={()=>changeVote(details.id)}>{votedIds.has(Number(details.id))?'Отменить голос':'Проголосовать'}</button><button className="secondary-button" onClick={()=>openCommunityTelegram(details)}>Открыть в Telegram <ExternalLink size={15}/></button></div></div></section></div>}
+      {details && <div className="modal-backdrop" onClick={()=>setDetails(null)}><section className={`detail-modal card-theme-${CARD_THEMES.some((theme) => theme.id === details.card_theme) ? details.card_theme : 'default'} ${avatarUrl(details) ? 'detail-modal-art' : ''}`} style={avatarUrl(details) ? {'--community-art': `url("${avatarUrl(details)}")`} : undefined} onClick={(e)=>e.stopPropagation()}><div className="detail-modal-top-actions">
+          <button className="modal-report" type="button" onClick={()=>{setReportCategory('spam');setReportReason('');setReportOpen(true);}} aria-label="Пожаловаться на сообщество" title="Пожаловаться"><CircleAlert size={18}/></button>
+          <button className="modal-close" onClick={()=>setDetails(null)} aria-label="Закрыть"><X size={18}/></button>
+        </div><div className="detail-modal-scroll"><div className="detail-avatar">{avatarUrl(details)?<img src={avatarUrl(details)} alt=""/>:(details.title||'?').slice(0,1)}</div><div className="eyebrow">{details.category || categoryLabel(details.category_id)}</div><h2>{details.title}</h2><p className="detail-username">@{details.username}</p><p>{details.description || 'Описание не добавлено.'}</p><div className="detail-stats"><Metric icon={Trophy} value={fmt(details.rank)} label="Место"/><Metric icon={ThumbsUp} value={fmt(details.votes)} label="Голоса"/><Metric icon={Flame} value={`+${fmt(details.growth)}`} label="За неделю"/></div><div className="detail-actions"><button className={`secondary-button favorite-detail-button ${favoriteIds.has(Number(details.id)) ? 'favorite-selected' : ''}`} onClick={()=>changeFavorite(details.id)}><Bookmark size={16}/>{favoriteIds.has(Number(details.id))?'Убрать из избранного':'Добавить в избранное'}</button><button className="primary-button" onClick={()=>changeVote(details.id)}>{votedIds.has(Number(details.id))?'Отменить голос':'Проголосовать'}</button><button className="secondary-button" onClick={()=>openCommunityTelegram(details)}>Открыть в Telegram <ExternalLink size={15}/></button></div></div></section></div>}
+      {reportOpen && details && <div className="modal-backdrop report-modal-backdrop" onClick={()=>!reportSubmitting && setReportOpen(false)}>
+        <section className="report-modal" onClick={(e)=>e.stopPropagation()}>
+          <button className="modal-close" type="button" onClick={()=>setReportOpen(false)} disabled={reportSubmitting} aria-label="Закрыть"><X size={18}/></button>
+          <div className="eyebrow"><CircleAlert size={14}/> ЖАЛОБА НА СООБЩЕСТВО</div>
+          <h2>Что не так с этим сообществом?</h2>
+          <p className="report-intro">{details.title}</p>
+          <form onSubmit={submitCommunityReport}>
+            <label htmlFor="report-category">Причина жалобы</label>
+            <select id="report-category" value={reportCategory} onChange={(e)=>setReportCategory(e.target.value)}>
+              {REPORT_CATEGORIES.map(([value,label])=><option key={value} value={value}>{label}</option>)}
+            </select>
+            {reportCategory === 'other' && <>
+              <label htmlFor="report-reason">Опиши проблему</label>
+              <textarea id="report-reason" rows={4} maxLength={500} value={reportReason} onChange={(e)=>setReportReason(e.target.value)} placeholder="Расскажи, что именно нарушает правила…"/>
+              <small className="report-counter">{reportReason.length}/500</small>
+            </>}
+            <button type="submit" className="reject-button full" disabled={reportSubmitting || (reportCategory === 'other' && reportReason.trim().length < 3)}>{reportSubmitting ? <><LoaderCircle className="spin" size={15}/> Отправляем…</> : <><Send size={15}/> Отправить жалобу</>}</button>
+          </form>
+          <p className="report-footnote">Жалоба поступит модераторам. Сообщество не будет удалено автоматически.</p>
+        </section>
+      </div>}
       {rejecting && <div className="modal-backdrop" onClick={()=>setRejecting(null)}><section className="confirm-modal" onClick={(e)=>e.stopPropagation()}><button className="modal-close" onClick={()=>setRejecting(null)}><X size={18}/></button><h2>{rejecting.type === 'edit' ? 'Отклонить изменения профиля' : 'Отклонить публикацию'}</h2><p>{rejecting.title}</p><label>Причина (минимум 3 символа)</label><textarea rows={3} value={rejectReason} onChange={(e)=>setRejectReason(e.target.value)} placeholder="Укажи причину отказа"/><button className="reject-button full" disabled={rejectReason.trim().length<3} onClick={()=>rejecting.type === 'edit' ? moderateEdit(rejecting,'rejected',rejectReason) : moderate(rejecting,'rejected',rejectReason)}>Подтвердить отклонение</button></section></div>}
       <footer className="footer-note">Bendor-X · Каталог Telegram-сообществ</footer>
     </div>
