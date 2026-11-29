@@ -1190,21 +1190,128 @@ Deno.serve(async (req: Request) => {
       case "report_resolve": {
         const reportId = positiveInteger(body.report_id);
         const status = cleanText(body.status, 16).toLowerCase();
+        const reviewComment = cleanText(body.comment, 500);
         if (!["resolved", "dismissed"].includes(status)) throw new ApiError(400, "Некорректный статус жалобы.");
-        const { data: actor, error: actorError } = await db.from("profiles").select("role").eq("tid", tid).maybeSingle();
+
+        const { data: actor, error: actorError } = await db.from("profiles")
+          .select("role,name,username").eq("tid", tid).maybeSingle();
         if (actorError || !["master_admin", "admin", "moderator"].includes(String(actor?.role || ""))) {
           throw new ApiError(403, "Недостаточно прав для обработки жалоб.");
         }
+
         const { data: updatedReport, error: resolveError } = await db.from("community_reports")
-          .update({ status, resolved_at: new Date().toISOString(), resolved_by: tid })
+          .update({
+            status,
+            review_comment: reviewComment,
+            resolved_at: new Date().toISOString(),
+            resolved_by: tid,
+          })
           .eq("id", reportId).eq("status", "pending")
-          .select("id").maybeSingle();
+          .select("id,community_id,reporter_tid,category,review_comment,resolved_at,resolved_by")
+          .maybeSingle();
         if (resolveError) {
           console.error("Community report resolution failed", resolveError.code);
           throw new ApiError(500, "Не удалось обновить статус жалобы.");
         }
         if (!updatedReport) throw new ApiError(404, "Жалоба уже обработана или не найдена.");
-        data = { id: reportId, status };
+
+        const [{ data: reportedCommunity, error: communityLookupError },
+          { data: reporterProfile, error: reporterLookupError }] = await Promise.all([
+          db.from("communities").select("id,title,username,link").eq("id", updatedReport.community_id).maybeSingle(),
+          db.from("profiles").select("tid,name,username").eq("tid", updatedReport.reporter_tid).maybeSingle(),
+        ]);
+        if (communityLookupError) console.warn("Resolved report community lookup failed", communityLookupError.code);
+        if (reporterLookupError) console.warn("Resolved report reporter lookup failed", reporterLookupError.code);
+
+        const categoryLabels: Record<string, string> = {
+          spam: "Спам и навязчивая реклама",
+          scam: "Мошенничество или обман",
+          impersonation: "Фейковое сообщество или выдача себя за другое",
+          dangerous: "Запрещённый или опасный контент",
+          harassment: "Оскорбления и травля",
+          broken_link: "Ссылка не работает или ведёт не туда",
+          other: "Другая причина",
+        };
+        const communityTitle = cleanText(reportedCommunity?.title, 100) || "Сообщество";
+        const communityUsername = cleanText(reportedCommunity?.username, 40).replace(/^@/, "");
+        const communityLink = communityUsername
+          ? "https://t.me/" + communityUsername
+          : cleanText(reportedCommunity?.link, 200);
+        const reporterTid = Number(updatedReport.reporter_tid);
+        const moderatorName = cleanText(actor?.name, 80) || "Модератор";
+        const moderatorUsername = cleanText(actor?.username, 32).replace(/^@/, "");
+        const roleLabel = actor?.role === "master_admin" ? "главный администратор"
+          : actor?.role === "admin" ? "администратор" : "модератор";
+        const moderatorLabel = [moderatorName, moderatorUsername ? "@" + moderatorUsername : ""]
+          .filter(Boolean).join(" ");
+
+        // Сообщение автору жалобы. Ошибка доставки не отменяет сохранённое решение.
+        if (Number.isSafeInteger(reporterTid) && reporterTid > 0) {
+          const userMessage = [
+            "📩 ВАША ЖАЛОБА РАССМОТРЕНА",
+            "",
+            "Жалоба №: " + updatedReport.id,
+            "Сообщество: " + communityTitle,
+            "Решение: " + (status === "resolved" ? "жалоба принята" : "жалоба отклонена"),
+            ...(reviewComment ? ["", "Комментарий модератора: " + reviewComment] : []),
+            "",
+            "Спасибо, что помогаете поддерживать порядок в Bendor-X.",
+          ].join("\n");
+          try {
+            const userResponse = await fetch(`https://api.telegram.org/bot${verifiedBotToken}/sendMessage`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ chat_id: reporterTid, text: userMessage, disable_web_page_preview: true }),
+            });
+            const userResult = await userResponse.json().catch(() => null);
+            if (!userResponse.ok || userResult?.ok !== true) {
+              console.warn("Community report reporter notification failed", {
+                error_code: userResult?.error_code ?? userResponse.status,
+                reporter_tid: reporterTid,
+              });
+            }
+          } catch (notificationError) {
+            console.warn("Community report reporter notification failed", notificationError);
+          }
+        }
+
+        // Отчёт в закрытый чат персонала: решение, автор решения и комментарий.
+        const adminChatId = (Deno.env.get("BENDORX_ADMIN_CHAT_ID") || "").trim();
+        if (adminChatId) {
+          const reporterName = cleanText(reporterProfile?.name, 80) || "Пользователь Telegram";
+          const reporterUsername = cleanText(reporterProfile?.username, 32).replace(/^@/, "");
+          const adminMessage = [
+            status === "resolved" ? "✅ ЖАЛОБА ПРИНЯТА" : "❌ ЖАЛОБА ОТКЛОНЕНА",
+            "",
+            "Жалоба №: " + updatedReport.id,
+            "Сообщество: " + communityTitle,
+            ...(communityLink ? ["Ссылка: " + communityLink] : []),
+            "Категория: " + (categoryLabels[updatedReport.category] || updatedReport.category),
+            "Отправитель: " + [reporterName, reporterUsername ? "@" + reporterUsername : ""].filter(Boolean).join(" "),
+            "Telegram ID отправителя: " + reporterTid,
+            "",
+            "Решение принял: " + roleLabel + " " + moderatorLabel,
+            ...(reviewComment ? ["Комментарий: " + reviewComment] : ["Комментарий: не оставлен"]),
+            "Дата: " + new Date(updatedReport.resolved_at).toLocaleString("ru-RU", { timeZone: "UTC" }) + " UTC",
+          ].join("\n");
+          try {
+            const adminResponse = await fetch(`https://api.telegram.org/bot${verifiedBotToken}/sendMessage`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ chat_id: adminChatId, text: adminMessage, disable_web_page_preview: true }),
+            });
+            const adminResult = await adminResponse.json().catch(() => null);
+            if (!adminResponse.ok || adminResult?.ok !== true) {
+              console.error("Community report resolution admin notification failed", adminResult?.error_code ?? adminResponse.status);
+            }
+          } catch (notificationError) {
+            console.error("Community report resolution admin notification failed", notificationError);
+          }
+        } else {
+          console.warn("BENDORX_ADMIN_CHAT_ID is not configured; report resolution admin notification is disabled");
+        }
+
+        data = { id: reportId, status, review_comment: reviewComment };
         break;
       }
 
