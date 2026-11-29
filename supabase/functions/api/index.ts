@@ -1150,7 +1150,7 @@ Deno.serve(async (req: Request) => {
         const reporterLabel = [displayName, user.username ? "@" + cleanText(user.username, 32) : ""].filter(Boolean).join(" ");
         const communityLink = community.username ? "https://t.me/" + cleanText(community.username, 32) : cleanText(community.link, 200);
         const message = [
-          "🚩 НОВАЯ ЖАЛОБА НА СООБЩЕСТВО",
+          "🚩 Новая жалоба на сообщество",
           "",
           "Жалоба №: " + report.id,
           "Сообщество: " + cleanText(community.title, 80),
@@ -1266,14 +1266,14 @@ Deno.serve(async (req: Request) => {
         // Сообщение автору жалобы. Ошибка доставки не отменяет сохранённое решение.
         if (Number.isSafeInteger(reporterTid) && reporterTid > 0) {
           const userMessage = [
-            "📩 ВАША ЖАЛОБА РАССМОТРЕНА",
+            "📩 Ваша жалоба рассмотрена",
             "",
             "Жалоба №: " + updatedReport.id,
             "Сообщество: " + communityTitle,
             "Решение: " + (status === "resolved" ? "жалоба принята" : "жалоба отклонена"),
             ...(reviewComment ? ["", "Комментарий модератора: " + reviewComment] : []),
             "",
-            "Спасибо, что помогаете поддерживать порядок в Bendor-X.",
+            "Спасибо, что помогаете поддерживать порядок в Bender X.",
           ].join("\n");
           try {
             const userResponse = await fetch(`https://api.telegram.org/bot${verifiedBotToken}/sendMessage`, {
@@ -1299,7 +1299,7 @@ Deno.serve(async (req: Request) => {
           const reporterName = cleanText(reporterProfile?.name, 80) || "Пользователь Telegram";
           const reporterUsername = cleanText(reporterProfile?.username, 32).replace(/^@/, "");
           const adminMessage = [
-            status === "resolved" ? "✅ ЖАЛОБА ПРИНЯТА" : "❌ ЖАЛОБА ОТКЛОНЕНА",
+            status === "resolved" ? "✅ Жалоба принята" : "❌ Жалоба отклонена",
             "",
             "Жалоба №: " + updatedReport.id,
             "Сообщество: " + communityTitle,
