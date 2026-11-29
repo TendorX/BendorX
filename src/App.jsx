@@ -1436,7 +1436,7 @@ export default function App() {
             <div className="queue-detail-section queue-sender-section">
               <h3><Users size={16}/> Кто отправил жалобу</h3>
               <div className="queue-sender-card">
-                <span className="queue-sender-avatar">{(selectedQueueItem.reporter || 'П').slice(0,1).toUpperCase()}</span>
+                <span className="queue-sender-avatar">{selectedQueueItem.reporter_photo_url ? <img src={selectedQueueItem.reporter_photo_url} alt="" referrerPolicy="no-referrer"/> : (selectedQueueItem.reporter || 'П').slice(0,1).toUpperCase()}</span>
                 <span><b>{selectedQueueItem.reporter || 'Пользователь Telegram'}</b><small>{selectedQueueItem.reporter_username ? '@' + String(selectedQueueItem.reporter_username).replace(/^@/,'') : 'Telegram username не указан'}</small>{selectedQueueItem.reporter_tid && <small>ID: {selectedQueueItem.reporter_tid}</small>}</span>
               </div>
               <button className="secondary-button full" disabled={!selectedQueueItem.reporter_username && !selectedQueueItem.reporter_tid} onClick={()=>openTelegramUser(selectedQueueItem.reporter_username,selectedQueueItem.reporter_tid)}>Открыть профиль отправителя <ExternalLink size={15}/></button>
@@ -1483,7 +1483,7 @@ export default function App() {
           <div className="queue-detail-section queue-sender-section">
             <h3><Users size={16}/> Кто отправил заявку</h3>
             <div className="queue-sender-card">
-              <span className="queue-sender-avatar">{(selectedQueueItem.owner || 'П').slice(0,1).toUpperCase()}</span>
+              <span className="queue-sender-avatar">{selectedQueueItem.owner_photo_url ? <img src={selectedQueueItem.owner_photo_url} alt="" referrerPolicy="no-referrer"/> : (selectedQueueItem.owner || 'П').slice(0,1).toUpperCase()}</span>
               <span><b>{selectedQueueItem.owner || 'Пользователь Telegram'}</b><small>{selectedQueueItem.owner_username ? '@' + String(selectedQueueItem.owner_username).replace(/^@/,'') : 'Telegram username не указан'}</small>{selectedQueueItem.owner_tid && <small>ID: {selectedQueueItem.owner_tid}</small>}</span>
             </div>
             <button className="secondary-button full" disabled={!selectedQueueItem.owner_username && !selectedQueueItem.owner_tid} onClick={()=>openTelegramUser(selectedQueueItem.owner_username,selectedQueueItem.owner_tid)}>Открыть профиль отправителя <ExternalLink size={15}/></button>
