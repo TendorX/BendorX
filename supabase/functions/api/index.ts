@@ -1059,7 +1059,150 @@ Deno.serve(async (req: Request) => {
           const extra = mp.get(x.id);
           return { ...x, type: "submission", avatar_path: extra?.avatar_path ?? null, kind: extra?.kind ?? x.kind ?? null };
         });
-        data = [...originalQueue, ...edits];
+
+        const { data: reportRows, error: reportsError } = await db.from("community_reports")
+          .select("id,community_id,reporter_tid,category,description,created_at")
+          .eq("status", "pending").order("created_at", { ascending: true }).limit(200);
+        if (reportsError) {
+          console.error("Community reports queue lookup failed", reportsError.code);
+          throw new ApiError(500, "Не удалось загрузить жалобы");
+        }
+        const communityIds = [...new Set((reportRows ?? []).map((row: any) => Number(row.community_id)))];
+        const reporterIds = [...new Set((reportRows ?? []).map((row: any) => Number(row.reporter_tid)))];
+        const [{ data: reportCommunities, error: reportCommunitiesError }, { data: reporters, error: reportersError }] = await Promise.all([
+          communityIds.length ? db.from("communities").select("id,title,username,link,description,kind,avatar_path").in("id", communityIds) : Promise.resolve({ data: [], error: null }),
+          reporterIds.length ? db.from("profiles").select("tid,name,username").in("tid", reporterIds) : Promise.resolve({ data: [], error: null }),
+        ]);
+        if (reportCommunitiesError || reportersError) {
+          console.error("Community reports details lookup failed", reportCommunitiesError?.code ?? reportersError?.code);
+          throw new ApiError(500, "Не удалось загрузить подробности жалоб");
+        }
+        const communityMap = new Map((reportCommunities ?? []).map((row: any) => [Number(row.id), row]));
+        const reporterMap = new Map((reporters ?? []).map((row: any) => [Number(row.tid), row]));
+        const categoryLabels: Record<string, string> = {
+          spam: "Спам и навязчивая реклама",
+          scam: "Мошенничество или обман",
+          impersonation: "Фейковое сообщество или выдача себя за другое",
+          dangerous: "Запрещённый или опасный контент",
+          harassment: "Оскорбления и травля",
+          broken_link: "Ссылка не работает или ведёт не туда",
+          other: "Другая причина",
+        };
+        const reports = (reportRows ?? []).flatMap((row: any) => {
+          const community: any = communityMap.get(Number(row.community_id));
+          const reporter: any = reporterMap.get(Number(row.reporter_tid));
+          if (!community) return [];
+          return [{
+            type: "report", id: row.id, report_id: row.id, community_id: row.community_id,
+            title: community.title, username: community.username, link: community.link,
+            description: community.description, kind: community.kind, avatar_path: community.avatar_path,
+            category: row.category, category_label: categoryLabels[row.category] ?? row.category,
+            report_description: row.description, at: row.created_at,
+            reporter: reporter?.name ?? "Пользователь Telegram",
+            reporter_username: reporter?.username ?? null, reporter_tid: row.reporter_tid,
+          }];
+        });
+        data = [...reports, ...originalQueue, ...edits];
+        break;
+      }
+
+      case "report_submit": {
+        const communityId = positiveInteger(body.community_id);
+        const category = cleanText(body.category, 32).toLowerCase();
+        const allowedCategories = new Set(["spam", "scam", "impersonation", "dangerous", "harassment", "broken_link", "other"]);
+        if (!allowedCategories.has(category)) throw new ApiError(400, "Выбери причину из списка.");
+        const description = category === "other" ? cleanText(body.description, 500) : "";
+        if (category === "other" && description.length < 3) {
+          throw new ApiError(400, "Опиши причину жалобы минимум тремя символами.");
+        }
+
+        const { data: community, error: communityError } = await db.from("communities")
+          .select("id,title,username,link,status,deleted_at,owner_tid")
+          .eq("id", communityId).maybeSingle();
+        if (communityError) {
+          console.error("Community report target lookup failed", communityError.code);
+          throw new ApiError(500, "Не удалось проверить сообщество.");
+        }
+        if (!community || community.status !== "approved" || community.deleted_at) {
+          throw new ApiError(404, "Это сообщество больше недоступно для жалоб.");
+        }
+
+        const { data: report, error: reportError } = await db.from("community_reports")
+          .insert({ community_id: communityId, reporter_tid: tid, category, description })
+          .select("id,created_at").single();
+        if (reportError) {
+          if (reportError.code === "23505") throw new ApiError(409, "Ты уже отправил жалобу на это сообщество. Она находится на рассмотрении.");
+          console.error("Community report insert failed", reportError.code);
+          throw new ApiError(500, "Не удалось сохранить жалобу. Попробуй позже.");
+        }
+
+        const categoryLabels: Record<string, string> = {
+          spam: "Спам и навязчивая реклама",
+          scam: "Мошенничество или обман",
+          impersonation: "Фейковое сообщество или выдача себя за другое",
+          dangerous: "Запрещённый или опасный контент",
+          harassment: "Оскорбления и травля",
+          broken_link: "Ссылка не работает или ведёт не туда",
+          other: "Другая причина",
+        };
+        const reporterLabel = [displayName, user.username ? "@" + cleanText(user.username, 32) : ""].filter(Boolean).join(" ");
+        const communityLink = community.username ? "https://t.me/" + cleanText(community.username, 32) : cleanText(community.link, 200);
+        const message = [
+          "🚩 НОВАЯ ЖАЛОБА НА СООБЩЕСТВО",
+          "",
+          "Жалоба №: " + report.id,
+          "Сообщество: " + cleanText(community.title, 80),
+          "Ссылка: " + (communityLink || "не указана"),
+          "ID сообщества: " + community.id,
+          "Причина: " + categoryLabels[category],
+          ...(description ? ["Описание: " + description] : []),
+          "",
+          "Отправитель: " + (reporterLabel || "Пользователь Telegram"),
+          "Telegram ID отправителя: " + tid,
+          "Дата: " + new Date(report.created_at).toLocaleString("ru-RU", { timeZone: "UTC" }) + " UTC",
+          "",
+          "Статус: ожидает рассмотрения. Сообщество не изменено.",
+        ].join("\n");
+        const adminChatId = (Deno.env.get("BENDORX_ADMIN_CHAT_ID") || "").trim();
+        if (adminChatId) {
+          try {
+            const telegramResponse = await fetch(`https://api.telegram.org/bot${verifiedBotToken}/sendMessage`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ chat_id: adminChatId, text: message, disable_web_page_preview: true }),
+            });
+            const telegramResult = await telegramResponse.json().catch(() => null);
+            if (!telegramResponse.ok || telegramResult?.ok !== true) {
+              console.error("Community report Telegram notification failed", telegramResult?.error_code ?? telegramResponse.status);
+            }
+          } catch (notificationError) {
+            console.error("Community report Telegram notification failed", notificationError);
+          }
+        } else {
+          console.warn("BENDORX_ADMIN_CHAT_ID is not configured; community report saved to moderation queue only");
+        }
+        data = { id: report.id, created_at: report.created_at };
+        break;
+      }
+
+      case "report_resolve": {
+        const reportId = positiveInteger(body.report_id);
+        const status = cleanText(body.status, 16).toLowerCase();
+        if (!["resolved", "dismissed"].includes(status)) throw new ApiError(400, "Некорректный статус жалобы.");
+        const { data: actor, error: actorError } = await db.from("profiles").select("role").eq("tid", tid).maybeSingle();
+        if (actorError || !["master_admin", "admin", "moderator"].includes(String(actor?.role || ""))) {
+          throw new ApiError(403, "Недостаточно прав для обработки жалоб.");
+        }
+        const { data: updatedReport, error: resolveError } = await db.from("community_reports")
+          .update({ status, resolved_at: new Date().toISOString(), resolved_by: tid })
+          .eq("id", reportId).eq("status", "pending")
+          .select("id").maybeSingle();
+        if (resolveError) {
+          console.error("Community report resolution failed", resolveError.code);
+          throw new ApiError(500, "Не удалось обновить статус жалобы.");
+        }
+        if (!updatedReport) throw new ApiError(404, "Жалоба уже обработана или не найдена.");
+        data = { id: reportId, status };
         break;
       }
 
