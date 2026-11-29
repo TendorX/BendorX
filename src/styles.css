@@ -1292,3 +1292,38 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
 @media(prefers-reduced-motion:no-preference){
   .community-card-art{transition:border-color .2s ease,transform .2s ease}
 }
+
+
+/* Mobile community detail: one scroll container, with the modal above the fixed navigation. */
+.modal-backdrop:has(.detail-modal){
+  z-index:60;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+}
+.detail-modal{
+  max-height:calc(100dvh - 36px) !important;
+  overflow:hidden !important;
+}
+.detail-modal-scroll{
+  max-height:calc(100dvh - 96px) !important;
+  overflow-y:auto !important;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+}
+.detail-modal-art .modal-close{
+  position:absolute;
+  z-index:5;
+}
+@media(max-width:560px){
+  .modal-backdrop:has(.detail-modal){
+    align-items:center;
+    padding:14px 14px calc(14px + env(safe-area-inset-bottom));
+  }
+  .detail-modal{
+    max-height:calc(100dvh - 28px) !important;
+  }
+  .detail-modal-scroll{
+    max-height:calc(100dvh - 92px) !important;
+  }
+}
