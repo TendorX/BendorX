@@ -436,7 +436,7 @@ Deno.serve(async (req: Request) => {
           tid,
           name: displayName,
           username: user.username ?? null,
-          photo_url: typeof user.photo_url === "string" && /^https:\/\//.test(user.photo_url) ? user.photo_url : null,
+          photo_url: typeof user.photo_url === "string" && /^https:\/\//.test(user.photo_url) ? user.photo_url : undefined,
           last_seen: new Date().toISOString(),
         },
         { onConflict: "tid" },
