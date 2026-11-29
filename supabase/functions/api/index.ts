@@ -791,6 +791,51 @@ Deno.serve(async (req: Request) => {
         break;
       }
 
+      case "submit_edit": {
+        const communityId = positiveInteger(body.id);
+        const categories = Array.isArray(body.categories)
+          ? [...new Set(body.categories.map((value: unknown) => Number(value)).filter((value: number) => Number.isSafeInteger(value) && value > 0))]
+          : [];
+        if (categories.length < 1 || categories.length > 3) {
+          throw new ApiError(400, "Выбери от 1 до 3 действующих категорий.");
+        }
+        const current = await rpc("tx_owner_community_edit_detail", { p_tid: tid, p_community_id: communityId }) as any;
+        const avatar = typeof body.avatar_path === "string" ? body.avatar_path : "";
+        if (avatar && avatar !== current.avatar_path) {
+          const prefix = "a/" + tid + "/";
+          if (!avatar.startsWith(prefix) || !/^[0-9a-f-]{36}\.jpg$/.test(avatar.slice(prefix.length))) {
+            throw new ApiError(400, "Некорректное изображение");
+          }
+          const found: any = await db.storage.from("community-media").list("a/" + tid, { search: avatar.split("/")[2] });
+          if (!found.data?.length) throw new ApiError(400, "Изображение не загружено, попробуйте ещё раз");
+        }
+        data = await rpc("tx_submit_community_edit", {
+          p_tid: tid,
+          p_community_id: communityId,
+          p_payload: {
+            title: cleanText(body.title, 80),
+            description: cleanText(body.description, 500),
+            kind: cleanText(body.kind, 12),
+            category_ids: categories,
+            avatar_path: avatar || null,
+          },
+        });
+        break;
+      }
+
+      case "community_edit_detail": {
+        data = await rpc("tx_owner_community_edit_detail", {
+          p_tid: tid,
+          p_community_id: positiveInteger(body.id),
+        });
+        break;
+      }
+
+      case "my_edits": {
+        data = await rpc("tx_my_community_edits", { p_tid: tid });
+        break;
+      }
+
       case "submit": {
         const tags = String(body.tags ?? "")
           .split(",")
@@ -925,15 +970,43 @@ Deno.serve(async (req: Request) => {
 
       case "queue": {
         const q = ((await rpc("tx_queue", { p_actor: tid })) ?? []) as Array<{ id: number }>;
-        // tx_queue omits the community kind, so enrich queue items from the
-        // communities table. Without this field the UI incorrectly falls back
-        // to "Группа / чат" even for channels.
+        const edits = ((await rpc("tx_edit_queue", { p_actor: tid })) ?? []) as Array<Record<string, unknown>>;
         const m: any = q.length ? await db.from("communities").select("id,avatar_path,kind").in("id", q.map((x) => x.id)) : { data: [] };
         const mp = new Map((m.data ?? []).map((x: any) => [x.id, { avatar_path: x.avatar_path, kind: x.kind }]));
-        data = q.map((x) => {
+        const originalQueue = q.map((x) => {
           const extra = mp.get(x.id);
-          return { ...x, avatar_path: extra?.avatar_path ?? null, kind: extra?.kind ?? x.kind ?? null };
+          return { ...x, type: "submission", avatar_path: extra?.avatar_path ?? null, kind: extra?.kind ?? x.kind ?? null };
         });
+        data = [...originalQueue, ...edits];
+        break;
+      }
+
+      case "moderate_edit": {
+        const revisionId = positiveInteger(body.revision_id);
+        const moderationStatus = cleanText(body.status, 12).toLowerCase();
+        const moderationReason = cleanText(body.reason, 300);
+        const result = await rpc("tx_review_community_edit", {
+          p_actor: tid,
+          p_revision_id: revisionId,
+          p_status: moderationStatus,
+          p_reason: moderationReason,
+        }) as any;
+        const ownerTid = Number(result?.owner_tid);
+        if (Number.isSafeInteger(ownerTid) && ownerTid > 0) {
+          const message = moderationStatus === "approved"
+            ? "✅ Изменения профиля вашего сообщества одобрены и опубликованы."
+            : "❌ Изменения профиля отклонены. Причина: " + (moderationReason || "не указана");
+          try {
+            await fetch("https://api.telegram.org/bot" + verifiedBotToken + "/sendMessage", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ chat_id: ownerTid, text: message, disable_web_page_preview: true }),
+            });
+          } catch (notificationError) {
+            console.warn("Community edit notification failed", notificationError);
+          }
+        }
+        data = result;
         break;
       }
 
