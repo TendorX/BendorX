@@ -1240,7 +1240,7 @@ Deno.serve(async (req: Request) => {
 
         // Обновляем фото отправителя по Telegram ID, подтверждённому подписью initData.
         // Отсутствие фото не блокирует отправку жалобы.
-        if (!user.photo_url) await cacheTelegramProfilePhoto(tid);
+        await cacheTelegramProfilePhoto(tid);
 
         const { data: report, error: reportError } = await db.from("community_reports")
           .insert({ community_id: communityId, reporter_tid: tid, category, description })
