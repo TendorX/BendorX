@@ -1122,7 +1122,7 @@ export default function App() {
           <button onClick={()=>setTab('profile-votes')}><ThumbsUp/><span><b>Мои голосования</b><small>Сообщества, за которые ты голосовал</small></span><ChevronRight/></button>
           <button onClick={()=>setTab('profile-favorites')}><Bookmark/><span><b>Избранное</b><small>Сохранённые сообщества</small></span><ChevronRight/></button>
           <button onClick={()=>setTab('notifications')}><Bell/><span><b>Уведомления</b></span>{unreadNoteCount > 0 && <span className="notification-count" aria-label={`Непрочитанных уведомлений: ${unreadNoteCount}`}>{unreadNoteCount > 99 ? '99+' : unreadNoteCount}</span>}<ChevronRight/></button>
-          {isStaff && <button onClick={()=>{setTab('admin');loadAdmin().catch(e=>notify(e.message));}}><LayoutDashboard/><span><b>Панель управления</b><small>Управление платформой и публикациями</small></span><ChevronRight/></button>}
+          {isStaff && <button onClick={()=>{setTab('admin');loadAdmin().catch(e=>notify(e.message));}}><LayoutDashboard/><span><b>Панель управления</b></span><ChevronRight/></button>}
         </div>
       </>}
     </>
