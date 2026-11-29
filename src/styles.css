@@ -1417,11 +1417,11 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
 }
 
 
-/* Align the OUTER card frame with the top edge of the fixed bottom navigation.
-   The navigation itself stays fixed; the proven inner scroll area is untouched. */
+/* Let the OUTER card frame sit slightly behind the top cut of the fixed navigation.
+   Keep the navigation and the proven inner scroll area unchanged. */
 @media(max-width:560px){
   .modal-backdrop:has(.detail-modal){
-    inset:0 0 98px 0 !important;
+    inset:0 0 78px 0 !important;
     padding:8px 14px 4px !important;
   }
 }
