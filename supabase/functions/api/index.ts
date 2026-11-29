@@ -1715,30 +1715,18 @@ Deno.serve(async (req: Request) => {
         break;
       }
       case "admin_list": {
-        // Старые записи, ранее скрытые через deleted_at, окончательно очищаются
-        // при открытии панели. Новые удаления сразу выполняются через DELETE.
-        const legacyDeleted = await rpc("tx_admin_communities", {
-          p_actor: tid,
-          p_deleted: true,
-        }) as Array<{ id: number; avatar_path?: string | null }>;
-        if (Array.isArray(legacyDeleted) && legacyDeleted.length) {
-          const ids = legacyDeleted.map((item) => positiveInteger(item.id));
-          const avatarPaths = legacyDeleted
-            .map((item) => item.avatar_path)
-            .filter((path): path is string => typeof path === "string" && path.length > 0);
-          if (avatarPaths.length) {
-            const { error: mediaError } = await db.storage.from("community-media").remove(avatarPaths);
-            if (mediaError) console.error("Legacy deleted community media cleanup failed:", mediaError.message);
-          }
-          const { error: purgeError } = await db.from("communities").delete().in("id", ids);
-          if (purgeError) {
-            console.error("Legacy deleted communities purge failed:", purgeError.code);
-            throw new ApiError(500, "Не удалось окончательно очистить старые удалённые сообщества.");
-          }
-        }
-        data = await rpc("tx_admin_communities", {
-          p_actor: tid,
-          p_deleted: false,
+        const [activeCommunities, deletedCommunities] = await Promise.all([
+          rpc("tx_admin_communities", { p_actor: tid, p_deleted: false }),
+          rpc("tx_admin_communities", { p_actor: tid, p_deleted: true }),
+        ]) as [Array<Record<string, any>>, Array<Record<string, any>>];
+        data = [...(activeCommunities ?? []), ...(deletedCommunities ?? [])].sort((a, b) => {
+          const priority = (item: Record<string, any>) =>
+            item.status === "frozen" || item.status === "deleted" || Boolean(item.deleted_at) ? 0 : 1;
+          const priorityDiff = priority(a) - priority(b);
+          if (priorityDiff) return priorityDiff;
+          const time = (item: Record<string, any>) =>
+            Date.parse(item.admin_action_at || item.deleted_at || item.created_at || "") || 0;
+          return time(b) - time(a) || Number(b.id) - Number(a.id);
         });
         break;
       }
