@@ -631,15 +631,19 @@ export default function App() {
   }, [surpriseState.phase, surpriseState.item]);
   useEffect(() => {
     if (surpriseState.phase !== 'revealed' || !surpriseState.item) return undefined;
-    const timer = window.setTimeout(async () => {
-      // Open the exact community placed under the roulette marker.
+    const timer = window.setTimeout(() => {
+      // The roulette winner is the single source of truth for both display and navigation.
       const item = surpriseState.track?.[surpriseState.winnerIndex] || surpriseState.item;
-      try { if (initData && item?.id) await api('click', { id: item.id }); } catch {}
       const telegramTarget = (isTelegramDestination(item?.link) ? item.link : parseTelegramLink(item?.link)) || item?.username;
-      if (telegramTarget) openTelegram(telegramTarget);
-      else notify('У выбранного сообщества нет доступной ссылки Telegram.');
+      if (telegramTarget) {
+        // Do not wait for analytics: Telegram navigation must never depend on an API response.
+        openTelegram(telegramTarget);
+        if (initData && item?.id) api('click', { id: item.id }).catch(() => {});
+      } else {
+        notify('У выбранного сообщества нет доступной ссылки Telegram.');
+      }
       setSurpriseState({ phase: 'idle', item: null, preview: null });
-    }, 950);
+    }, 350);
     return () => window.clearTimeout(timer);
   }, [surpriseState.phase, surpriseState.item, initData]);
   const favCommunities = useMemo(() => communities.filter((x) => favoriteIds.has(Number(x.id))), [communities, favoriteIds]);
