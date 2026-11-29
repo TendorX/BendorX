@@ -1408,16 +1408,10 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
   }
 }
 
-
-/* Match the lower corners of the community detail card to its upper corners. */
+/* Keep the proven mobile scroll viewport; round all four card corners. */
 @media(max-width:560px){
-  .modal-backdrop:has(.detail-modal){
-    inset:0 !important;
-    padding:10px 14px 0 !important;
-  }
   .detail-modal,
   .detail-modal-art{
     border-radius:28px !important;
-    overflow:hidden !important;
   }
 }
