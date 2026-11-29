@@ -1327,3 +1327,41 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
     max-height:calc(100dvh - 92px) !important;
   }
 }
+
+
+/* Community detail: a single smooth scroll area for all modal content. */
+.modal-backdrop:has(.detail-modal){
+  overflow:hidden !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  -webkit-overflow-scrolling:auto !important;
+}
+.detail-modal{
+  display:flex !important;
+  flex-direction:column !important;
+  max-height:calc(100dvh - 28px) !important;
+  overflow:hidden !important;
+  min-height:0 !important;
+}
+.detail-modal-scroll{
+  flex:1 1 auto !important;
+  min-height:0 !important;
+  max-height:none !important;
+  overflow-x:hidden !important;
+  overflow-y:auto !important;
+  overscroll-behavior-y:contain !important;
+  -webkit-overflow-scrolling:touch !important;
+  touch-action:pan-y !important;
+  scrollbar-width:none;
+}
+.detail-modal-scroll::-webkit-scrollbar{display:none}
+@media(max-width:560px){
+  .modal-backdrop:has(.detail-modal){
+    padding:12px 14px calc(12px + env(safe-area-inset-bottom)) !important;
+  }
+  .detail-modal{
+    width:100% !important;
+    max-height:calc(100dvh - 24px - env(safe-area-inset-bottom)) !important;
+  }
+}
