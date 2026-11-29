@@ -1245,6 +1245,24 @@ Deno.serve(async (req: Request) => {
         const moderatorLabel = [moderatorName, moderatorUsername ? "@" + moderatorUsername : ""]
           .filter(Boolean).join(" ");
 
+        // Внутреннее уведомление сохраняется в Bendor-X даже если пользователь не запускал личный чат с ботом.
+        if (Number.isSafeInteger(reporterTid) && reporterTid > 0) {
+          const notificationTitle = status === "resolved" ? "Жалоба принята" : "Жалоба отклонена";
+          const notificationBody = [
+            "Ваша жалоба №" + updatedReport.id + " на сообщество «" + communityTitle + "» рассмотрена.",
+            "Решение: " + (status === "resolved" ? "жалоба принята" : "жалоба отклонена") + ".",
+            ...(reviewComment ? ["Комментарий модератора: " + reviewComment] : []),
+          ].join(" ");
+          const { error: notificationInsertError } = await db.from("notifications").insert({
+            tid: reporterTid,
+            title: notificationTitle,
+            body: notificationBody,
+          });
+          if (notificationInsertError) {
+            console.warn("Community report in-app notification failed", notificationInsertError.code);
+          }
+        }
+
         // Сообщение автору жалобы. Ошибка доставки не отменяет сохранённое решение.
         if (Number.isSafeInteger(reporterTid) && reporterTid > 0) {
           const userMessage = [
