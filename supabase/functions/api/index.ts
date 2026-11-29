@@ -850,7 +850,7 @@ Deno.serve(async (req: Request) => {
                 `Редакция №: ${data}`,
                 "",
                 "Статус: ожидает проверки"
-              ].join("\\n");
+              ].join("\n");
               const telegramResponse = await fetch(`https://api.telegram.org/bot${verifiedBotToken}/sendMessage`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -1065,7 +1065,7 @@ Deno.serve(async (req: Request) => {
                 "✅ ИЗМЕНЕНИЯ ПРОФИЛЯ ОДОБРЕНЫ!",
                 "",
                 `Изменения сообщества «${title}» прошли модерацию и опубликованы в каталоге BendorX.`,
-              ].join("\\n")
+              ].join("\n")
             : [
                 "❌ ИЗМЕНЕНИЯ ПРОФИЛЯ ОТКЛОНЕНЫ",
                 "",
@@ -1074,7 +1074,7 @@ Deno.serve(async (req: Request) => {
                 `Причина: ${moderationReason || "не указана"}`,
                 "",
                 "Исправьте замечания и отправьте изменения повторно."
-              ].join("\\n");
+              ].join("\n");
           try {
             const response = await fetch(`https://api.telegram.org/bot${verifiedBotToken}/sendMessage`, {
               method: "POST",
@@ -1105,7 +1105,7 @@ Deno.serve(async (req: Request) => {
                   `Тип: ${kindLabel}`,
                   `Сообщество №: ${community.id}`,
                   `Одобрил: ${roleLabel} ${moderatorLabel}`,
-                ].join("\\n")
+                ].join("\n")
               : [
                   "❌ РЕДАКЦИЯ ПРОФИЛЯ ОТКЛОНЕНА",
                   "",
@@ -1114,7 +1114,7 @@ Deno.serve(async (req: Request) => {
                   `Сообщество №: ${community.id}`,
                   `Отклонил: ${roleLabel} ${moderatorLabel}`,
                   `Причина: ${moderationReason || "не указана"}`,
-                ].join("\\n");
+                ].join("\n");
             const response = await fetch(`https://api.telegram.org/bot${verifiedBotToken}/sendMessage`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
