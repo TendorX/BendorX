@@ -1647,3 +1647,30 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
 @media(max-width:560px){.pub-edit-card{align-items:flex-start;flex-direction:column}.pub-edit-card button{width:100%;justify-content:center}.edit-community-modal{padding:20px 16px;border-radius:20px}.queue-edit-comparison{grid-template-columns:1fr}.edit-community-actions{flex-direction:column-reverse}.edit-community-actions button{width:100%;justify-content:center}}
 
 .queue-edit-avatar{display:block;width:56px;height:56px;margin:0 0 9px;border-radius:13px;object-fit:cover;border:1px solid rgba(255,255,255,.12)}
+
+
+/* Жалобы на сообщества */
+.detail-modal-top-actions{position:absolute;top:14px;right:14px;z-index:3;display:flex;gap:7px}
+.detail-modal-top-actions .modal-close{position:static}
+.modal-report{width:34px;height:34px;display:grid;place-items:center;border:1px solid #ff9a9a55;border-radius:10px;background:#ff6e7f18;color:#ff9aa6}
+.detail-modal-top-actions .modal-report:hover{background:#ff6e7f2b;border-color:#ff9a9a99}
+.report-modal-backdrop{z-index:24}
+.report-modal{position:relative;width:min(100%,440px);max-height:88dvh;overflow:auto;padding:27px 23px;border:1px solid #ff8a9b44;border-radius:20px;background:#1b1e26;box-shadow:0 24px 80px #000b}
+.report-modal .eyebrow{color:#ff9aa6}
+.report-modal h2{margin:12px 42px 7px 0;font-size:21px;line-height:1.25}
+.report-intro{margin:0 0 20px;color:#aab0bd;font-size:12px}
+.report-modal form{display:grid;gap:10px}
+.report-modal label{margin-top:5px;color:#dfe2e9;font-size:11px;font-weight:700}
+.report-modal select,.report-modal textarea{width:100%;padding:12px;border:1px solid #ffffff18;border-radius:11px;outline:none;background:#252933;color:#f3f4f6;font-size:12px}
+.report-modal textarea{resize:vertical;min-height:94px}
+.report-modal .reject-button{margin-top:10px}
+.report-counter{margin-top:-7px;color:#7e8796;font-size:10px;text-align:right}
+.report-footnote{margin:15px 0 0;color:#858d9c;font-size:10px;line-height:1.5}
+.status-report{background:#ff6e7f1b;color:#ff9aa6}
+.queue-item-report{border-left:2px solid #ff7d8d;padding-left:12px}
+.queue-item-report .queue-item-topline{gap:10px}
+.queue-item-report .queue-item-topline>b{min-width:0}
+@media(max-width:560px){
+ .report-modal{width:100%;padding:24px 17px;border-radius:17px}
+ .detail-modal-top-actions{top:12px;right:12px}
+}
