@@ -4,7 +4,7 @@ import {
   Activity, ArrowLeft, ArrowRight, Bell, Bookmark, Check,
   ChevronDown, ChevronRight, CircleHelp, Clock3, Crown, ExternalLink, Eye, FileText,
   Filter, Flame, Grid2X2, Heart, Home, ImagePlus, LayoutDashboard, LoaderCircle,
-  LogIn, Menu, MessageCircle, Plus, RefreshCw, Search, Send, ShieldCheck,
+  LogIn, List, Menu, MessageCircle, Plus, RefreshCw, Search, Send, ShieldCheck,
   SlidersHorizontal, Sparkles, Star, ThumbsUp, Trash2, Trophy, Users, X
 } from 'lucide-react';
 
@@ -641,7 +641,7 @@ export default function App() {
   };
 
   const nav = [
-    ['home', Home, 'Главная'], ['catalog', Grid2X2, 'Категории'], ['add', Plus, 'Добавить'], ['rating', Trophy, 'Рейтинг'], ['profile', Users, 'Профиль']
+    ['home', Home, 'Главная'], ['catalog', List, 'Категории'], ['add', Plus, 'Добавить'], ['rating', Trophy, 'Рейтинг'], ['profile', Users, 'Профиль']
   ];
 
   const renderHome = () => (
