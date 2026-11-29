@@ -638,8 +638,11 @@ export default function App() {
       if (initData && item?.id) api('click', { id: item.id }).catch(() => {});
       if (telegramTarget) {
         const value = String(telegramTarget).trim();
-        const link = /^(?:https?:\\/\\/)?(?:www\\.)?(?:t\\.me|telegram\\.me)\\//i.test(value)
-          ? (/^https?:\\/\\//i.test(value) ? value : 'https://' + value.replace(/^\\/\\//, ''))
+        const lowerValue = value.toLowerCase();
+        const isTelegramUrl = lowerValue.startsWith('t.me/') || lowerValue.startsWith('telegram.me/') || lowerValue.startsWith('www.t.me/') || lowerValue.startsWith('www.telegram.me/');
+        const link = value.startsWith('https://') || value.startsWith('http://') ? value
+          : value.startsWith('//') ? 'https:' + value
+          : isTelegramUrl ? 'https://' + value
           : telegramLink(value);
         if (tg?.openTelegramLink) {
           try { tg.openTelegramLink(link); }
