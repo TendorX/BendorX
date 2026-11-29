@@ -587,6 +587,8 @@ Deno.serve(async (req: Request) => {
         if (occupiedError) throw new ApiError(500, "Не удалось проверить свободное рекламное место.");
         if (occupiedSlots?.length) throw new ApiError(409, "Рекламное место уже занято. Попробуй позже, когда размещение завершится.");
         const communityId = positiveInteger(body.community_id);
+        await rpc("tx_rate_limit_consume", { p_action: "community_report", p_actor: tid, p_limit: 5, p_window_seconds: 3600 });
+
         const { data: community, error: communityError } = await db.from("communities")
           .select("id,title,owner_tid,status").eq("id", communityId).eq("status", "approved")
           .eq("owner_tid", tid).maybeSingle();
