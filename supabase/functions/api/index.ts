@@ -1194,7 +1194,7 @@ Deno.serve(async (req: Request) => {
         const reportId = positiveInteger(body.report_id);
         const status = cleanText(body.status, 16).toLowerCase();
         const reviewComment = cleanText(body.comment, 500);
-        const action = cleanText(body.action || "none", 16).toLowerCase();
+        const action = cleanText(body.community_action || "none", 16).toLowerCase();
         const actionComment = cleanText(body.action_comment, 500);
         if (!["resolved", "dismissed"].includes(status)) throw new ApiError(400, "Некорректный статус жалобы.");
         if (!["none", "freeze", "delete"].includes(action)) throw new ApiError(400, "Некорректное действие с сообществом.");
