@@ -501,14 +501,17 @@ Deno.serve(async (req: Request) => {
         const now = new Date().toISOString();
         await db.from("promotions").update({ status: "expired" }).eq("status", "active").lte("ends_at", now);
         const { data: active, error: activeError } = await db.from("promotions")
-          .select("id,community_id,duration_days,starts_at,ends_at,channel_title,channel_username,channel_link,channel_description,channel_kind,channel_avatar_path,community:communities(id,title,username,link,description,kind,avatar_path,card_theme,card_emoji,card_frame,clicks)")
+          .select("id,community_id,duration_days,starts_at,ends_at,channel_title,channel_username,channel_link,channel_description,channel_kind,channel_avatar_path,community:communities(id,title,username,link,description,kind,avatar_path,card_theme,card_emoji,card_frame,clicks,status,deleted_at)")
           .eq("status", "active").gt("ends_at", now)
           .order("starts_at", { ascending: false }).limit(12);
         if (activeError) {
           console.error("Active promotions lookup failed:", activeError.code);
           throw new ApiError(500, "Не удалось загрузить рекламные размещения");
         }
-        const visible = active || [];
+        // Замороженные и удалённые сообщества не должны оставаться в рекламном баннере.
+        const visible = (active || []).filter((row: any) =>
+          !row.community || (row.community.status === "approved" && !row.community.deleted_at)
+        );
         if (visible.length > 1) {
           const duplicateIds = visible.slice(1).map((row: any) => row.id);
           const { error: cleanupError } = await db.from("promotions")
