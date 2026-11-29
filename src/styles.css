@@ -1481,3 +1481,79 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
 .surprise-roulette-caption{margin-top:8px;text-align:center;color:#a9adbd;font-size:10px;letter-spacing:.03em}
 .surprise-roulette.revealed .surprise-roulette-caption{color:#c7baff}
 @media(max-width:600px){.surprise-section{margin-bottom:18px}.surprise-button{padding:12px 13px}.surprise-button b{font-size:13px}.surprise-roulette{padding-top:10px}.surprise-reel-item{width:104px;min-width:104px}}
+
+
+/* Bendor-X home: visually separate the discovery action from the ad banner. */
+.surprise-section{
+  position:relative;
+  isolation:isolate;
+  margin:28px 0 30px;
+  padding:15px;
+  overflow:hidden;
+  border:1px solid rgba(151,128,255,.34);
+  border-radius:21px;
+  background:
+    radial-gradient(ellipse at 92% 0%,rgba(133,101,255,.18),transparent 46%),
+    linear-gradient(145deg,#171923 0%,#11151e 58%,#171729 100%);
+  box-shadow:0 13px 30px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.045);
+}
+.surprise-section:before{
+  content:"ОТКРОЙ НОВОЕ СООБЩЕСТВО";
+  display:block;
+  margin:0 2px 11px;
+  color:#aaa0e9;
+  font-size:9px;
+  font-weight:800;
+  letter-spacing:.16em;
+}
+.surprise-section:after{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  top:-42px;
+  right:-28px;
+  width:132px;
+  height:132px;
+  border:1px solid rgba(157,133,255,.12);
+  border-radius:50%;
+  box-shadow:0 0 0 15px rgba(157,133,255,.025),0 0 0 31px rgba(157,133,255,.018);
+  pointer-events:none;
+}
+.surprise-button{
+  position:relative;
+  z-index:1;
+  min-height:66px;
+  padding:12px 14px;
+  border:1px solid rgba(177,158,255,.72);
+  border-radius:15px;
+  background:linear-gradient(105deg,#7256dc 0%,#5944b7 48%,#3c4d91 100%);
+  color:#fff;
+  box-shadow:0 7px 20px rgba(87,65,180,.32),inset 0 1px 0 rgba(255,255,255,.22);
+}
+.surprise-button:hover{
+  border-color:rgba(215,205,255,.95);
+  filter:brightness(1.08);
+}
+.surprise-button b{font-size:15px;letter-spacing:.01em}
+.surprise-button small{color:rgba(245,242,255,.78);font-size:10px}
+.surprise-icon{
+  width:43px;
+  height:43px;
+  border:1px solid rgba(255,255,255,.24);
+  border-radius:13px;
+  background:rgba(20,14,54,.24);
+  color:#fff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
+}
+.surprise-arrow{color:#fff;font-size:24px;text-shadow:0 0 14px rgba(255,255,255,.7)}
+.surprise-roulette{
+  z-index:1;
+  border-color:rgba(177,158,255,.38);
+  background:linear-gradient(110deg,#11131d,#1b1a2b 55%,#172333);
+}
+@media(max-width:600px){
+  .surprise-section{margin:24px 0 26px;padding:12px;border-radius:18px}
+  .surprise-section:before{margin:0 2px 9px;font-size:8px}
+  .surprise-button{min-height:62px;padding:11px 12px}
+  .surprise-button b{font-size:14px}
+}
