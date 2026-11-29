@@ -1396,7 +1396,7 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
     overscroll-behavior-y:contain !important;
     -webkit-overflow-scrolling:touch !important;
     touch-action:pan-y !important;
-    padding-bottom:28px !important;
+    padding-bottom:0 !important;
   }
 }
 
