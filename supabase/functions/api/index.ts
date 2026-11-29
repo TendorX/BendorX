@@ -820,6 +820,53 @@ Deno.serve(async (req: Request) => {
             avatar_path: avatar || null,
           },
         });
+
+        // Отдельно сообщаем модераторам о новой редакции профиля.
+        // Ошибка доставки не отменяет успешно созданную заявку.
+        const adminChatId = (Deno.env.get("BENDORX_ADMIN_CHAT_ID") || "").trim();
+        if (adminChatId) {
+          try {
+            const { data: community, error: communityError } = await db
+              .from("communities")
+              .select("id,title,username,link,kind,owner_tid")
+              .eq("id", communityId)
+              .eq("owner_tid", tid)
+              .maybeSingle();
+            if (communityError || !community) {
+              console.error("Edit submission admin notification: community lookup failed", communityError?.code ?? "NOT_FOUND");
+            } else {
+              const ownerLabel = [displayName, user.username ? `@${cleanText(user.username, 32)}` : ""].filter(Boolean).join(" ");
+              const kindLabel = community.kind === "channel" ? "Канал" : community.kind === "supergroup" ? "Супергруппа" : "Группа / чат";
+              const message = [
+                "📝 НОВАЯ ЗАЯВКА НА РЕДАКТИРОВАНИЕ ПРОФИЛЯ",
+                "",
+                `Пользователь: ${ownerLabel}`,
+                `Telegram ID: ${tid}`,
+                `Сообщество: ${cleanText(community.title, 80)}`,
+                `Новое название: ${cleanText(body.title, 80)}`,
+                `Тип: ${kindLabel}`,
+                `Ссылка: ${cleanText(community.link || community.username, 200)}`,
+                `Сообщество №: ${community.id}`,
+                `Редакция №: ${data}`,
+                "",
+                "Статус: ожидает проверки"
+              ].join("\\n");
+              const telegramResponse = await fetch(`https://api.telegram.org/bot${verifiedBotToken}/sendMessage`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ chat_id: adminChatId, text: message, disable_web_page_preview: true })
+              });
+              const telegramResult = await telegramResponse.json().catch(() => null);
+              if (!telegramResponse.ok || telegramResult?.ok !== true) {
+                console.error("Edit submission admin Telegram notification failed", telegramResult?.error_code ?? telegramResponse.status);
+              }
+            }
+          } catch (notificationError) {
+            console.error("Edit submission admin Telegram notification failed", notificationError);
+          }
+        } else {
+          console.warn("BENDORX_ADMIN_CHAT_ID is not configured; edit notifications are disabled");
+        }
         break;
       }
 
@@ -991,21 +1038,99 @@ Deno.serve(async (req: Request) => {
           p_status: moderationStatus,
           p_reason: moderationReason,
         }) as any;
+
         const ownerTid = Number(result?.owner_tid);
+        const communityId = Number(result?.community_id);
+        let community: any = null;
+        let moderatorProfile: any = null;
+        try {
+          const [communityResult, moderatorResult] = await Promise.all([
+            Number.isSafeInteger(communityId) && communityId > 0
+              ? db.from("communities").select("id,title,username,link,kind").eq("id", communityId).maybeSingle()
+              : Promise.resolve({ data: null, error: null }),
+            db.from("profiles").select("role").eq("tid", tid).maybeSingle(),
+          ]);
+          community = communityResult.data;
+          moderatorProfile = moderatorResult.data;
+          if (communityResult.error) console.warn("Edit moderation community lookup failed", communityResult.error.code);
+          if (moderatorResult.error) console.warn("Edit moderation staff lookup failed", moderatorResult.error.code);
+        } catch (lookupError) {
+          console.warn("Edit moderation notification lookup failed", lookupError);
+        }
+
         if (Number.isSafeInteger(ownerTid) && ownerTid > 0) {
+          const title = cleanText(result?.title || community?.title || "вашего сообщества", 80);
           const message = moderationStatus === "approved"
-            ? "✅ Изменения профиля вашего сообщества одобрены и опубликованы."
-            : "❌ Изменения профиля отклонены. Причина: " + (moderationReason || "не указана");
+            ? [
+                "✅ ИЗМЕНЕНИЯ ПРОФИЛЯ ОДОБРЕНЫ!",
+                "",
+                `Изменения сообщества «${title}» прошли модерацию и опубликованы в каталоге BendorX.`,
+              ].join("\\n")
+            : [
+                "❌ ИЗМЕНЕНИЯ ПРОФИЛЯ ОТКЛОНЕНЫ",
+                "",
+                `Изменения сообщества «${title}» не прошли модерацию.`,
+                "",
+                `Причина: ${moderationReason || "не указана"}`,
+                "",
+                "Исправьте замечания и отправьте изменения повторно."
+              ].join("\\n");
           try {
-            await fetch("https://api.telegram.org/bot" + verifiedBotToken + "/sendMessage", {
+            const response = await fetch(`https://api.telegram.org/bot${verifiedBotToken}/sendMessage`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ chat_id: ownerTid, text: message, disable_web_page_preview: true }),
             });
+            const telegramResult = await response.json().catch(() => null);
+            if (!response.ok || telegramResult?.ok !== true) {
+              console.warn("Community edit owner notification failed", telegramResult?.error_code ?? response.status);
+            }
           } catch (notificationError) {
-            console.warn("Community edit notification failed", notificationError);
+            console.warn("Community edit owner notification failed", notificationError);
           }
         }
+
+        const adminChatId = (Deno.env.get("BENDORX_ADMIN_CHAT_ID") || "").trim();
+        if (adminChatId && community) {
+          try {
+            const role = String(moderatorProfile?.role || "").toLowerCase();
+            const roleLabel = ["master_admin", "admin", "administrator"].includes(role) ? "администратор" : "модератор";
+            const moderatorLabel = [displayName, user.username ? `@${cleanText(user.username, 32)}` : ""].filter(Boolean).join(" ");
+            const kindLabel = community.kind === "channel" ? "Канал" : community.kind === "supergroup" ? "Супергруппа" : "Группа / чат";
+            const message = moderationStatus === "approved"
+              ? [
+                  "✅ РЕДАКЦИЯ ПРОФИЛЯ ОДОБРЕНА",
+                  "",
+                  `Сообщество: ${cleanText(community.title, 80)}`,
+                  `Тип: ${kindLabel}`,
+                  `Сообщество №: ${community.id}`,
+                  `Одобрил: ${roleLabel} ${moderatorLabel}`,
+                ].join("\\n")
+              : [
+                  "❌ РЕДАКЦИЯ ПРОФИЛЯ ОТКЛОНЕНА",
+                  "",
+                  `Сообщество: ${cleanText(community.title, 80)}`,
+                  `Тип: ${kindLabel}`,
+                  `Сообщество №: ${community.id}`,
+                  `Отклонил: ${roleLabel} ${moderatorLabel}`,
+                  `Причина: ${moderationReason || "не указана"}`,
+                ].join("\\n");
+            const response = await fetch(`https://api.telegram.org/bot${verifiedBotToken}/sendMessage`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ chat_id: adminChatId, text: message, disable_web_page_preview: true }),
+            });
+            const telegramResult = await response.json().catch(() => null);
+            if (!response.ok || telegramResult?.ok !== true) {
+              console.error("Edit moderation admin Telegram notification failed", telegramResult?.error_code ?? response.status);
+            }
+          } catch (notificationError) {
+            console.error("Edit moderation admin Telegram notification failed", notificationError);
+          }
+        } else if (!adminChatId) {
+          console.warn("BENDORX_ADMIN_CHAT_ID is not configured; edit moderation reports are disabled");
+        }
+
         data = result;
         break;
       }
@@ -1065,7 +1190,7 @@ Deno.serve(async (req: Request) => {
                       `Ваш ${kindLabel} «${publicationTitle}» успешно прошёл модерацию и теперь доступен в каталоге BendorX.`,
                       publicationLink ? `Открыть: https://t.me/${publicationLink.replace(/^@/, "")}` : "",
                       "",
-                      "Спасибо, что развиваете наше сообщество! 🚀",
+                      "Спасибо, что развиваетесь вместе с нами! 🚀",
                     ].filter(Boolean).join("\n")
                   : [
                       "❌ ВАША ПУБЛИКАЦИЯ ОТКЛОНЕНА",
