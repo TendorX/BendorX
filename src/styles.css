@@ -188,7 +188,7 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
 .queue-detail-grid b{font-size:11px;line-height:1.45;overflow-wrap:anywhere}
 .queue-detail-username{color:#b8b0ff;font-size:12px}
 .queue-sender-card{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:13px;background:#20242d}
-.queue-sender-avatar{display:grid;width:42px;height:42px;flex:none;place-items:center;border-radius:13px;background:linear-gradient(145deg,#665baf,#33304d);color:#fff;font-size:17px;font-weight:800}
+.queue-sender-avatar{display:grid;width:42px;height:42px;flex:none;place-items:center;overflow:hidden;border-radius:13px;background:linear-gradient(145deg,#665baf,#33304d);color:#fff;font-size:17px;font-weight:800}.queue-sender-avatar img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
 .queue-sender-card>span:last-child{display:flex;min-width:0;flex-direction:column;gap:4px}
 .queue-sender-card b{font-size:13px;overflow-wrap:anywhere}
 .queue-sender-card small{overflow-wrap:anywhere}
