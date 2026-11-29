@@ -1399,3 +1399,11 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
     padding-bottom:28px !important;
   }
 }
+
+
+/* Bring the detail card closer to the bottom navigation without covering it. */
+@media(max-width:560px){
+  .modal-backdrop:has(.detail-modal){
+    inset:0 0 calc(24px + env(safe-area-inset-bottom)) 0 !important;
+  }
+}
