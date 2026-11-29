@@ -1267,6 +1267,7 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
 .detail-modal-art .modal-close{z-index:3}
 .detail-modal-art>*{position:relative;z-index:1}
 .detail-modal-art .modal-close{position:absolute;}
+.detail-modal-art{
   background:transparent !important;
   border-color:rgba(255,255,255,.24) !important;
 }
