@@ -1226,7 +1226,7 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
   background-image:var(--community-art);
   background-size:cover;
   background-position:center;
-  filter:blur(9px) saturate(1.22);
+  filter:blur(5px) saturate(1.16);
   transform:scale(1.08);
 }
 .community-card-art::after,
