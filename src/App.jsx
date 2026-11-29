@@ -636,7 +636,7 @@ export default function App() {
     setSubmitting(true);
     try {
       const avatar = await uploadAvatar();
-      await api('submit', {
+      const submission = await api('submit', {
         username, title: add.title.trim(), description: add.description.trim(),
         categories: add.category_ids.map(Number), kind: add.kind, card_theme: add.card_theme, card_emoji: null,
         tags: add.tags.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 5).join(','), avatar
@@ -645,7 +645,7 @@ export default function App() {
       setAddCategoriesOpen(false);
       setImageFile(null); setImagePreview(''); setTelegramInfoLoaded(false); setTelegramAvatarLoaded(false);
       await reloadEverything(); setTab('profile-publications');
-      notify('Заявка отправлена на модерацию');
+      notify(submission?.status === 'approved' ? 'Сообщество опубликовано без модерации' : 'Заявка отправлена на модерацию');
     } catch (err) { notify(err.message); }
     finally { setSubmitting(false); }
   };
