@@ -1676,3 +1676,11 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
  .report-modal{width:100%;padding:24px 17px;border-radius:17px}
  .detail-modal-top-actions{top:12px;right:12px}
 }
+
+
+/* Optional moderator comment when reviewing a community report */
+.report-review-comment h3{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.report-review-comment h3 small{color:#858d9c;font-size:10px;font-weight:500;letter-spacing:0}
+.report-review-comment textarea{display:block;width:100%;min-height:82px;padding:11px 12px;border:1px solid rgba(255,255,255,.1);border-radius:11px;outline:none;resize:vertical;background:#13161d;color:#f3f4f6;font:inherit;font-size:12px;line-height:1.5}
+.report-review-comment textarea:focus{border-color:#8b7cff99;box-shadow:0 0 0 3px #8b7cff18}
+.report-review-comment>span{display:block;margin-top:5px;color:#858d9c;font-size:10px;text-align:right}
