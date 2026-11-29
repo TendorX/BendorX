@@ -1692,7 +1692,7 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
 .status-frozen{background:#6a8cff20;color:#a9bdff;border:1px solid #6a8cff40}
 .admin-community-row{align-items:center}
 .admin-community-row>div:first-child{flex:1}
-.admin-community-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}
+.my-pub>.admin-community-actions{display:flex;flex-direction:row;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}
 .admin-community-actions .secondary-button,.admin-community-actions .approve-button{padding:8px 10px;font-size:10px}
 .admin-community-actions .icon-button{width:34px;height:34px;flex:none}
 .moderation-action-modal{width:min(100%,500px)}
