@@ -746,7 +746,9 @@ export default function App() {
           <span className="surprise-arrow" aria-hidden="true">
             <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M18 22V10.5C18 7.9 19.7 6 22 6C24.3 6 26 7.9 26 10.5V24L29.2 20.8C31 19 33.8 18.8 35.5 20.4C37 21.9 37 24.2 35.8 26L29 36.2C27.5 38.5 25 40 22.2 40H19.5C16.8 40 14.3 38.7 12.8 36.4L8.2 29.5C7 27.7 7.5 25.3 9.2 24C10.8 22.8 13 23.1 14.3 24.6L18 29V22Z" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
-              <path d="M20 11V18M23 11V18M13 31L16 35M19 35H26" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" opacity=".65"/>
+              <circle className="surprise-ripple ripple-one" cx="22" cy="9.5" r="4"/>
+              <circle className="surprise-ripple ripple-two" cx="22" cy="9.5" r="4"/>
+              <circle className="surprise-ripple ripple-three" cx="22" cy="9.5" r="4"/>
             </svg>
           </span>
         </button>
