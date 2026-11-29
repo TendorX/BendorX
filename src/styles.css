@@ -1452,3 +1452,27 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
 .bottom-nav button:not(.add-nav):active:after{
   content:none !important;
 }
+
+
+/* Surprise me: CS-style community roulette */
+.surprise-section{margin:0 0 22px}
+.surprise-button{width:100%;display:flex;align-items:center;gap:13px;padding:14px 16px;border:1px solid #8b7cff66;border-radius:16px;background:linear-gradient(110deg,#292342 0%,#202333 55%,#17283a 100%);color:#f4f2ff;text-align:left;box-shadow:0 8px 24px #080a1680;transition:transform .18s,border-color .18s}
+.surprise-button:active{transform:scale(.985)}
+.surprise-button:disabled{opacity:.9;cursor:default}
+.surprise-icon{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:13px;background:#8b7cff25;color:#c3baff}
+.surprise-button>span:nth-child(2){display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.surprise-button b{font-size:14px}
+.surprise-button small{font-size:10px;color:#a9adbd}
+.surprise-arrow{color:#c0b5ff;font-size:22px;text-shadow:0 0 13px #9c8cff88}
+.surprise-reel{display:flex;align-items:center;gap:12px;min-height:64px;margin-top:9px;padding:10px 14px;border:1px solid #8b7cff55;border-radius:14px;background:#171a23;color:#f2f0ff;overflow:hidden}
+.surprise-reel img,.surprise-avatar-fallback{width:42px;height:42px;flex:none;border-radius:11px;object-fit:cover}
+.surprise-avatar-fallback{display:grid;place-items:center;background:#393452;color:#c6bcff;font-size:18px;font-weight:800}
+.surprise-reel>span:last-child{display:flex;min-width:0;flex-direction:column;gap:4px}
+.surprise-reel b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.surprise-reel small{color:#969cac;font-size:10px}
+.surprise-reel.rolling{border-color:#8b7cff88;box-shadow:inset 0 0 24px #8b7cff12}
+.surprise-reel.rolling img,.surprise-reel.rolling .surprise-avatar-fallback{animation:surprise-card-flash .18s ease-in-out}
+.surprise-reel.revealed{border-color:#a99aff;background:linear-gradient(110deg,#292342,#1b2231);box-shadow:0 0 24px #8b7cff35;animation:surprise-winner .35s ease-out}
+@keyframes surprise-card-flash{0%{transform:translateY(-5px);opacity:.35}100%{transform:translateY(0);opacity:1}}
+@keyframes surprise-winner{0%{transform:scale(.97)}70%{transform:scale(1.015)}100%{transform:scale(1)}}
+@media(max-width:600px){.surprise-section{margin-bottom:18px}.surprise-button{padding:12px 13px}.surprise-button b{font-size:13px}}
