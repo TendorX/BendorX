@@ -744,25 +744,26 @@ export default function App() {
           <span className="surprise-icon"><Dices size={25} strokeWidth={1.9}/></span>
           <span><b>{surpriseState.phase === "idle" ? "Удиви меня" : surpriseState.phase === "spinning" ? "Крутим рулетку…" : "Твой сюрприз!"}</b><small>{surpriseState.phase === "idle" ? "Открой для себя новое сообщество" : surpriseState.phase === "spinning" ? "Выбираем случайное сообщество" : "Открываем сообщество в Telegram"}</small></span>
           <span className="surprise-arrow" aria-hidden="true">
-            <svg viewBox="0 0 100 104" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <svg viewBox="0 0 100 120" fill="none" xmlns="http://www.w3.org/2000/svg">
               <defs>
-                <linearGradient id="handMetal" x1="28" y1="22" x2="79" y2="75" gradientUnits="userSpaceOnUse">
-                  <stop stopColor="#D8E8FF"/><stop offset=".28" stopColor="#6FAEFF"/><stop offset=".68" stopColor="#2369D9"/><stop offset="1" stopColor="#102B70"/>
+                <linearGradient id="handMetal" x1="25" y1="20" x2="82" y2="100" gradientUnits="userSpaceOnUse">
+                  <stop stopColor="#E1EEFF"/><stop offset=".24" stopColor="#78B7FF"/><stop offset=".62" stopColor="#286DDB"/><stop offset="1" stopColor="#101F58"/>
                 </linearGradient>
-                <linearGradient id="handCuff" x1="67" y1="0" x2="96" y2="19" gradientUnits="userSpaceOnUse">
-                  <stop stopColor="#A9D2FF"/><stop offset=".48" stopColor="#286BDB"/><stop offset="1" stopColor="#14275C"/>
+                <linearGradient id="handCuff" x1="35" y1="94" x2="74" y2="119" gradientUnits="userSpaceOnUse">
+                  <stop stopColor="#BBD9FF"/><stop offset=".42" stopColor="#397FE5"/><stop offset="1" stopColor="#17295F"/>
                 </linearGradient>
               </defs>
-              <path d="M67 -2L94 5L88 27L59 19L67 -2Z" fill="url(#handCuff)" stroke="#8DC3FF" strokeWidth="2"/>
-              <path d="M63 16C59 24 54 29 48 35L42 42C39 46 37 51 35 57L27 77C25 82 28 87 33 88C37 89 41 86 43 82L54 60L57 69C59 74 64 77 69 75L79 69C84 66 86 60 83 55L77 44C74 39 72 34 74 29L80 19" fill="url(#handMetal)" stroke="#B9D9FF" strokeWidth="2.4" strokeLinejoin="round"/>
-              <path d="M42 43C47 37 54 31 59 26C63 22 68 21 72 24C76 27 75 32 72 36L63 47" fill="url(#handMetal)" stroke="#9AC9FF" strokeWidth="2"/>
-              <path d="M58 48L70 39C74 36 79 37 81 41C83 45 81 49 77 52L67 60" fill="url(#handMetal)" stroke="#8FC2FF" strokeWidth="2"/>
-              <path d="M66 59L76 53C81 50 85 52 86 56C88 60 85 64 81 67L69 75" fill="url(#handMetal)" stroke="#80B5FF" strokeWidth="2"/>
-              <path d="M35 58L29 75C27 80 29 84 33 85C37 86 40 83 42 79L51 60" stroke="#E1F0FF" strokeWidth="2" strokeLinecap="round"/>
-              <path d="M68 4L91 10M62 15L84 21" stroke="#D6E9FF" strokeWidth="1.5" opacity=".7"/>
-              <circle className="surprise-ripple ripple-one" cx="31" cy="86" r="5"/>
-              <circle className="surprise-ripple ripple-two" cx="31" cy="86" r="5"/>
-              <circle className="surprise-ripple ripple-three" cx="31" cy="86" r="5"/>
+              <path d="M35 91L68 91L72 119H31L35 91Z" fill="url(#handCuff)" stroke="#8EC2FF" strokeWidth="2.2"/>
+              <path d="M35 97L68 97" stroke="#D9EAFF" strokeWidth="1.5" opacity=".75"/>
+              <path d="M36 96L35 84C31 81 25 76 21 70C17 64 19 58 24 56C29 54 33 58 37 63L41 68L41 17C41 10 45 6 50 6C56 6 59 11 59 17L59 57L62 46C64 40 69 37 74 39C79 41 80 46 78 52L75 62L79 56C82 51 87 51 91 54C95 58 93 63 90 68L84 78C80 84 74 88 67 90L67 98L36 98Z" fill="url(#handMetal)" stroke="#C4E0FF" strokeWidth="2.5" strokeLinejoin="round"/>
+              <path d="M43 17C43 11 46 8 50 8C54 8 57 11 57 17L57 55" stroke="#F0F7FF" strokeWidth="1.8" strokeLinecap="round" opacity=".85"/>
+              <path d="M61 61L64 51C65 46 69 43 73 45C77 47 77 51 75 56L72 65" stroke="#A9D1FF" strokeWidth="1.8" strokeLinecap="round"/>
+              <path d="M74 67L79 59C82 55 86 55 89 58" stroke="#8FC1FF" strokeWidth="1.8" strokeLinecap="round"/>
+              <path d="M28 61C30 64 34 69 38 72" stroke="#DCEEFF" strokeWidth="1.8" strokeLinecap="round" opacity=".8"/>
+              <path d="M40 79C47 84 56 86 65 83" stroke="#163F91" strokeWidth="2" strokeLinecap="round" opacity=".7"/>
+              <circle className="surprise-ripple ripple-one" cx="50" cy="7" r="4"/>
+              <circle className="surprise-ripple ripple-two" cx="50" cy="7" r="4"/>
+              <circle className="surprise-ripple ripple-three" cx="50" cy="7" r="4"/>
             </svg>
           </span>
         </button>
