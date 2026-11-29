@@ -14,7 +14,7 @@
 .detail-modal.card-theme-violet .modal-close,.detail-modal.card-theme-ocean .modal-close,.detail-modal.card-theme-sunset .modal-close,.detail-modal.card-theme-emerald .modal-close,.detail-modal.card-theme-ruby .modal-close,.detail-modal.card-theme-gold .modal-close,.detail-modal.card-theme-blue .modal-close,.detail-modal.card-theme-midnight .modal-close{background:#00000022;color:#fff;border-color:#ffffff30}
 .detail-modal .eyebrow{justify-content:center}.detail-modal h2{font-size:22px;margin:8px 0 2px}.detail-username{color:#969cab!important;font-size:11px!important}.detail-modal>p{color:#c0c5cf;font-size:12px;line-height:1.6}.detail-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0}.detail-actions{display:grid;gap:8px}.secondary-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 15px;border:1px solid var(--line);border-radius:11px;background:#252933;color:#d7dbe4;font-size:12px;font-weight:700}.confirm-modal h2{font-size:19px}.confirm-modal p{font-size:12px;color:#9ea4b1}.confirm-modal textarea{margin-bottom:14px}.danger{color:#ff8290!important}.footer-note{max-width:930px;margin:35px auto 0;color:#555c68;font-size:9px;text-align:center}
 @media(max-width:760px){.app-shell{padding:0 16px 105px}.topbar{height:64px;margin-bottom:22px}.hero-panel{min-height:300px;padding:28px 24px}.hero-art{width:190px;transform:scale(.8);margin-right:-20px}.hero-content h1{font-size:38px}.category-grid{grid-template-columns:repeat(2,1fr)}.page-heading h1{font-size:26px}.community-card{gap:8px;padding:12px}.community-actions{gap:5px}.vote-button{padding:8px 9px}.community-description{max-width:100%}}
-@media(max-width:560px){.app-shell{padding-left:13px;padding-right:13px}.topbar{margin-bottom:20px}.hero-panel{padding:26px 22px;min-height:320px}.hero-art{position:absolute;right:-38px;bottom:-25px;opacity:.43;transform:scale(.85)}.hero-content{max-width:100%}.hero-content h1{font-size:36px}.hero-content p{max-width:280px}.hero-kicker{font-size:8px}.section-head h2{font-size:18px}.section-head{margin:28px 0 13px}.category-grid{gap:8px}.category-tile{padding:10px}.community-card{align-items:flex-start;flex-wrap:wrap}.community-main{width:100%}.community-actions{margin-left:60px}.filter-row{align-items:flex-start;flex-direction:column}.sort-select{width:100%}.form-panel{padding:17px}.page-heading{align-items:flex-start}.page-heading h1{font-size:25px}.page-heading p{font-size:12px}.metric-grid{gap:7px}.metric{padding:12px 5px}.metric b{font-size:17px}.admin-metrics{grid-template-columns:repeat(2,1fr)}.menu-button{display:grid}.topbar-actions>.icon-button:nth-child(2){display:none}.bottom-nav{width:100%;border-radius:17px 17px 0 0}.bottom-nav button{min-width:49px}.detail-modal,.confirm-modal{padding:23px 18px}.footer-note{margin-top:24px}}
+@media(max-width:560px){.detail-modal-scroll{max-height:calc(100dvh - 78px)}.app-shell{padding-left:13px;padding-right:13px}.topbar{margin-bottom:20px}.hero-panel{padding:26px 22px;min-height:320px}.hero-art{position:absolute;right:-38px;bottom:-25px;opacity:.43;transform:scale(.85)}.hero-content{max-width:100%}.hero-content h1{font-size:36px}.hero-content p{max-width:280px}.hero-kicker{font-size:8px}.section-head h2{font-size:18px}.section-head{margin:28px 0 13px}.category-grid{gap:8px}.category-tile{padding:10px}.community-card{align-items:flex-start;flex-wrap:wrap}.community-main{width:100%}.community-actions{margin-left:60px}.filter-row{align-items:flex-start;flex-direction:column}.sort-select{width:100%}.form-panel{padding:17px}.page-heading{align-items:flex-start}.page-heading h1{font-size:25px}.page-heading p{font-size:12px}.metric-grid{gap:7px}.metric{padding:12px 5px}.metric b{font-size:17px}.admin-metrics{grid-template-columns:repeat(2,1fr)}.menu-button{display:grid}.topbar-actions>.icon-button:nth-child(2){display:none}.bottom-nav{width:100%;border-radius:17px 17px 0 0}.bottom-nav button{min-width:49px}.detail-modal,.confirm-modal{padding:23px 18px}.footer-note{margin-top:24px}}
 
 /* BendorX navigation and ranking refinements */
 .app-shell{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
@@ -1249,6 +1249,24 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
   position:relative;
   isolation:isolate;
   overflow:hidden;
+}
+.detail-modal-art::before{
+  position:absolute;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+}
+.detail-modal-scroll{
+  position:relative;
+  z-index:1;
+  max-height:90vh;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+.detail-modal-art .modal-close{z-index:3}
+.detail-modal-art>*{position:relative;z-index:1}
+.detail-modal-art .modal-close{position:absolute;}
   background:transparent !important;
   border-color:rgba(255,255,255,.24) !important;
 }
