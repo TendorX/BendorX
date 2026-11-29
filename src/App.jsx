@@ -51,6 +51,7 @@ function parseTelegramLink(raw) {
 export default function App() {
   const [tab, setTab] = useState('home');
   const [showCatalogTopButton, setShowCatalogTopButton] = useState(false);
+  const publicRequestIdRef = useRef(0);
   useEffect(() => {
     const updateCatalogTopButton = () => setShowCatalogTopButton(tab === 'catalog' && window.scrollY > 320);
     updateCatalogTopButton();
@@ -301,6 +302,7 @@ export default function App() {
 
   const loadPublic = useCallback(async (opts = {}) => {
     if (!supabase) throw new Error('Не найдена конфигурация Supabase. Проверь config.js.');
+    const requestId = ++publicRequestIdRef.current;
     const q = opts.query ?? query;
     const cat = opts.category ?? category;
     const order = opts.sort ?? sort;
@@ -309,6 +311,8 @@ export default function App() {
       supabase.rpc('tx_catalog', { p_q: q.trim() || null, p_cat: cat === 'all' ? null : Number(cat), p_sort: order, p_limit: 1000 }),
       supabase.rpc('tx_media')
     ]);
+    // Не позволяем более старому запросу перезаписать результаты нового выбора.
+    if (requestId !== publicRequestIdRef.current) return;
     if (catResult.error) throw catResult.error;
     if (listResult.error) throw listResult.error;
     setCategories(catResult.data || []);
