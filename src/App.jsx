@@ -604,14 +604,15 @@ export default function App() {
   }, [categories, categoryQuery]);
   const surpriseCommunities = useMemo(() => communities.filter((item) => Boolean(item.username || parseTelegramLink(item.link))), [communities]);
   useEffect(() => {
-    if (surpriseState.phase !== 'spinning' || !surpriseCommunities.length) return undefined;
-    const roll = window.setInterval(() => {
-      const next = surpriseCommunities[Math.floor(Math.random() * surpriseCommunities.length)];
-      setSurpriseState((current) => current.phase === 'spinning' ? { ...current, preview: next } : current);
-    }, 105);
-    const reveal = window.setTimeout(() => setSurpriseState((current) => ({ ...current, phase: 'revealed', preview: current.item })), 2800);
-    return () => { window.clearInterval(roll); window.clearTimeout(reveal); };
-  }, [surpriseState.phase, surpriseCommunities]);
+    if (surpriseState.phase !== 'spinning' || !surpriseState.item) return undefined;
+    const frame = window.requestAnimationFrame(() => {
+      setSurpriseState((current) => current.phase === 'spinning' ? { ...current, animate: true } : current);
+    });
+    const reveal = window.setTimeout(() => {
+      setSurpriseState((current) => current.phase === 'spinning' ? { ...current, phase: 'revealed', animate: true } : current);
+    }, 4300);
+    return () => { window.cancelAnimationFrame(frame); window.clearTimeout(reveal); };
+  }, [surpriseState.phase, surpriseState.item]);
   useEffect(() => {
     if (surpriseState.phase !== 'revealed' || !surpriseState.item) return undefined;
     const timer = window.setTimeout(async () => {
@@ -670,8 +671,10 @@ export default function App() {
     if (surpriseState.phase !== 'idle') return;
     if (!surpriseCommunities.length) return notify('Пока нет сообществ с доступной ссылкой Telegram.');
     const winner = surpriseCommunities[Math.floor(Math.random() * surpriseCommunities.length)];
-    const preview = surpriseCommunities[Math.floor(Math.random() * surpriseCommunities.length)];
-    setSurpriseState({ phase: 'spinning', item: winner, preview });
+    const winnerIndex = 20;
+    const track = Array.from({ length: 25 }, () => surpriseCommunities[Math.floor(Math.random() * surpriseCommunities.length)]);
+    track[winnerIndex] = winner;
+    setSurpriseState({ phase: 'spinning', item: winner, track, winnerIndex, animate: false });
   };
 
   const renderHome = () => (
@@ -695,11 +698,22 @@ export default function App() {
       <section className={"surprise-section " + (surpriseState.phase !== "idle" ? "is-rolling" : "")}>
         <button type="button" className="surprise-button" onClick={startSurprise} disabled={surpriseState.phase !== "idle"}>
           <span className="surprise-icon"><Sparkles size={20}/></span>
-          <span><b>{surpriseState.phase === "idle" ? "Удиви меня" : surpriseState.phase === "spinning" ? "Выбираем сообщество…" : "Твой сюрприз!"}</b><small>{surpriseState.phase === "idle" ? "Случайный канал или группа из каталога" : "Сейчас откроем его в Telegram"}</small></span>
+          <span><b>{surpriseState.phase === "idle" ? "Удиви меня" : surpriseState.phase === "spinning" ? "Крутим рулетку…" : "Твой сюрприз!"}</b><small>{surpriseState.phase === "idle" ? "Случайный канал или группа из каталога" : surpriseState.phase === "spinning" ? "Выбираем случайное сообщество" : "Открываем сообщество в Telegram"}</small></span>
           <span className="surprise-arrow">✦</span>
         </button>
-        {surpriseState.phase !== "idle" && <div className={"surprise-reel " + (surpriseState.phase === "spinning" ? "rolling" : "revealed")}>
-          {surpriseState.preview && <>{avatarUrl(surpriseState.preview) ? <img src={avatarUrl(surpriseState.preview)} alt=""/> : <span className="surprise-avatar-fallback">{(surpriseState.preview.title || "?").slice(0,1).toUpperCase()}</span>}<span><b>{surpriseState.preview.title}</b><small>{surpriseState.preview.username ? "@" + surpriseState.preview.username : "Сообщество Telegram"}</small></span></>}</div>}
+        {surpriseState.phase !== "idle" && <div className={"surprise-roulette " + (surpriseState.phase === "spinning" ? "rolling" : "revealed")}>
+          <span className="surprise-roulette-marker" aria-hidden="true"/>
+          <div className="surprise-roulette-window">
+            <div className="surprise-roulette-track" style={{'--surprise-stop': (surpriseState.winnerIndex * 114 + 52) + 'px', transform: surpriseState.animate ? 'translateX(calc(50% - var(--surprise-stop)))' : 'translateX(0)' }}>
+              {surpriseState.track.map((item, index) => <div className={"surprise-reel-item" + (index === surpriseState.winnerIndex ? " winner" : "")} key={index}>
+                {avatarUrl(item) ? <img src={avatarUrl(item)} alt=""/> : <span className="surprise-avatar-fallback">{(item.title || "?").slice(0,1).toUpperCase()}</span>}
+                <b>{item.title || "Сообщество"}</b>
+                <small>{item.username ? "@" + item.username : "Telegram"}</small>
+              </div>)}
+            </div>
+          </div>
+          <div className="surprise-roulette-caption">{surpriseState.phase === "spinning" ? "Выбираем случайное сообщество…" : "Сообщество выбрано"}</div>
+        </div>}
       </section>
       <div className="section-head home-section-heading">
         <div><h2>Все каналы</h2><p className="home-section-note">Сначала сообщества с наибольшим количеством голосов.</p></div>
