@@ -135,7 +135,8 @@ export default function App() {
   const favoriteIds = useMemo(() => new Set((me?.favs || []).map(Number)), [me]);
   const unreadNotes = me?.notes || [];
   const readNotes = unreadNotes.filter((note) => Boolean(note.read_at));
-  const hasUnreadNotes = unreadNotes.some((note) => !note.read_at);
+  const unreadNoteCount = unreadNotes.filter((note) => !note.read_at).length;
+  const hasUnreadNotes = unreadNoteCount > 0;
 
   const notify = useCallback((message) => {
     setToast(message);
@@ -1047,7 +1048,7 @@ export default function App() {
           <button onClick={()=>setTab('profile-publications')}><FileText/><span><b>Мои публикации</b><small>Статус заявок и статистика</small></span><ChevronRight/></button>
           <button onClick={()=>setTab('profile-votes')}><ThumbsUp/><span><b>Мои голосования</b><small>Сообщества, за которые ты голосовал</small></span><ChevronRight/></button>
           <button onClick={()=>setTab('profile-favorites')}><Bookmark/><span><b>Избранное</b><small>Сохранённые сообщества</small></span><ChevronRight/></button>
-          <button onClick={()=>setTab('notifications')}><Bell/><span><b>Уведомления</b><small>Отдельная страница уведомлений</small></span><ChevronRight/></button>
+          <button onClick={()=>setTab('notifications')}><Bell/><span><b>Уведомления</b></span>{unreadNoteCount > 0 && <span className="notification-count" aria-label={`Непрочитанных уведомлений: ${unreadNoteCount}`}>{unreadNoteCount > 99 ? '99+' : unreadNoteCount}</span>}<ChevronRight/></button>
           {isStaff && <button onClick={()=>{setTab('admin');loadAdmin().catch(e=>notify(e.message));}}><LayoutDashboard/><span><b>Панель управления</b><small>Отдельная страница модерации</small></span><ChevronRight/></button>}
         </div>
       </>}
@@ -1152,7 +1153,7 @@ export default function App() {
 
   const renderNotifications = () => (
     <>
-      <PageHeader eyebrow="ЦЕНТР УВЕДОМЛЕНИЙ" title="Уведомления" subtitle="Новости о статусах твоих публикаций и действиях модерации." action={<button className="icon-button" onClick={()=>loadMe().catch(e=>notify(e.message))}><RefreshCw size={17}/></button>}/>
+      <PageHeader title="Центр уведомлений" subtitle="Новости о статусах твоих публикаций и действиях модерации." action={<button className="icon-button" onClick={()=>loadMe().catch(e=>notify(e.message))}><RefreshCw size={17}/></button>}/>
       {!initData ? <TelegramGate/> : <div className="notifications-page">
         <div className="notifications-actions">
           <button className="secondary-button notes-action-button" disabled={!hasUnreadNotes} onClick={async()=>{try{await api('notes_read');await loadMe();notify('Уведомления отмечены прочитанными');}catch(e){notify(e.message);}}}>Отметить все как прочитанные</button>
