@@ -436,6 +436,7 @@ Deno.serve(async (req: Request) => {
           tid,
           name: displayName,
           username: user.username ?? null,
+          photo_url: typeof user.photo_url === "string" && /^https:\/\//.test(user.photo_url) ? user.photo_url : null,
           last_seen: new Date().toISOString(),
         },
         { onConflict: "tid" },
@@ -1065,6 +1066,23 @@ Deno.serve(async (req: Request) => {
           return { ...x, type: "submission", avatar_path: extra?.avatar_path ?? null, kind: extra?.kind ?? x.kind ?? null };
         });
 
+        const ownerIds = [...new Set([...originalQueue, ...edits]
+          .map((item: any) => Number(item.owner_tid)).filter((id: number) => Number.isSafeInteger(id) && id > 0))];
+        const { data: ownerProfiles, error: ownerProfilesError } = ownerIds.length
+          ? await db.from("profiles").select("tid,photo_url").in("tid", ownerIds)
+          : { data: [], error: null };
+        if (ownerProfilesError) {
+          console.error("Moderation owner photos lookup failed", ownerProfilesError.code);
+          throw new ApiError(500, "Не удалось загрузить фотографии отправителей заявок");
+        }
+        const ownerPhotoMap = new Map((ownerProfiles ?? []).map((profile: any) => [Number(profile.tid), profile.photo_url ?? null]));
+        const queueWithOwnerPhotos = originalQueue.map((item: any) => ({
+          ...item, owner_photo_url: ownerPhotoMap.get(Number(item.owner_tid)) ?? null,
+        }));
+        const editsWithOwnerPhotos = edits.map((item: any) => ({
+          ...item, owner_photo_url: ownerPhotoMap.get(Number(item.owner_tid)) ?? null,
+        }));
+
         const { data: reportRows, error: reportsError } = await db.from("community_reports")
           .select("id,community_id,reporter_tid,category,description,created_at")
           .eq("status", "pending").order("created_at", { ascending: true }).limit(200);
@@ -1076,7 +1094,7 @@ Deno.serve(async (req: Request) => {
         const reporterIds = [...new Set((reportRows ?? []).map((row: any) => Number(row.reporter_tid)))];
         const [{ data: reportCommunities, error: reportCommunitiesError }, { data: reporters, error: reportersError }] = await Promise.all([
           communityIds.length ? db.from("communities").select("id,title,username,link,description,kind,avatar_path").in("id", communityIds) : Promise.resolve({ data: [], error: null }),
-          reporterIds.length ? db.from("profiles").select("tid,name,username").in("tid", reporterIds) : Promise.resolve({ data: [], error: null }),
+          reporterIds.length ? db.from("profiles").select("tid,name,username,photo_url").in("tid", reporterIds) : Promise.resolve({ data: [], error: null }),
         ]);
         if (reportCommunitiesError || reportersError) {
           console.error("Community reports details lookup failed", reportCommunitiesError?.code ?? reportersError?.code);
@@ -1104,10 +1122,10 @@ Deno.serve(async (req: Request) => {
             category: row.category, category_label: categoryLabels[row.category] ?? row.category,
             report_description: row.description, at: row.created_at,
             reporter: reporter?.name ?? "Пользователь Telegram",
-            reporter_username: reporter?.username ?? null, reporter_tid: row.reporter_tid,
+            reporter_username: reporter?.username ?? null, reporter_photo_url: reporter?.photo_url ?? null, reporter_tid: row.reporter_tid,
           }];
         });
-        data = [...reports, ...originalQueue, ...edits];
+        data = [...reports, ...queueWithOwnerPhotos, ...editsWithOwnerPhotos];
         break;
       }
 
