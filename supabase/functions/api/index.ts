@@ -809,16 +809,17 @@ Deno.serve(async (req: Request) => {
           const found: any = await db.storage.from("community-media").list("a/" + tid, { search: avatar.split("/")[2] });
           if (!found.data?.length) throw new ApiError(400, "Изображение не загружено, попробуйте ещё раз");
         }
+        const submittedEditPayload = {
+          title: cleanText(body.title, 80),
+          description: cleanText(body.description, 500),
+          kind: cleanText(body.kind, 12),
+          category_ids: categories,
+          avatar_path: avatar || null,
+        };
         data = await rpc("tx_submit_community_edit", {
           p_tid: tid,
           p_community_id: communityId,
-          p_payload: {
-            title: cleanText(body.title, 80),
-            description: cleanText(body.description, 500),
-            kind: cleanText(body.kind, 12),
-            category_ids: categories,
-            avatar_path: avatar || null,
-          },
+          p_payload: submittedEditPayload,
         });
 
         // Отдельно сообщаем модераторам о новой редакции профиля.
@@ -836,15 +837,24 @@ Deno.serve(async (req: Request) => {
               console.error("Edit submission admin notification: community lookup failed", communityError?.code ?? "NOT_FOUND");
             } else {
               const ownerLabel = [displayName, user.username ? `@${cleanText(user.username, 32)}` : ""].filter(Boolean).join(" ");
-              const kindLabel = community.kind === "channel" ? "Канал" : community.kind === "supergroup" ? "Супергруппа" : "Группа / чат";
+              const kindLabel = (value: string) => value === "channel" ? "Канал" : value === "supergroup" ? "Супергруппа" : "Группа / чат";
+              const changedFields: string[] = [];
+              if (String(community.title ?? "") !== submittedEditPayload.title) changedFields.push("название");
+              if (String(community.description ?? "") !== submittedEditPayload.description) changedFields.push("описание");
+              if (String(community.kind ?? "") !== submittedEditPayload.kind) changedFields.push("тип сообщества");
+              const oldCategories = Array.isArray(current.category_ids) ? current.category_ids.map(Number).sort((a: number, b: number) => a - b) : [];
+              const newCategories = [...submittedEditPayload.category_ids].sort((a, b) => a - b);
+              if (JSON.stringify(oldCategories) !== JSON.stringify(newCategories)) changedFields.push("категории");
+              if (String(current.avatar_path ?? "") !== String(submittedEditPayload.avatar_path ?? "")) changedFields.push("аватар");
+              const changesLabel = changedFields.length ? changedFields.join(", ") : "изменения профиля";
               const message = [
                 "📝 НОВАЯ ЗАЯВКА НА РЕДАКТИРОВАНИЕ ПРОФИЛЯ",
                 "",
                 `Пользователь: ${ownerLabel}`,
                 `Telegram ID: ${tid}`,
                 `Сообщество: ${cleanText(community.title, 80)}`,
-                `Новое название: ${cleanText(body.title, 80)}`,
-                `Тип: ${kindLabel}`,
+                `Изменено: ${changesLabel}`,
+                `Тип сообщества: ${kindLabel(submittedEditPayload.kind)}`,
                 `Ссылка: ${cleanText(community.link || community.username, 200)}`,
                 `Сообщество №: ${community.id}`,
                 `Редакция №: ${data}`,
