@@ -1207,19 +1207,63 @@ export default function App() {
           </>}
         </section>
       </div>}
+      {editingPublication && editDraft && <div className="modal-backdrop edit-community-backdrop" onClick={()=>!editSubmitting && setEditingPublication(null)}>
+        <section className="edit-community-modal" onClick={(e)=>e.stopPropagation()}>
+          <button className="modal-close" type="button" onClick={()=>setEditingPublication(null)} aria-label="Закрыть"><X size={18}/></button>
+          <div className="eyebrow">РЕДАКТИРОВАНИЕ СООБЩЕСТВА</div>
+          <h2>Обновить профиль</h2>
+          <p className="edit-community-intro">Изменения сначала проверит модератор. До одобрения прежняя версия останется в каталоге, а голоса и рейтинг сохранятся.</p>
+          <form onSubmit={submitCommunityEdit}>
+            <label>Название сообщества</label>
+            <input required maxLength={80} value={editDraft.title} onChange={(e)=>setEditDraft((current)=>({...current,title:e.target.value}))}/>
+            <label>Описание</label>
+            <textarea rows={4} maxLength={500} value={editDraft.description} onChange={(e)=>setEditDraft((current)=>({...current,description:e.target.value}))} placeholder="Расскажи о сообществе"/>
+            <label>Тип сообщества</label>
+            <div className="choice-row">
+              <button type="button" className={editDraft.kind === 'channel' ? 'chosen' : ''} onClick={()=>setEditDraft((current)=>({...current,kind:'channel'}))}>Канал</button>
+              <button type="button" className={editDraft.kind !== 'channel' ? 'chosen' : ''} onClick={()=>setEditDraft((current)=>({...current,kind:'group'}))}>Группа / чат</button>
+            </div>
+            <label>Категории <small>(от 1 до 3)</small></label>
+            <div className="edit-category-grid">
+              {categories.map((item)=><label className={'edit-category-option ' + (editDraft.category_ids.includes(Number(item.id)) ? 'selected' : '')} key={item.id}>
+                <input type="checkbox" checked={editDraft.category_ids.includes(Number(item.id))} onChange={()=>setEditDraft((current)=>{
+                  const exists=current.category_ids.includes(Number(item.id));
+                  if(exists) return {...current,category_ids:current.category_ids.filter((id)=>id!==Number(item.id))};
+                  if(current.category_ids.length>=3) { notify('Можно выбрать не более трёх категорий.'); return current; }
+                  return {...current,category_ids:[...current.category_ids,Number(item.id)]};
+                })}/>
+                <span>{item.icon || '•'} {item.title}</span>
+              </label>)}
+            </div>
+            <label>Фотография сообщества</label>
+            <div className="edit-avatar-row">
+              <div className="edit-avatar-preview">{editImagePreview ? <img src={editImagePreview} alt="Предпросмотр"/> : avatarUrl(editingPublication) ? <img src={avatarUrl(editingPublication)} alt="Текущая фотография"/> : (editDraft.title || '?').slice(0,1).toUpperCase()}</div>
+              <div><input type="file" accept="image/*" onChange={(e)=>{const next=e.target.files?.[0] || null;setEditImageFile(next);setEditImagePreview(next ? URL.createObjectURL(next) : '');}}/><small>JPG, PNG или WEBP · до 8 МБ</small></div>
+            </div>
+            <div className="edit-community-actions">
+              <button type="button" className="secondary-button" disabled={editSubmitting} onClick={()=>setEditingPublication(null)}>Отмена</button>
+              <button type="submit" className="primary-button" disabled={editSubmitting}>{editSubmitting ? <><LoaderCircle className="spin" size={15}/> Отправляем…</> : <><Send size={15}/> Отправить на модерацию</>}</button>
+            </div>
+          </form>
+        </section>
+      </div>}
       {selectedQueueItem && <div className="modal-backdrop queue-detail-backdrop" onClick={()=>setSelectedQueueItem(null)}>
         <section className="queue-detail-modal" onClick={(e)=>e.stopPropagation()}>
           <button className="modal-close" onClick={()=>setSelectedQueueItem(null)} aria-label="Закрыть"><X size={18}/></button>
-          <div className="eyebrow">ЗАЯВКА НА МОДЕРАЦИЮ · №{selectedQueueItem.id}</div>
+          <div className="eyebrow">{selectedQueueItem.type === "edit" ? "ИЗМЕНЕНИЕ ПРОФИЛЯ" : "ЗАЯВКА НА МОДЕРАЦИЮ"} · №{selectedQueueItem.id}</div>
           <div className="queue-channel-preview">
             {selectedQueueItem.avatar_path
               ? <img src={`${CFG.url}/storage/v1/object/public/community-media/${selectedQueueItem.avatar_path}`} alt={`Фотография канала ${selectedQueueItem.title}`} />
               : <div className="queue-channel-preview-fallback">{(selectedQueueItem.title || '?').slice(0, 1).toUpperCase()}</div>}
             <div><h2>{selectedQueueItem.title}</h2><small>{selectedQueueItem.username ? '@' + selectedQueueItem.username : 'Telegram-сообщество'}</small></div>
           </div>
-          <span className="status status-pending">На модерации</span>
+          <span className="status status-pending">{selectedQueueItem.type === 'edit' ? 'Изменение опубликованного профиля' : 'На модерации'}</span>
+          {selectedQueueItem.type === 'edit' && <div className="queue-edit-comparison">
+            <div className="queue-edit-version"><small>ТЕКУЩАЯ ВЕРСИЯ</small><b>{selectedQueueItem.current?.title}</b><p>{selectedQueueItem.current?.description || 'Описание не добавлено.'}</p></div>
+            <div className="queue-edit-version proposed"><small>ПРЕДЛОЖЕННЫЕ ИЗМЕНЕНИЯ</small><b>{selectedQueueItem.proposed?.title}</b><p>{selectedQueueItem.proposed?.description || 'Описание не добавлено.'}</p><small>Категории: {(selectedQueueItem.proposed?.category_ids || []).map(categoryLabel).join(', ')}</small></div>
+          </div>}
           <div className="queue-detail-section">
-            <h3><FileText size={16}/> Описание</h3>
+            <h3><FileText size={16}/> {selectedQueueItem.type === 'edit' ? 'Описание текущего профиля' : 'Описание'}</h3>
             <p>{selectedQueueItem.description || 'Отправитель не добавил описание.'}</p>
           </div>
           <div className="queue-detail-grid">
@@ -1243,7 +1287,7 @@ export default function App() {
             {!selectedQueueItem.owner_username && !selectedQueueItem.owner_tid && <p className="queue-profile-hint">Данные профиля появятся после применения SQL-миграции в Supabase.</p>}
           </div>
           {canModerate && <div className="queue-detail-actions">
-            <button className="approve-button" onClick={()=>moderate(selectedQueueItem,'approved')}><Check size={16}/> Одобрить заявку</button>
+            <button className="approve-button" onClick={()=>selectedQueueItem.type === 'edit' ? moderateEdit(selectedQueueItem,'approved') : moderate(selectedQueueItem,'approved')}><Check size={16}/> {selectedQueueItem.type === 'edit' ? 'Применить изменения' : 'Одобрить заявку'}</button>
             <button className="reject-button" onClick={()=>{setRejecting(selectedQueueItem);setSelectedQueueItem(null);setRejectReason('');}}><X size={16}/> Отклонить</button>
           </div>}
         </section>
