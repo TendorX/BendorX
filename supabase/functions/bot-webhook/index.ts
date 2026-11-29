@@ -131,7 +131,7 @@ async function handleSuccessfulPayment(token: string, message: any) {
   try {
     await telegram(token, "sendMessage", {
       chat_id: message.chat.id,
-      text: `⭐ Оплата получена! Ваше сообщество размещено в Bendor-X на ${Number(order.duration_days)} дн. Продвижение автоматически завершится ${endsAt.toLocaleString("ru-RU")}.`,
+      text: `⭐ Оплата получена! Ваше сообщество размещено в Bender X на ${Number(order.duration_days)} дн. Продвижение автоматически завершится ${endsAt.toLocaleString("ru-RU")}.`,
       disable_web_page_preview: true,
     });
   } catch (error) {
@@ -162,7 +162,7 @@ Deno.serve(async (req: Request) => {
     }
     const firstName = escapeHtml(message?.from?.first_name || "друг");
     const welcome = [
-      `Привет, ${firstName}! 👋`, "", "<b>Добро пожаловать в Bendor-X!</b>", "",
+      `Привет, ${firstName}! 👋`, "", "<b>Добро пожаловать в Bender X!</b>", "",
       "Здесь ты можешь находить интересные Telegram-каналы и сообщества, продвигать собственный проект, получать голоса и следить за статистикой публикаций.", "",
       "Нажми кнопку ниже, чтобы открыть каталог и начать пользоваться приложением. 🚀",
     ].join("\n");
