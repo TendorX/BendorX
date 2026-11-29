@@ -1206,3 +1206,70 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
 .promotion-featured-card .featured-visit-button{align-self:flex-start;display:inline-flex;align-items:center;justify-content:center;gap:9px;min-width:138px;margin:2px 0 0 94px;padding:11px 19px;border:1px solid rgba(241,189,104,.48);border-radius:11px;background:linear-gradient(110deg,#f1bd68,#d99a3d);color:#21190e;font-size:12px;font-weight:800;box-shadow:0 7px 20px rgba(217,154,61,.2);transition:transform .18s,filter .18s}
 .promotion-featured-card .featured-visit-button:hover{transform:translateY(-1px);filter:brightness(1.08)}
 @media(max-width:560px){.promotion-featured-card .featured-visit-button{margin-left:74px;min-width:126px;padding:10px 16px}}
+
+
+/* GPT версия 2 — фон карточки автоматически берётся из аватара сообщества. */
+.community-card-art{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  background:transparent;
+  border-color:rgba(139,124,255,.62);
+}
+.community-card-art::before,
+.detail-modal-art::before,
+.card-live-preview.community-card-art::before{
+  content:"";
+  position:absolute;
+  z-index:0;
+  inset:-22px;
+  background-image:var(--community-art);
+  background-size:cover;
+  background-position:center;
+  filter:blur(18px) saturate(1.28);
+  transform:scale(1.08);
+}
+.community-card-art::after,
+.detail-modal-art::after,
+.card-live-preview.community-card-art::after{
+  content:"";
+  position:absolute;
+  z-index:0;
+  inset:0;
+  background:linear-gradient(100deg,rgba(7,10,22,.88),rgba(7,10,22,.56) 55%,rgba(7,10,22,.38));
+  pointer-events:none;
+}
+.community-card-art .community-main,
+.community-card-art .community-actions,
+.community-card-art .featured-visit-button{
+  position:relative;
+  z-index:1;
+}
+.detail-modal-art{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  background:transparent !important;
+  border-color:rgba(255,255,255,.24) !important;
+}
+.detail-modal-art>*{position:relative;z-index:1}
+.detail-modal-art::after{
+  background:linear-gradient(180deg,rgba(10,9,24,.66),rgba(10,9,24,.78));
+}
+.card-live-preview.community-card-art{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  background:transparent;
+  border-color:rgba(255,255,255,.25);
+}
+.card-live-preview.community-card-art .card-preview-content{z-index:1}
+.auto-card-note{
+  margin:7px 0 10px;
+  color:#9ca2af;
+  font-size:11px;
+  line-height:1.5;
+}
+@media(prefers-reduced-motion:no-preference){
+  .community-card-art{transition:border-color .2s ease,transform .2s ease}
+}
