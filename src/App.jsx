@@ -1,4 +1,18 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+
+  useEffect(() => {
+    if (tab !== 'notifications' || !initData || unreadNoteCount === 0) return;
+    let active = true;
+    api('notes_read').then(() => {
+      if (!active) return;
+      const readAt = new Date().toISOString();
+      setMe((current) => current ? {
+        ...current,
+        notes: (current.notes || []).map((note) => note.read_at ? note : { ...note, read_at: readAt })
+      } : current);
+    }).catch((err) => notify(err.message || 'Не удалось отметить уведомления прочитанными.'));
+    return () => { active = false; };
+  }, [tab, initData, unreadNoteCount, api, notify]);import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import {
   Activity, ArrowLeft, ArrowRight, Bell, Bookmark, Check,
@@ -1149,19 +1163,6 @@ export default function App() {
     <div className="community-list">{favCommunities.length ? favCommunities.map((item)=><CommunityCard key={item.id} item={item} compact/>) : <EmptyState text="В избранном пока пусто. Сохраняй понравившиеся сообщества закладкой."/>}</div>
   );
 
-  const markNoteRead = async (note) => {
-    if (note.read_at || !note.id) return;
-    try {
-      await api('notes_read', { id: note.id });
-      setMe((current) => current ? {
-        ...current,
-        notes: (current.notes || []).map((item) => item.id === note.id ? { ...item, read_at: new Date().toISOString() } : item)
-      } : current);
-    } catch (err) {
-      notify(err.message || 'Не удалось отметить уведомление прочитанным.');
-    }
-  };
-
   const deleteAllNotes = async () => {
     if (!window.confirm('Удалить все уведомления?')) return;
     setNotesDeleting(true);
@@ -1180,7 +1181,7 @@ export default function App() {
     <>
       <PageHeader title="Центр уведомлений" subtitle="Новости о статусах твоих публикаций и действиях модерации." action={<button className="icon-button notes-trash-trigger" aria-label="Удалить все уведомления" title="Удалить все уведомления" disabled={notesDeleting || !unreadNotes.length} onClick={deleteAllNotes}>{notesDeleting ? <LoaderCircle className="spin" size={20}/> : <Trash2 size={20}/>}</button>}/>
       {!initData ? <TelegramGate/> : <div className="notifications-page">
-        <div className="notes-list">{unreadNotes.length ? unreadNotes.map((note,index)=><div className={`note-card ${note.read_at ? 'is-read' : ''}`} key={note.id || `${note.at}-${index}`} role="button" tabIndex={0} onClick={()=>markNoteRead(note)} onKeyDown={(event)=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();markNoteRead(note);}}}><Bell size={16}/><div><b>{note.title}</b><p>{note.body}</p><small>{note.at ? new Date(note.at).toLocaleString('ru-RU') : ''}{note.read_at ? ' · Прочитано' : ''}</small></div></div>) : <EmptyState text="Уведомлений пока нет."/>}</div>
+        <div className="notes-list">{unreadNotes.length ? unreadNotes.map((note,index)=><div className={`note-card ${note.read_at ? 'is-read' : ''}`} key={note.id || `${note.at}-${index}`}><Bell size={16}/><div><b>{note.title}</b><p>{note.body}</p><small>{note.at ? new Date(note.at).toLocaleString('ru-RU') : ''}{note.read_at ? ' · Прочитано' : ''}</small></div></div>) : <EmptyState text="Уведомлений пока нет."/>}</div>
       </div>}
     </>
   );
