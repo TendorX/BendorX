@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import {
   Activity, ArrowLeft, ArrowRight, Bell, Bookmark, Check,
@@ -98,6 +98,8 @@ export default function App() {
   const [mobileMenu, setMobileMenu] = useState(false);
   const [showAllHomeCategories, setShowAllHomeCategories] = useState(false);
   const [surpriseState, setSurpriseState] = useState({ phase: 'idle', item: null, preview: null });
+  const surpriseWindowRef = useRef(null);
+  const surpriseWinnerRef = useRef(null);
   const [voteNoticeIds, setVoteNoticeIds] = useState(() => new Set());
   const [notesDeleting, setNotesDeleting] = useState(false);
 
@@ -606,19 +608,26 @@ export default function App() {
   useEffect(() => {
     if (surpriseState.phase !== 'spinning' || !surpriseState.item) return undefined;
     const frame = window.requestAnimationFrame(() => {
-      setSurpriseState((current) => current.phase === 'spinning' ? { ...current, animate: true } : current);
+      const viewport = surpriseWindowRef.current;
+      const winner = surpriseWinnerRef.current;
+      if (!viewport || !winner) return;
+      const viewportRect = viewport.getBoundingClientRect();
+      const winnerRect = winner.getBoundingClientRect();
+      const stopOffset = winnerRect.left + winnerRect.width / 2 - viewportRect.left - viewportRect.width / 2;
+      setSurpriseState((current) => current.phase === 'spinning' ? { ...current, animate: true, stopOffset } : current);
     });
     const reveal = window.setTimeout(() => {
       setSurpriseState((current) => current.phase === 'spinning' ? { ...current, phase: 'revealed', animate: true } : current);
-    }, 4300);
+    }, 8600);
     return () => { window.cancelAnimationFrame(frame); window.clearTimeout(reveal); };
   }, [surpriseState.phase, surpriseState.item]);
   useEffect(() => {
     if (surpriseState.phase !== 'revealed' || !surpriseState.item) return undefined;
     const timer = window.setTimeout(async () => {
-      const item = surpriseState.item;
-      try { if (initData && item.id) await api('click', { id: item.id }); } catch {}
-      const username = item.username || parseTelegramLink(item.link);
+      // Open the exact community placed under the roulette marker.
+      const item = surpriseState.track?.[surpriseState.winnerIndex] || surpriseState.item;
+      try { if (initData && item?.id) await api('click', { id: item.id }); } catch {}
+      const username = item?.username || parseTelegramLink(item?.link);
       if (username) openTelegram(username);
       setSurpriseState({ phase: 'idle', item: null, preview: null });
     }, 950);
@@ -671,10 +680,10 @@ export default function App() {
     if (surpriseState.phase !== 'idle') return;
     if (!surpriseCommunities.length) return notify('Пока нет сообществ с доступной ссылкой Telegram.');
     const winner = surpriseCommunities[Math.floor(Math.random() * surpriseCommunities.length)];
-    const winnerIndex = 20;
-    const track = Array.from({ length: 25 }, () => surpriseCommunities[Math.floor(Math.random() * surpriseCommunities.length)]);
+    const winnerIndex = 35;
+    const track = Array.from({ length: 42 }, () => surpriseCommunities[Math.floor(Math.random() * surpriseCommunities.length)]);
     track[winnerIndex] = winner;
-    setSurpriseState({ phase: 'spinning', item: winner, track, winnerIndex, animate: false });
+    setSurpriseState({ phase: 'spinning', item: winner, track, winnerIndex, animate: false, stopOffset: 0 });
   };
 
   const renderHome = () => (
@@ -703,9 +712,9 @@ export default function App() {
         </button>
         {surpriseState.phase !== "idle" && <div className={"surprise-roulette " + (surpriseState.phase === "spinning" ? "rolling" : "revealed")}>
           <span className="surprise-roulette-marker" aria-hidden="true"/>
-          <div className="surprise-roulette-window">
-            <div className="surprise-roulette-track" style={{'--surprise-stop': (surpriseState.winnerIndex * 114 + 52) + 'px', transform: surpriseState.animate ? 'translateX(calc(50% - var(--surprise-stop)))' : 'translateX(0)' }}>
-              {surpriseState.track.map((item, index) => <div className={"surprise-reel-item" + (index === surpriseState.winnerIndex ? " winner" : "")} key={index}>
+          <div className="surprise-roulette-window" ref={surpriseWindowRef}>
+            <div className="surprise-roulette-track" style={{ transform: surpriseState.animate ? `translateX(-${surpriseState.stopOffset || 0}px)` : 'translateX(0)' }}>
+              {surpriseState.track.map((item, index) => <div ref={index === surpriseState.winnerIndex ? surpriseWinnerRef : undefined} className={"surprise-reel-item" + (index === surpriseState.winnerIndex ? " winner" : "")} key={index}>
                 {avatarUrl(item) ? <img src={avatarUrl(item)} alt=""/> : <span className="surprise-avatar-fallback">{(item.title || "?").slice(0,1).toUpperCase()}</span>}
                 <b>{item.title || "Сообщество"}</b>
                 <small>{item.username ? "@" + item.username : "Telegram"}</small>
