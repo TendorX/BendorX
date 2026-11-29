@@ -1498,7 +1498,7 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
   box-shadow:0 13px 30px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.045);
 }
 .surprise-section:before{
-  content:"ОТКРОЙ НОВОЕ СООБЩЕСТВО";
+  content:"ТВОЁ СЛЕДУЮЩЕЕ ОТКРЫТИЕ";
   display:block;
   margin:0 2px 11px;
   color:#aaa0e9;
@@ -1543,9 +1543,10 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
   border-radius:13px;
   background:rgba(20,14,54,.24);
   color:#fff;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 18px rgba(155,125,255,.16);
 }
-.surprise-arrow{color:#fff;font-size:24px;text-shadow:0 0 14px rgba(255,255,255,.7)}
+.surprise-icon svg{filter:drop-shadow(0 0 7px rgba(222,211,255,.48));transform:rotate(-9deg)}
+.surprise-arrow{color:#fff;font-size:25px;font-weight:300;text-shadow:0 0 14px rgba(255,255,255,.7)}
 .surprise-roulette{
   z-index:1;
   border-color:rgba(177,158,255,.38);
