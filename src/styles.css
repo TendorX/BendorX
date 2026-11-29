@@ -1729,3 +1729,9 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
   .category-list-item{min-height:57px;padding:9px 11px}
   .categories-picker-head{margin-top:18px}
 }
+
+
+/* Плавающая кнопка возврата к списку категорий при длинной прокрутке */
+.catalog-scroll-top{position:fixed;z-index:45;right:max(16px,calc((100vw - 680px)/2 + 16px));bottom:calc(82px + env(safe-area-inset-bottom));display:grid;place-items:center;width:46px;height:46px;border:1px solid rgba(180,164,255,.55);border-radius:15px;background:linear-gradient(145deg,#765be0,#5140a9);color:#fff;box-shadow:0 7px 22px rgba(0,0,0,.38),0 0 18px rgba(133,105,255,.2);cursor:pointer;animation:catalog-top-appear .18s ease-out}
+.catalog-scroll-top:active{transform:scale(.94)}
+@keyframes catalog-top-appear{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
