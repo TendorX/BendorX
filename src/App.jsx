@@ -104,6 +104,7 @@ export default function App() {
   const [surpriseState, setSurpriseState] = useState({ phase: 'idle', item: null, preview: null });
   const surpriseWindowRef = useRef(null);
   const surpriseWinnerRef = useRef(null);
+  const surprisePopupRef = useRef(null);
   const [voteNoticeIds, setVoteNoticeIds] = useState(() => new Set());
   const [notesDeleting, setNotesDeleting] = useState(false);
 
@@ -626,20 +627,38 @@ export default function App() {
     });
     const reveal = window.setTimeout(() => {
       setSurpriseState((current) => current.phase === 'spinning' ? { ...current, phase: 'revealed', animate: true } : current);
-    }, 10400);
+    }, 4500);
     return () => { window.cancelAnimationFrame(frame); window.clearTimeout(reveal); };
   }, [surpriseState.phase, surpriseState.item]);
   useEffect(() => {
     if (surpriseState.phase !== 'revealed' || !surpriseState.item) return undefined;
-    const timer = window.setTimeout(async () => {
-      // Keep the selected reel card as the destination, then open it automatically.
+    const timer = window.setTimeout(() => {
       const item = surpriseState.track?.[surpriseState.winnerIndex] || surpriseState.item;
-      try { if (initData && item?.id) await api('click', { id: item.id }); } catch {}
       const telegramTarget = (isTelegramDestination(item?.link) ? item.link : parseTelegramLink(item?.link)) || item?.username;
-      if (telegramTarget) openTelegram(telegramTarget);
-      else notify('У выбранного сообщества нет доступной ссылки Telegram.');
+      if (initData && item?.id) api('click', { id: item.id }).catch(() => {});
+      if (telegramTarget) {
+        const value = String(telegramTarget).trim();
+        const link = /^(?:https?:\\/\\/)?(?:www\\.)?(?:t\\.me|telegram\\.me)\\//i.test(value)
+          ? (/^https?:\\/\\//i.test(value) ? value : 'https://' + value.replace(/^\\/\\//, ''))
+          : telegramLink(value);
+        if (tg?.openTelegramLink) {
+          try { tg.openTelegramLink(link); }
+          catch {
+            if (surprisePopupRef.current && !surprisePopupRef.current.closed) surprisePopupRef.current.location.replace(link);
+            else window.location.href = link;
+          }
+        } else if (surprisePopupRef.current && !surprisePopupRef.current.closed) {
+          surprisePopupRef.current.location.replace(link);
+        } else {
+          window.location.href = link;
+        }
+      } else {
+        if (surprisePopupRef.current && !surprisePopupRef.current.closed) surprisePopupRef.current.close();
+        notify('У выбранного сообщества нет доступной ссылки Telegram.');
+      }
+      surprisePopupRef.current = null;
       setSurpriseState({ phase: 'idle', item: null, preview: null });
-    }, 950);
+    }, 120);
     return () => window.clearTimeout(timer);
   }, [surpriseState.phase, surpriseState.item, initData]);
   const favCommunities = useMemo(() => communities.filter((x) => favoriteIds.has(Number(x.id))), [communities, favoriteIds]);
@@ -688,6 +707,10 @@ export default function App() {
   const startSurprise = () => {
     if (surpriseState.phase !== 'idle') return;
     if (!surpriseCommunities.length) return notify('Пока нет сообществ с доступной ссылкой Telegram.');
+    if (!tg?.openTelegramLink) {
+      try { surprisePopupRef.current = window.open('about:blank', '_blank'); }
+      catch { surprisePopupRef.current = null; }
+    }
     const winner = surpriseCommunities[Math.floor(Math.random() * surpriseCommunities.length)];
     const winnerIndex = 35;
     const track = Array.from({ length: 42 }, () => surpriseCommunities[Math.floor(Math.random() * surpriseCommunities.length)]);
