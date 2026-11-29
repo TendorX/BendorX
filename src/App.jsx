@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import {
-  Activity, ArrowLeft, ArrowRight, Bell, Bookmark, Check,
+  Activity, ArrowLeft, ArrowRight, ArrowUp, Bell, Bookmark, Check,
   ChevronDown, ChevronRight, CircleHelp, Clock3, Crown, ExternalLink, Eye, FileText,
   Filter, Flame, Grid2X2, Heart, Home, ImagePlus, LayoutDashboard, LoaderCircle,
   LogIn, List, Menu, MessageCircle, Plus, RefreshCw, Search, Send, ShieldCheck,
@@ -50,6 +50,13 @@ function parseTelegramLink(raw) {
 
 export default function App() {
   const [tab, setTab] = useState('home');
+  const [showCatalogTopButton, setShowCatalogTopButton] = useState(false);
+  useEffect(() => {
+    const updateCatalogTopButton = () => setShowCatalogTopButton(tab === 'catalog' && window.scrollY > 320);
+    updateCatalogTopButton();
+    window.addEventListener('scroll', updateCatalogTopButton, { passive: true });
+    return () => window.removeEventListener('scroll', updateCatalogTopButton);
+  }, [tab]);
   const [categories, setCategories] = useState([]);
   const [communities, setCommunities] = useState([]);
   const [leaderboard, setLeaderboard] = useState([]);
@@ -1318,6 +1325,7 @@ export default function App() {
         {(loading || !loaderAnimationDone) && <BootLoader />}
       </main>
       <nav className={`bottom-nav ${mobileMenu?'nav-open':''}`} style={{'--nav-index': Math.max(0, nav.findIndex(([id]) => tab === id || (id === 'profile' && (tab.startsWith('profile-') || tab === 'publication-detail'))))}} aria-label="Основная навигация"><span className="nav-active-indicator" aria-hidden="true"/>{nav.map(([id,Icon,label])=><button key={id} type="button" className={`nav-${id} ${(tab===id || (id==='profile' && (tab.startsWith('profile-') || tab==='publication-detail')))?'active':''} ${id==='add'?'add-nav':''}`} aria-label={label} aria-current={(tab===id || (id==='profile' && (tab.startsWith('profile-') || tab==='publication-detail')))?'page':undefined} onClick={()=>{setSelectedQueueItem(null);setReportActionItem(null);setCommunityAction(null);if(id==='home')openHome();else if(id==='catalog')openCategories();else if(id==='profile'){setTab('profile');}else setTab(id);setMobileMenu(false);}}><span className="nav-icon-wrap"><Icon className="nav-icon" size={id==='add'?22:id==='catalog'?20:19} strokeWidth={id==='catalog'?2.8:2}/></span><small>{label}</small></button>)}</nav>
+      {tab === 'catalog' && showCatalogTopButton && <button type="button" className="catalog-scroll-top" aria-label="Вернуться к категориям" title="Наверх к категориям" onClick={() => document.querySelector('.categories-picker-head')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><ArrowUp size={21}/></button>}
       {toast && <div className="toast-message">{toast}</div>}
       {refreshing && <div className="refresh-indicator"><LoaderCircle className="spin" size={15}/> Обновляем данные</div>}
       {promotionOpen && <div className="modal-backdrop" onClick={()=>setPromotionOpen(false)}>
