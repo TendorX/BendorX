@@ -1563,3 +1563,68 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
   .surprise-button{min-height:62px;padding:11px 12px}
   .surprise-button b{font-size:14px}
 }
+
+
+/* Surprise me: balanced, centered composition inside the discovery frame. */
+.surprise-section{
+  padding:17px;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(133,101,255,.16),transparent 58%),
+    linear-gradient(145deg,#171923 0%,#11151e 58%,#171729 100%);
+}
+.surprise-section:before{
+  margin:0 0 13px;
+  text-align:center;
+  letter-spacing:.18em;
+}
+.surprise-button{
+  display:grid;
+  grid-template-columns:58px minmax(0,1fr) 58px;
+  align-items:center;
+  justify-items:center;
+  gap:9px;
+  min-height:82px;
+  padding:13px 12px;
+  text-align:center;
+}
+.surprise-button>span:nth-child(2){
+  width:100%;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  text-align:center;
+}
+.surprise-button b{font-size:16px}
+.surprise-button small{font-size:11px;line-height:1.35}
+.surprise-icon{
+  width:52px;
+  height:52px;
+  border-radius:16px;
+}
+.surprise-icon svg{width:29px;height:29px}
+.surprise-arrow{
+  flex:0 0 58px;
+  width:58px;
+  height:58px;
+  margin:0;
+  transform:none;
+}
+.surprise-arrow svg{
+  width:76px;
+  height:76px;
+}
+@media(max-width:600px){
+  .surprise-section{padding:14px}
+  .surprise-section:before{margin:0 0 11px;font-size:8px}
+  .surprise-button{
+    grid-template-columns:52px minmax(0,1fr) 52px;
+    min-height:76px;
+    gap:6px;
+    padding:10px 8px;
+  }
+  .surprise-icon{width:48px;height:48px}
+  .surprise-arrow{flex-basis:52px;width:52px;height:52px}
+  .surprise-arrow svg{width:70px;height:70px}
+  .surprise-button b{font-size:15px}
+  .surprise-button small{font-size:10px}
+}
