@@ -1152,7 +1152,7 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <header className="topbar"><button className="brand" onClick={openHome} aria-label="Bendor-X — главная"><span className="brand-mark" aria-hidden="true"><b>B</b><i>X</i></span><span className="brand-name">Bendor<span className="brand-suffix"><span className="brand-hyphen">-</span><span className="brand-x">X</span></span><small>TELEGRAM DISCOVERY</small></span></button><div className="topbar-actions"><button className="icon-button" onClick={()=>setSearchOpen(!searchOpen)} aria-label="Поиск"><Search size={18}/></button></div></header>
+      <header className="topbar"><button className="brand" onClick={openHome} aria-label="Bendor-X — главная"><img className="brand-logo" src="https://i.ibb.co/NdQPVhPZ/file-00000000b41481f589bc13fffe4cef9d.png" alt="Bendor-X — персонаж в капюшоне" /></button><div className="topbar-actions"><button className="icon-button" onClick={()=>setSearchOpen(!searchOpen)} aria-label="Поиск"><Search size={18}/></button></div></header>
       {searchOpen && <div className="global-search"><Search size={18}/><input autoFocus value={query} onChange={(e)=>setQuery(e.target.value)} onKeyDown={(e)=>{if(e.key==='Enter'){const value=e.currentTarget.value;setQuery(value);setTab('home');setCategory('all');setSort('top');loadPublic({query:value,category:'all',sort:'top'}).catch(err=>notify(err.message));setSearchOpen(false);}}} placeholder="Найти сообщество…"/><button onClick={()=>setSearchOpen(false)}><X size={17}/></button></div>}
       <main className="main-content">
         {error && <div className="error-banner"><span>{error}</span><button onClick={()=>refresh()}><RefreshCw size={15}/> Повторить</button></div>}
