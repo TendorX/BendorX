@@ -699,7 +699,7 @@ export default function App() {
           <span className="surprise-arrow">✦</span>
         </button>
         {surpriseState.phase !== "idle" && <div className={"surprise-reel " + (surpriseState.phase === "spinning" ? "rolling" : "revealed")}>
-          {surpriseState.preview && <>{avatarUrl(surpriseState.preview) ? <img src={avatarUrl(surpriseState.preview)} alt=""/> : <span className="surprise-avatar-fallback">{(surpriseState.preview.title || "?").slice(0,1).toUpperCase()}</span>}<span><b>{surpriseState.preview.title}</b><small>{surpriseState.preview.username ? "@" + surpriseState.preview.username : "Сообщество Telegram"}</small></span>}</div>}
+          {surpriseState.preview && <>{avatarUrl(surpriseState.preview) ? <img src={avatarUrl(surpriseState.preview)} alt=""/> : <span className="surprise-avatar-fallback">{(surpriseState.preview.title || "?").slice(0,1).toUpperCase()}</span>}<span><b>{surpriseState.preview.title}</b><small>{surpriseState.preview.username ? "@" + surpriseState.preview.username : "Сообщество Telegram"}</small></span></>}</div>}
       </section>
       <div className="section-head home-section-heading">
         <div><h2>Все каналы</h2><p className="home-section-note">Сначала сообщества с наибольшим количеством голосов.</p></div>
