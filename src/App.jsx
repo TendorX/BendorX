@@ -1,18 +1,4 @@
-
-
-  useEffect(() => {
-    if (tab !== 'notifications' || !initData || unreadNoteCount === 0) return;
-    let active = true;
-    api('notes_read').then(() => {
-      if (!active) return;
-      const readAt = new Date().toISOString();
-      setMe((current) => current ? {
-        ...current,
-        notes: (current.notes || []).map((note) => note.read_at ? note : { ...note, read_at: readAt })
-      } : current);
-    }).catch((err) => notify(err.message || 'Не удалось отметить уведомления прочитанными.'));
-    return () => { active = false; };
-  }, [tab, initData, unreadNoteCount, api, notify]);import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import {
   Activity, ArrowLeft, ArrowRight, Bell, Bookmark, Check,
@@ -171,6 +157,20 @@ export default function App() {
     if (!response.ok) throw new Error(result.error || result.message || `Ошибка сервера (${response.status})`);
     return result.data;
   }, [initData]);
+
+  useEffect(() => {
+    if (tab !== 'notifications' || !initData || unreadNoteCount === 0) return;
+    let active = true;
+    api('notes_read').then(() => {
+      if (!active) return;
+      const readAt = new Date().toISOString();
+      setMe((current) => current ? {
+        ...current,
+        notes: (current.notes || []).map((note) => note.read_at ? note : { ...note, read_at: readAt })
+      } : current);
+    }).catch((err) => notify(err.message || 'Не удалось отметить уведомления прочитанными.'));
+    return () => { active = false; };
+  }, [tab, initData, unreadNoteCount, api, notify]);
 
 
   const loadPromotions = useCallback(async () => {
