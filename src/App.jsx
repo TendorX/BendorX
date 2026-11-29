@@ -743,7 +743,7 @@ export default function App() {
         <button type="button" className="surprise-button" onClick={startSurprise} disabled={surpriseState.phase !== "idle"}>
           <span className="surprise-icon"><Dices size={25} strokeWidth={1.9}/></span>
           <span><b>{surpriseState.phase === "idle" ? "Удиви меня" : surpriseState.phase === "spinning" ? "Крутим рулетку…" : "Твой сюрприз!"}</b><small>{surpriseState.phase === "idle" ? "Открой для себя новое сообщество" : surpriseState.phase === "spinning" ? "Выбираем случайное сообщество" : "Открываем сообщество в Telegram"}</small></span>
-          <span className="surprise-arrow">→</span>
+          <span className="surprise-arrow" aria-hidden="true">👆</span>
         </button>
         {surpriseState.phase !== "idle" && <div className={"surprise-roulette " + (surpriseState.phase === "spinning" ? "rolling" : "revealed")}>
           <span className="surprise-roulette-marker" aria-hidden="true"/>
