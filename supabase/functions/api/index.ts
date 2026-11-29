@@ -1032,6 +1032,31 @@ Deno.serve(async (req: Request) => {
         const revisionId = positiveInteger(body.revision_id);
         const moderationStatus = cleanText(body.status, 12).toLowerCase();
         const moderationReason = cleanText(body.reason, 300);
+
+        // Сравниваем исходный профиль с заявленной редакцией до применения решения.
+        let beforeEdit: any = null;
+        let proposedEdit: any = null;
+        try {
+          const { data: revisionRow, error: revisionError } = await db
+            .from("community_edit_revisions")
+            .select("community_id,payload")
+            .eq("id", revisionId)
+            .maybeSingle();
+          if (revisionError) console.warn("Edit report revision lookup failed", revisionError.code);
+          if (revisionRow) {
+            proposedEdit = revisionRow.payload ?? null;
+            const { data: originalCommunity, error: originalError } = await db
+              .from("communities")
+              .select("id,title,description,kind,category_ids,avatar_path")
+              .eq("id", revisionRow.community_id)
+              .maybeSingle();
+            if (originalError) console.warn("Edit report original community lookup failed", originalError.code);
+            beforeEdit = originalCommunity;
+          }
+        } catch (diffLookupError) {
+          console.warn("Edit report diff lookup failed", diffLookupError);
+        }
+
         const result = await rpc("tx_review_community_edit", {
           p_actor: tid,
           p_revision_id: revisionId,
@@ -1096,13 +1121,25 @@ Deno.serve(async (req: Request) => {
             const role = String(moderatorProfile?.role || "").toLowerCase();
             const roleLabel = ["master_admin", "admin", "administrator"].includes(role) ? "администратор" : "модератор";
             const moderatorLabel = [displayName, user.username ? `@${cleanText(user.username, 32)}` : ""].filter(Boolean).join(" ");
-            const kindLabel = community.kind === "channel" ? "Канал" : community.kind === "supergroup" ? "Супергруппа" : "Группа / чат";
+            const changedFields: string[] = [];
+            if (beforeEdit && proposedEdit && moderationStatus === "approved") {
+              if (String(beforeEdit.title ?? "") !== String(proposedEdit.title ?? "")) changedFields.push("название");
+              if (String(beforeEdit.description ?? "") !== String(proposedEdit.description ?? "")) changedFields.push("описание");
+              if (String(beforeEdit.kind ?? "") !== String(proposedEdit.kind ?? "")) changedFields.push("тип сообщества");
+              const oldCategories = [...(beforeEdit.category_ids ?? [])].map(Number).sort((a: number, b: number) => a - b);
+              const newCategories = [...(proposedEdit.category_ids ?? [])].map(Number).sort((a: number, b: number) => a - b);
+              if (JSON.stringify(oldCategories) !== JSON.stringify(newCategories)) changedFields.push("категории");
+              if (String(beforeEdit.avatar_path ?? "") !== String(proposedEdit.avatar_path ?? "")) changedFields.push("аватар");
+            }
+            const changesLine = changedFields.length
+              ? `Изменено: ${changedFields.join(", ")}`
+              : "Изменённые поля: не удалось определить";
             const message = moderationStatus === "approved"
               ? [
                   "✅ РЕДАКЦИЯ ПРОФИЛЯ ОДОБРЕНА",
                   "",
                   `Сообщество: ${cleanText(community.title, 80)}`,
-                  `Тип: ${kindLabel}`,
+                  changesLine,
                   `Сообщество №: ${community.id}`,
                   `Одобрил: ${roleLabel} ${moderatorLabel}`,
                 ].join("\n")
@@ -1110,7 +1147,7 @@ Deno.serve(async (req: Request) => {
                   "❌ РЕДАКЦИЯ ПРОФИЛЯ ОТКЛОНЕНА",
                   "",
                   `Сообщество: ${cleanText(community.title, 80)}`,
-                  `Тип: ${kindLabel}`,
+                  changesLine,
                   `Сообщество №: ${community.id}`,
                   `Отклонил: ${roleLabel} ${moderatorLabel}`,
                   `Причина: ${moderationReason || "не указана"}`,
