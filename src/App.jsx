@@ -47,7 +47,6 @@ export default function App() {
   const [leaderboardMetric, setLeaderboardMetric] = useState('votes');
   const [leaderboardPeriod, setLeaderboardPeriod] = useState('all');
   const [leaderboardLoading, setLeaderboardLoading] = useState(false);
-  const [categoryQuery, setCategoryQuery] = useState('');
   const [promotionOpen, setPromotionOpen] = useState(false);
   const [promotionCommunityId, setPromotionCommunityId] = useState('');
   const [promotionTelegramLink, setPromotionTelegramLink] = useState('');
@@ -701,10 +700,7 @@ export default function App() {
   }).filter(Boolean), [activePromotions]);
 
   const filtered = communities;
-  const filteredCategories = useMemo(() => {
-    const needle = categoryQuery.trim().toLocaleLowerCase('ru-RU');
-    return categories.filter((item) => !needle || String(item.title || '').toLocaleLowerCase('ru-RU').includes(needle));
-  }, [categories, categoryQuery]);
+  const filteredCategories = categories;
   const surpriseCommunities = useMemo(() => communities.filter((item) => Boolean(item.username || parseTelegramLink(item.link) || isTelegramDestination(item.link))), [communities]);
   useEffect(() => {
     if (surpriseState.phase !== 'spinning' || !surpriseState.item) return undefined;
@@ -873,11 +869,6 @@ export default function App() {
   const renderCatalog = () => (
     <>
       <PageHeader eyebrow="ПОИСК ПО ТЕМАМ И СООБЩЕСТВАМ" title="Категории" subtitle="Найди нужную тему или сразу ищи конкретный канал." action={<button className="icon-button" onClick={()=>refresh(true)}><RefreshCw size={17}/></button>}/>
-      <div className="search-box category-search-box">
-        <Search size={18}/>
-        <input value={categoryQuery} onChange={(e)=>setCategoryQuery(e.target.value)} placeholder="Поиск категории..."/>
-        {categoryQuery && <button onClick={()=>setCategoryQuery('')} aria-label="Очистить поиск категорий"><X size={16}/></button>}
-      </div>
       <div className="category-grid categories-page-grid">
         <button className={`category-tile ${category==='all'?'category-tile-active':''}`} onClick={()=>{setCategory('all');loadPublic({query,category:'all',sort:'top'});}}>
           <span className="category-symbol"><Grid2X2 size={17}/></span>
@@ -890,7 +881,6 @@ export default function App() {
           </button>
         ))}
       </div>
-      {!filteredCategories.length && <EmptyState text="Категории по такому запросу не найдены."/>}
       <div className="section-head categories-community-heading">
         <div><div className="eyebrow">ПОИСК И ОБЗОР</div><h2>{category==='all'?'Все сообщества':categoryLabel(category)}</h2></div>
         {category!=='all' && <button className="text-action" onClick={()=>{setCategory('all');loadPublic({query,category:'all',sort:'top'});}}>Сбросить категорию <X size={14}/></button>}
