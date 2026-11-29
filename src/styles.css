@@ -1417,11 +1417,10 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
 }
 
 
-/* Extend the OUTER card frame another 20px behind the fixed navigation.
-   Keep the navigation and the proven inner scroll area unchanged. */
+/* Slightly widen the outer card while preserving its vertical position and scroll. */
 @media(max-width:560px){
   .modal-backdrop:has(.detail-modal){
     inset:0 0 58px 0 !important;
-    padding:8px 14px 4px !important;
+    padding:8px 8px 4px !important;
   }
 }
