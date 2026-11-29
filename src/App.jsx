@@ -383,6 +383,11 @@ export default function App() {
     };
   }, [Boolean(details)]);
 
+  // Close the community details card whenever the user navigates to another section.
+  useEffect(() => {
+    setDetails(null);
+  }, [tab]);
+
   useEffect(() => {
     if (me && isStaff) loadAdmin().catch((err) => notify(err.message));
     if (me?.role === 'master_admin' && tab === 'admin') loadStaff().catch((err) => notify(err.message));
