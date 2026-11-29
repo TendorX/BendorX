@@ -771,7 +771,7 @@ export default function App() {
       </div>
       {homeCommunities.length
         ? <div className="community-list">{homeCommunities.map(item=><CommunityCard key={item.id} item={item}/>)}</div>
-        : <EmptyState text={query.trim() ? 'По этому запросу ничего не найдено. Попробуй другое название или @username.' : 'Пока нет одобренных сообществ. После модерации каналы появятся здесь.'}/ >}
+        : <EmptyState text={query.trim() ? 'По этому запросу ничего не найдено. Попробуй другое название или @username.' : 'Пока нет одобренных сообществ. После модерации каналы появятся здесь.'}/>}
     </>
   );
 
