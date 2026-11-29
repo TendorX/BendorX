@@ -635,7 +635,7 @@ export default function App() {
       // Open the exact community placed under the roulette marker.
       const item = surpriseState.track?.[surpriseState.winnerIndex] || surpriseState.item;
       try { if (initData && item?.id) await api('click', { id: item.id }); } catch {}
-      const telegramTarget = item?.username || item?.link || parseTelegramLink(item?.link);
+      const telegramTarget = (isTelegramDestination(item?.link) ? item.link : parseTelegramLink(item?.link)) || item?.username;
       if (telegramTarget) openTelegram(telegramTarget);
       else notify('У выбранного сообщества нет доступной ссылки Telegram.');
       setSurpriseState({ phase: 'idle', item: null, preview: null });
