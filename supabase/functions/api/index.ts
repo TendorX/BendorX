@@ -1660,17 +1660,17 @@ Deno.serve(async (req: Request) => {
         data = await rpc("tx_notes_read", { p_tid: tid, p_id: body.id ? positiveInteger(body.id) : null });
         break;
       }
-      case "notes_delete_read": {
+      case "notes_delete_all": {
         const { data: actor, error: actorError } = await db
           .from("profiles").select("banned").eq("tid", tid).maybeSingle();
         if (actorError || actor?.banned) {
           throw new ApiError(403, "Недостаточно прав");
         }
         const { data: deleted, error: deleteError } = await db
-          .from("notifications").delete().eq("tid", tid).not("read_at", "is", null).select("id");
+          .from("notifications").delete().eq("tid", tid).select("id");
         if (deleteError) {
-          console.error("Read notifications delete failed:", deleteError.code);
-          throw new ApiError(500, "Не удалось удалить прочитанные уведомления");
+          console.error("All notifications delete failed:", deleteError.code);
+          throw new ApiError(500, "Не удалось удалить уведомления");
         }
         data = deleted?.length || 0;
         break;
