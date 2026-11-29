@@ -1392,7 +1392,7 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
     flex:1 1 0 !important;
     min-height:0 !important;
     max-height:none !important;
-    overflow-y:scroll !important;
+    overflow-y:auto !important;
     overscroll-behavior-y:contain !important;
     -webkit-overflow-scrolling:touch !important;
     touch-action:pan-y !important;
