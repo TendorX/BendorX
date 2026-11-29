@@ -1191,37 +1191,28 @@ Deno.serve(async (req: Request) => {
         const reportId = positiveInteger(body.report_id);
         const status = cleanText(body.status, 16).toLowerCase();
         const reviewComment = cleanText(body.comment, 500);
+        const action = cleanText(body.action || "none", 16).toLowerCase();
+        const actionComment = cleanText(body.action_comment, 500);
         if (!["resolved", "dismissed"].includes(status)) throw new ApiError(400, "Некорректный статус жалобы.");
-
-        const { data: actor, error: actorError } = await db.from("profiles")
-          .select("role,name,username").eq("tid", tid).maybeSingle();
-        if (actorError || !["master_admin", "admin", "moderator"].includes(String(actor?.role || ""))) {
-          throw new ApiError(403, "Недостаточно прав для обработки жалоб.");
+        if (!["none", "freeze", "delete"].includes(action)) throw new ApiError(400, "Некорректное действие с сообществом.");
+        if (status === "dismissed" && action !== "none") throw new ApiError(400, "При отклонении жалобы нельзя менять сообщество.");
+        if (["freeze", "delete"].includes(action) && actionComment.length < 3) {
+          throw new ApiError(400, "Укажи обоснование выбранного действия (минимум 3 символа).");
         }
 
-        const { data: updatedReport, error: resolveError } = await db.from("community_reports")
-          .update({
-            status,
-            review_comment: reviewComment,
-            resolved_at: new Date().toISOString(),
-            resolved_by: tid,
-          })
-          .eq("id", reportId).eq("status", "pending")
-          .select("id,community_id,reporter_tid,category,review_comment,resolved_at,resolved_by")
-          .maybeSingle();
-        if (resolveError) {
-          console.error("Community report resolution failed", resolveError.code);
-          throw new ApiError(500, "Не удалось обновить статус жалобы.");
-        }
-        if (!updatedReport) throw new ApiError(404, "Жалоба уже обработана или не найдена.");
+        const resolved = await rpc("tx_resolve_report", {
+          p_actor: tid,
+          p_report_id: reportId,
+          p_status: status,
+          p_comment: reviewComment || null,
+          p_action: action,
+          p_action_comment: actionComment || null,
+        }) as Record<string, any>;
 
-        const [{ data: reportedCommunity, error: communityLookupError },
-          { data: reporterProfile, error: reporterLookupError }] = await Promise.all([
-          db.from("communities").select("id,title,username,link").eq("id", updatedReport.community_id).maybeSingle(),
-          db.from("profiles").select("tid,name,username").eq("tid", updatedReport.reporter_tid).maybeSingle(),
-        ]);
-        if (communityLookupError) console.warn("Resolved report community lookup failed", communityLookupError.code);
-        if (reporterLookupError) console.warn("Resolved report reporter lookup failed", reporterLookupError.code);
+        if (status === "resolved" && action === "delete" && resolved.avatar_path) {
+          const { error: mediaError } = await db.storage.from("community-media").remove([resolved.avatar_path]);
+          if (mediaError) console.error("Reported community avatar cleanup failed", mediaError.message);
+        }
 
         const categoryLabels: Record<string, string> = {
           spam: "Спам и навязчивая реклама",
@@ -1232,60 +1223,55 @@ Deno.serve(async (req: Request) => {
           broken_link: "Ссылка не работает или ведёт не туда",
           other: "Другая причина",
         };
-        const communityTitle = cleanText(reportedCommunity?.title, 100) || "Сообщество";
-        const communityUsername = cleanText(reportedCommunity?.username, 40).replace(/^@/, "");
-        const communityLink = communityUsername
-          ? "https://t.me/" + communityUsername
-          : cleanText(reportedCommunity?.link, 200);
-        const reporterTid = Number(updatedReport.reporter_tid);
-        const moderatorName = cleanText(actor?.name, 80) || "Модератор";
-        const moderatorUsername = cleanText(actor?.username, 32).replace(/^@/, "");
-        const roleLabel = actor?.role === "master_admin" ? "главный администратор"
-          : actor?.role === "admin" ? "администратор" : "модератор";
-        const moderatorLabel = [moderatorName, moderatorUsername ? "@" + moderatorUsername : ""]
-          .filter(Boolean).join(" ");
+        const communityTitle = cleanText(resolved.community_title, 100) || "Сообщество";
+        const communityUsername = cleanText(resolved.username, 40).replace(/^@/, "");
+        const communityLink = communityUsername ? "https://t.me/" + communityUsername : cleanText(resolved.link, 200);
+        const reporterTid = Number(resolved.reporter_tid);
+        const moderatorName = cleanText(resolved.actor_name, 80) || "Модератор";
+        const moderatorUsername = cleanText(resolved.actor_username, 32).replace(/^@/, "");
+        const roleLabel = resolved.actor_role === "master_admin" ? "главный администратор"
+          : resolved.actor_role === "admin" ? "администратор" : "модератор";
+        const moderatorLabel = [moderatorName, moderatorUsername ? "@" + moderatorUsername : ""].filter(Boolean).join(" ");
+        const actionLabels: Record<string, string> = {
+          none: "Сообщество оставлено без изменений",
+          freeze: "Сообщество временно заморожено и скрыто из каталога",
+          delete: "Сообщество удалено окончательно",
+        };
+        const actionLine = status === "resolved" ? actionLabels[action] : "";
 
-        // Внутреннее уведомление сохраняется в Bendor-X даже если пользователь не запускал личный чат с ботом.
         if (Number.isSafeInteger(reporterTid) && reporterTid > 0) {
           const notificationTitle = status === "resolved" ? "Жалоба принята" : "Жалоба отклонена";
           const notificationBody = [
-            "Ваша жалоба №" + updatedReport.id + " на сообщество «" + communityTitle + "» рассмотрена.",
+            "Ваша жалоба №" + resolved.id + " на сообщество «" + communityTitle + "» рассмотрена.",
             "Решение: " + (status === "resolved" ? "жалоба принята" : "жалоба отклонена") + ".",
+            ...(actionLine ? ["Действие: " + actionLine + "."] : []),
             ...(reviewComment ? ["Комментарий модератора: " + reviewComment] : []),
           ].join(" ");
           const { error: notificationInsertError } = await db.from("notifications").insert({
-            tid: reporterTid,
-            title: notificationTitle,
-            body: notificationBody,
+            tid: reporterTid, title: notificationTitle, body: notificationBody,
           });
-          if (notificationInsertError) {
-            console.warn("Community report in-app notification failed", notificationInsertError.code);
-          }
+          if (notificationInsertError) console.warn("Community report in-app notification failed", notificationInsertError.code);
         }
 
-        // Сообщение автору жалобы. Ошибка доставки не отменяет сохранённое решение.
         if (Number.isSafeInteger(reporterTid) && reporterTid > 0) {
           const userMessage = [
-            "📩 Ваша жалоба рассмотрена",
-            "",
-            "Жалоба №: " + updatedReport.id,
+            "📩 Ваша жалоба рассмотрена", "",
+            "Жалоба №: " + resolved.id,
             "Сообщество: " + communityTitle,
             "Решение: " + (status === "resolved" ? "жалоба принята" : "жалоба отклонена"),
+            ...(actionLine ? ["Действие: " + actionLine] : []),
             ...(reviewComment ? ["", "Комментарий модератора: " + reviewComment] : []),
-            "",
-            "Спасибо, что помогаете поддерживать порядок в Bender X.",
+            "", "Спасибо, что помогаете поддерживать порядок в Bender X.",
           ].join("\n");
           try {
             const userResponse = await fetch(`https://api.telegram.org/bot${verifiedBotToken}/sendMessage`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
+              method: "POST", headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ chat_id: reporterTid, text: userMessage, disable_web_page_preview: true }),
             });
             const userResult = await userResponse.json().catch(() => null);
             if (!userResponse.ok || userResult?.ok !== true) {
               console.warn("Community report reporter notification failed", {
-                error_code: userResult?.error_code ?? userResponse.status,
-                reporter_tid: reporterTid,
+                error_code: userResult?.error_code ?? userResponse.status, reporter_tid: reporterTid,
               });
             }
           } catch (notificationError) {
@@ -1293,29 +1279,27 @@ Deno.serve(async (req: Request) => {
           }
         }
 
-        // Отчёт в закрытый чат персонала: решение, автор решения и комментарий.
         const adminChatId = (Deno.env.get("BENDORX_ADMIN_CHAT_ID") || "").trim();
         if (adminChatId) {
-          const reporterName = cleanText(reporterProfile?.name, 80) || "Пользователь Telegram";
-          const reporterUsername = cleanText(reporterProfile?.username, 32).replace(/^@/, "");
+          const reporterName = cleanText((await db.from("profiles").select("name").eq("tid", reporterTid).maybeSingle()).data?.name, 80) || "Пользователь Telegram";
+          const reporterUsername = "";
           const adminMessage = [
-            status === "resolved" ? "✅ Жалоба принята" : "❌ Жалоба отклонена",
-            "",
-            "Жалоба №: " + updatedReport.id,
+            status === "resolved" ? "✅ Жалоба принята" : "❌ Жалоба отклонена", "",
+            "Жалоба №: " + resolved.id,
             "Сообщество: " + communityTitle,
             ...(communityLink ? ["Ссылка: " + communityLink] : []),
-            "Категория: " + (categoryLabels[updatedReport.category] || updatedReport.category),
-            "Отправитель: " + [reporterName, reporterUsername ? "@" + reporterUsername : ""].filter(Boolean).join(" "),
-            "Telegram ID отправителя: " + reporterTid,
-            "",
+            "Категория: " + (categoryLabels[resolved.category] || resolved.category),
+            "Отправитель: " + reporterName + (reporterUsername ? " @" + reporterUsername : ""),
+            "Telegram ID отправителя: " + reporterTid, "",
+            ...(actionLine ? ["Действие: " + actionLine] : []),
+            ...(actionComment ? ["Обоснование действия: " + actionComment] : []),
             "Решение принял: " + roleLabel + " " + moderatorLabel,
-            ...(reviewComment ? ["Комментарий: " + reviewComment] : ["Комментарий: не оставлен"]),
-            "Дата: " + new Date(updatedReport.resolved_at).toLocaleString("ru-RU", { timeZone: "Europe/Moscow", hour12: false }) + " МСК",
+            ...(reviewComment ? ["Комментарий к жалобе: " + reviewComment] : ["Комментарий к жалобе: не оставлен"]),
+            "Дата: " + new Date(resolved.resolved_at).toLocaleString("ru-RU", { timeZone: "Europe/Moscow", hour12: false }) + " МСК",
           ].join("\n");
           try {
             const adminResponse = await fetch(`https://api.telegram.org/bot${verifiedBotToken}/sendMessage`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
+              method: "POST", headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ chat_id: adminChatId, text: adminMessage, disable_web_page_preview: true }),
             });
             const adminResult = await adminResponse.json().catch(() => null);
@@ -1329,7 +1313,7 @@ Deno.serve(async (req: Request) => {
           console.warn("BENDORX_ADMIN_CHAT_ID is not configured; report resolution admin notification is disabled");
         }
 
-        data = { id: reportId, status, review_comment: reviewComment };
+        data = { id: reportId, status, review_comment: reviewComment, action, action_comment: actionComment };
         break;
       }
 
@@ -1656,6 +1640,22 @@ Deno.serve(async (req: Request) => {
         data = await rpc("tx_unvote", { p_tid: tid, p_id: positiveInteger(body.id) });
         break;
       }
+      case "notes_latest": {
+        const { data: notes, error: notesError } = await db
+          .from("notifications")
+          .select("id,title,body,created_at,read_at")
+          .eq("tid", tid)
+          .order("id", { ascending: false })
+          .limit(20);
+        if (notesError) {
+          console.error("Latest notifications lookup failed", notesError.code);
+          throw new ApiError(500, "Не удалось обновить уведомления.");
+        }
+        data = (notes ?? []).map((note: any) => ({
+          id: note.id, title: note.title, body: note.body, at: note.created_at, read_at: note.read_at,
+        }));
+        break;
+      }
       case "notes_read": {
         data = await rpc("tx_notes_read", { p_tid: tid, p_id: body.id ? positiveInteger(body.id) : null });
         break;
@@ -1675,38 +1675,39 @@ Deno.serve(async (req: Request) => {
         data = deleted?.length || 0;
         break;
       }
-      case "admin_delete": {
-        const { data: actor, error: actorError } = await db
-          .from("profiles").select("role,banned").eq("tid", tid).maybeSingle();
-        if (actorError || !["master_admin", "admin", "moderator"].includes(actor?.role) || actor?.banned) {
-          throw new ApiError(403, "Недостаточно прав");
-        }
+      case "admin_freeze": {
         const communityId = positiveInteger(body.id);
-        const { data: target, error: targetError } = await db
-          .from("communities").select("id,title,username,avatar_path").eq("id", communityId).maybeSingle();
-        if (targetError) throw new ApiError(500, "Не удалось найти сообщество");
-        if (!target) throw new ApiError(404, "Сообщество уже удалено");
-        const { error: deleteError } = await db.from("communities").delete().eq("id", communityId);
-        if (deleteError) {
-          console.error("Permanent community delete failed:", deleteError.code);
-          throw new ApiError(500, "Не удалось полностью удалить сообщество. Проверьте связи в базе данных.");
-        }
-        // Удаляем фотографию канала из Storage; сбой очистки файла не возвращает запись в каталог.
-        if (target.avatar_path) {
-          const { error: mediaError } = await db.storage.from("community-media").remove([target.avatar_path]);
+        const reason = cleanText(body.reason, 500);
+        if (reason.length < 3) throw new ApiError(400, "Укажи причину заморозки (минимум 3 символа).");
+        const frozen = await rpc("tx_admin_freeze_with_reason", {
+          p_actor: tid, p_id: communityId, p_reason: reason,
+        }) as Record<string, any>;
+        data = true;
+        break;
+      }
+      case "admin_delete": {
+        const communityId = positiveInteger(body.id);
+        const reason = cleanText(body.reason, 500);
+        if (reason.length < 3) throw new ApiError(400, "Укажи причину удаления (минимум 3 символа).");
+        const deleted = await rpc("tx_admin_delete_with_reason", {
+          p_actor: tid, p_id: communityId, p_reason: reason,
+        }) as Record<string, any>;
+        if (deleted?.avatar_path) {
+          const { error: mediaError } = await db.storage.from("community-media").remove([deleted.avatar_path]);
           if (mediaError) console.error("Community avatar cleanup failed:", mediaError.message);
         }
-        const { error: auditError } = await db.from("audit_log").insert({
-          actor_tid: tid, action: "community_permanent_delete",
-          target: "community:" + communityId,
-          details: { title: target.title, username: target.username }
-        });
-        if (auditError) console.error("Permanent delete audit write failed:", auditError.code);
         data = true;
         break;
       }
       case "admin_restore": {
-        throw new ApiError(410, "Восстановление удалённых сообществ отключено: удаление теперь окончательное.");
+        const communityId = positiveInteger(body.id);
+        const reason = cleanText(body.reason, 500);
+        if (reason.length < 3) throw new ApiError(400, "Укажи причину восстановления (минимум 3 символа).");
+        await rpc("tx_admin_restore_with_reason", {
+          p_actor: tid, p_id: communityId, p_reason: reason,
+        });
+        data = true;
+        break;
       }
       case "admin_list": {
         // Старые записи, ранее скрытые через deleted_at, окончательно очищаются
