@@ -744,26 +744,10 @@ export default function App() {
           <span className="surprise-icon"><Dices size={25} strokeWidth={1.9}/></span>
           <span><b>{surpriseState.phase === "idle" ? "Удиви меня" : surpriseState.phase === "spinning" ? "Крутим рулетку…" : "Твой сюрприз!"}</b><small>{surpriseState.phase === "idle" ? "Открой для себя новое сообщество" : surpriseState.phase === "spinning" ? "Выбираем случайное сообщество" : "Открываем сообщество в Telegram"}</small></span>
           <span className="surprise-arrow" aria-hidden="true">
-            <svg viewBox="0 0 100 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <linearGradient id="handMetal" x1="25" y1="20" x2="82" y2="100" gradientUnits="userSpaceOnUse">
-                  <stop stopColor="#E1EEFF"/><stop offset=".24" stopColor="#78B7FF"/><stop offset=".62" stopColor="#286DDB"/><stop offset="1" stopColor="#101F58"/>
-                </linearGradient>
-                <linearGradient id="handCuff" x1="35" y1="94" x2="74" y2="119" gradientUnits="userSpaceOnUse">
-                  <stop stopColor="#BBD9FF"/><stop offset=".42" stopColor="#397FE5"/><stop offset="1" stopColor="#17295F"/>
-                </linearGradient>
-              </defs>
-              <path d="M35 91L68 91L72 119H31L35 91Z" fill="url(#handCuff)" stroke="#8EC2FF" strokeWidth="2.2"/>
-              <path d="M35 97L68 97" stroke="#D9EAFF" strokeWidth="1.5" opacity=".75"/>
-              <path d="M36 96L35 84C31 81 25 76 21 70C17 64 19 58 24 56C29 54 33 58 37 63L41 68L41 17C41 10 45 6 50 6C56 6 59 11 59 17L59 57L62 46C64 40 69 37 74 39C79 41 80 46 78 52L75 62L79 56C82 51 87 51 91 54C95 58 93 63 90 68L84 78C80 84 74 88 67 90L67 98L36 98Z" fill="url(#handMetal)" stroke="#C4E0FF" strokeWidth="2.5" strokeLinejoin="round"/>
-              <path d="M43 17C43 11 46 8 50 8C54 8 57 11 57 17L57 55" stroke="#F0F7FF" strokeWidth="1.8" strokeLinecap="round" opacity=".85"/>
-              <path d="M61 61L64 51C65 46 69 43 73 45C77 47 77 51 75 56L72 65" stroke="#A9D1FF" strokeWidth="1.8" strokeLinecap="round"/>
-              <path d="M74 67L79 59C82 55 86 55 89 58" stroke="#8FC1FF" strokeWidth="1.8" strokeLinecap="round"/>
-              <path d="M28 61C30 64 34 69 38 72" stroke="#DCEEFF" strokeWidth="1.8" strokeLinecap="round" opacity=".8"/>
-              <path d="M40 79C47 84 56 86 65 83" stroke="#163F91" strokeWidth="2" strokeLinecap="round" opacity=".7"/>
-              <circle className="surprise-ripple ripple-one" cx="50" cy="7" r="4"/>
-              <circle className="surprise-ripple ripple-two" cx="50" cy="7" r="4"/>
-              <circle className="surprise-ripple ripple-three" cx="50" cy="7" r="4"/>
+            <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle className="surprise-ripple ripple-one" cx="40" cy="40" r="11"/>
+              <circle className="surprise-ripple ripple-two" cx="40" cy="40" r="11"/>
+              <circle className="surprise-ripple ripple-three" cx="40" cy="40" r="11"/>
             </svg>
           </span>
         </button>
