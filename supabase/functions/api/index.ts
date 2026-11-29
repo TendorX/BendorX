@@ -850,7 +850,7 @@ Deno.serve(async (req: Request) => {
               if (String(current.avatar_path ?? "") !== String(submittedEditPayload.avatar_path ?? "")) changedFields.push("аватар");
               const changesLabel = changedFields.length ? changedFields.join(", ") : "изменения профиля";
               const message = [
-                "📝 НОВАЯ ЗАЯВКА НА РЕДАКТИРОВАНИЕ ПРОФИЛЯ",
+                "📝 Новая заявка на редактирование профиля",
                 "",
                 `Пользователь: ${ownerLabel}`,
                 `Telegram ID: ${tid}`,
@@ -995,7 +995,7 @@ Deno.serve(async (req: Request) => {
               const isAdminPublished = submitted.status === "approved";
               const message = isAdminPublished
                 ? [
-                    "✅ АДМИНИСТРАТОР ДОБАВИЛ СООБЩЕСТВО",
+                    "✅ Администратор добавил сообщество",
                     "",
                     `Администратор: ${userLabel}`,
                     `Telegram ID: ${tid}`,
@@ -1008,7 +1008,7 @@ Deno.serve(async (req: Request) => {
                     "Статус: опубликовано без модерации"
                   ].join("\n")
                 : [
-                    "🔔 НОВАЯ ЗАЯВКА НА МОДЕРАЦИЮ",
+                    "🔔 Новая заявка на модерацию",
                     "",
                     `Пользователь: ${userLabel}`,
                     `Telegram ID: ${tid}`,
@@ -1392,12 +1392,12 @@ Deno.serve(async (req: Request) => {
           const title = cleanText(result?.title || community?.title || "вашего сообщества", 80);
           const message = moderationStatus === "approved"
             ? [
-                "✅ ИЗМЕНЕНИЯ ПРОФИЛЯ ОДОБРЕНЫ!",
+                "✅ Изменения профиля одобрены!",
                 "",
                 `Изменения сообщества «${title}» прошли модерацию и опубликованы в каталоге BendorX.`,
               ].join("\n")
             : [
-                "❌ ИЗМЕНЕНИЯ ПРОФИЛЯ ОТКЛОНЕНЫ",
+                "❌ Изменения профиля отклонены",
                 "",
                 `Изменения сообщества «${title}» не прошли модерацию.`,
                 "",
@@ -1441,7 +1441,7 @@ Deno.serve(async (req: Request) => {
               : "Изменённые поля: не удалось определить";
             const message = moderationStatus === "approved"
               ? [
-                  "✅ РЕДАКЦИЯ ПРОФИЛЯ ОДОБРЕНА",
+                  "✅ Редакция профиля одобрена",
                   "",
                   `Сообщество: ${cleanText(community.title, 80)}`,
                   changesLine,
@@ -1449,7 +1449,7 @@ Deno.serve(async (req: Request) => {
                   `Одобрил: ${roleLabel} ${moderatorLabel}`,
                 ].join("\n")
               : [
-                  "❌ РЕДАКЦИЯ ПРОФИЛЯ ОТКЛОНЕНА",
+                  "❌ Редакция профиля отклонена",
                   "",
                   `Сообщество: ${cleanText(community.title, 80)}`,
                   changesLine,
@@ -1527,15 +1527,15 @@ Deno.serve(async (req: Request) => {
               if (Number.isSafeInteger(ownerTid) && ownerTid > 0) {
                 const userMessage = moderationStatus === "approved"
                   ? [
-                      "🎉 ВАША ПУБЛИКАЦИЯ ОДОБРЕНА!",
+                      "🎉 Ваша публикация одобрена!",
                       "",
-                      `Ваш ${kindLabel} «${publicationTitle}» успешно прошёл модерацию и теперь доступен в каталоге BendorX.`,
+                      `Ваш ${kindLabel} «${publicationTitle}» успешно прошёл модерацию и теперь доступен в каталоге Bender X.`,
                       publicationLink ? `Открыть: https://t.me/${publicationLink.replace(/^@/, "")}` : "",
                       "",
                       "Спасибо, что развиваетесь вместе с нами! 🚀",
                     ].filter(Boolean).join("\n")
                   : [
-                      "❌ ВАША ПУБЛИКАЦИЯ ОТКЛОНЕНА",
+                      "❌ Ваша публикация отклонена",
                       "",
                       `К сожалению, ${kindLabel} «${publicationTitle}» не прошёл модерацию.`,
                       "",
@@ -1577,7 +1577,7 @@ Deno.serve(async (req: Request) => {
                 ].filter(Boolean).join(" ");
                 const adminMessage = moderationStatus === "approved"
                   ? [
-                      "✅ ЗАЯВКА ОДОБРЕНА",
+                      "✅ Заявка одобрена",
                       "",
                       `Заявка №: ${moderatedCommunity.id}`,
                       `Название: ${publicationTitle}`,
@@ -1585,7 +1585,7 @@ Deno.serve(async (req: Request) => {
                       `Одобрил: ${roleLabel} ${moderatorLabel}`,
                     ].join("\n")
                   : [
-                      "❌ ЗАЯВКА ОТКЛОНЕНА",
+                      "❌ Заявка отклонена",
                       "",
                       `Заявка №: ${moderatedCommunity.id}`,
                       `Название: ${publicationTitle}`,
