@@ -2292,7 +2292,7 @@ Deno.serve(async (req: Request) => {
       }
       case "support_list": {
         const { data: tickets, error: ticketsError } = await db.from("support_tickets")
-          .select("id,user_tid,subject,category,status,created_at,updated_at,closed_at")
+          .select("id,user_tid,subject,category,status,created_at,updated_at,closed_at,user_read_at,staff_read_at")
           .eq("user_tid", tid).order("updated_at", { ascending: false }).limit(50);
         if (ticketsError) {
           console.error("Support ticket list failed", ticketsError.code);
@@ -2315,13 +2315,18 @@ Deno.serve(async (req: Request) => {
           throw new ApiError(500, "Не удалось загрузить данные переписки.");
         }
         const profileMap = new Map((profiles ?? []).map((profile: any) => [Number(profile.tid), profile]));
-        data = (tickets ?? []).map((ticket: any) => ({
+        data = (tickets ?? []).map((ticket: any) => {
+          const ticketMessages = (messages ?? []).filter((message: any) => Number(message.ticket_id) === Number(ticket.id));
+          const lastStaffMessage = [...ticketMessages].reverse().find((message: any) => message.sender_role === "staff");
+          return {
           ...ticket,
-          messages: (messages ?? []).filter((message: any) => Number(message.ticket_id) === Number(ticket.id)).map((message: any) => {
+          unread_for_user: Boolean(lastStaffMessage && (!ticket.user_read_at || new Date(lastStaffMessage.created_at).getTime() > new Date(ticket.user_read_at).getTime())),
+          messages: ticketMessages.map((message: any) => {
             const sender: any = profileMap.get(Number(message.sender_tid));
             return { id: message.id, sender_role: message.sender_role, sender_name: sender?.name || (message.sender_role === "staff" ? "Поддержка Bendor-X" : "Вы"), sender_username: sender?.username || null, body: message.body, created_at: message.created_at };
           }),
-        }));
+        };
+        });
         break;
       }
 
@@ -2407,7 +2412,7 @@ Deno.serve(async (req: Request) => {
           throw new ApiError(403, "Недостаточно прав.");
         }
         const { data: tickets, error: ticketsError } = await db.from("support_tickets")
-          .select("id,user_tid,subject,category,status,created_at,updated_at,closed_at")
+          .select("id,user_tid,subject,category,status,created_at,updated_at,closed_at,user_read_at,staff_read_at")
           .order("updated_at", { ascending: false }).limit(100);
         if (ticketsError) {
           console.error("Support admin list failed", ticketsError.code);
@@ -2428,11 +2433,14 @@ Deno.serve(async (req: Request) => {
         const profileMap = new Map((profiles ?? []).map((profile: any) => [Number(profile.tid), profile]));
         data = (tickets ?? []).map((ticket: any) => {
           const owner: any = profileMap.get(Number(ticket.user_tid));
+          const ticketMessages = (messages ?? []).filter((message: any) => Number(message.ticket_id) === Number(ticket.id));
+          const lastUserMessage = [...ticketMessages].reverse().find((message: any) => message.sender_role === "user");
           return {
             ...ticket,
+            unread_for_staff: Boolean(lastUserMessage && (!ticket.staff_read_at || new Date(lastUserMessage.created_at).getTime() > new Date(ticket.staff_read_at).getTime())),
             user_name: owner?.name || "Пользователь Telegram",
             user_username: owner?.username || null,
-            messages: (messages ?? []).filter((message: any) => Number(message.ticket_id) === Number(ticket.id)).map((message: any) => ({
+            messages: ticketMessages.map((message: any) => ({
               id: message.id, sender_role: message.sender_role,
               sender_name: message.sender_role === "staff" ? "Поддержка Bendor-X" : (owner?.name || "Пользователь Telegram"),
               body: message.body, created_at: message.created_at,
@@ -2460,12 +2468,31 @@ Deno.serve(async (req: Request) => {
         const { error: updateError } = await db.from("support_tickets")
           .update({ status: "waiting_user", updated_at: saved.created_at, closed_at: null }).eq("id", ticketId);
         if (updateError) throw new ApiError(500, "Ответ отправлен, но статус обращения не обновился.");
-        const { error: noteError } = await db.from("notifications").insert({
-          tid: Number(ticket.user_tid), title: "Ответ техподдержки",
-          body: "По обращению №" + ticketId + " поступил ответ. Открой раздел «Техподдержка», чтобы продолжить диалог.",
-        });
-        if (noteError) console.warn("Support reply notification failed", noteError.code);
         data = { id: saved.id, created_at: saved.created_at, status: "waiting_user" };
+        break;
+      }
+
+      case "support_mark_read": {
+        const ticketId = positiveInteger(body.ticket_id);
+        const now = new Date().toISOString();
+        const { data: ticket, error: ticketError } = await db.from("support_tickets").select("id").eq("id", ticketId).eq("user_tid", tid).maybeSingle();
+        if (ticketError || !ticket) throw new ApiError(404, "Обращение не найдено.");
+        const { error: updateError } = await db.from("support_tickets").update({ user_read_at: now }).eq("id", ticketId).eq("user_tid", tid);
+        if (updateError) throw new ApiError(500, "Не удалось отметить сообщения прочитанными.");
+        data = { id: ticketId, read_at: now };
+        break;
+      }
+
+      case "support_admin_mark_read": {
+        const { data: actor, error: actorError } = await db.from("profiles").select("role,banned").eq("tid", tid).maybeSingle();
+        if (actorError || !actor || actor.banned || !["master_admin", "admin", "moderator", "analyst"].includes(actor.role)) throw new ApiError(403, "Недостаточно прав.");
+        const ticketId = positiveInteger(body.ticket_id);
+        const now = new Date().toISOString();
+        const { data: ticket, error: ticketError } = await db.from("support_tickets").select("id").eq("id", ticketId).maybeSingle();
+        if (ticketError || !ticket) throw new ApiError(404, "Обращение не найдено.");
+        const { error: updateError } = await db.from("support_tickets").update({ staff_read_at: now }).eq("id", ticketId);
+        if (updateError) throw new ApiError(500, "Не удалось отметить сообщения прочитанными.");
+        data = { id: ticketId, read_at: now };
         break;
       }
 
