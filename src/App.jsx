@@ -277,6 +277,8 @@ export default function App() {
   const [promotionAdminDuration, setPromotionAdminDuration] = useState('7');
   const [promotionAdminSaving, setPromotionAdminSaving] = useState(false);
   const [promotionAdminSelected, setPromotionAdminSelected] = useState(null);
+  const [promotionAdminOpen, setPromotionAdminOpen] = useState(false);
+  const [promotionAdminAddOpen, setPromotionAdminAddOpen] = useState(false);
   const [media, setMedia] = useState({});
   const [me, setMe] = useState(null);
   const [subscription, setSubscription] = useState(null);
@@ -2068,44 +2070,66 @@ export default function App() {
           {supportAdminUnread && <i className="support-unread-dot" aria-label="Есть непрочитанные сообщения"/>}
           <ChevronRight size={18}/>
         </button>
-        {["master_admin", "admin"].includes(me?.role) && <section className="admin-communities-section promotion-management-panel">
-          <div className="section-head"><div><h3>Управление главными баннерами</h3><p className="staff-caption">{promotionAdminRows.filter(row=>row.status==="active").length} из 5 мест занято · ручное размещение одобренных сообществ</p></div><button className="text-action" onClick={()=>loadPromotionAdmin().catch(e=>notify(e.message))}>Обновить</button></div>
-          <div className="staff-search-row">
+        {["master_admin", "admin"].includes(me?.role) && <button type="button" className="admin-support-launch promotion-admin-launch" onClick={()=>{setPromotionAdminOpen(true);setPromotionAdminAddOpen(false);loadPromotionAdmin().catch(e=>notify(e.message));}}>
+          <span className="admin-support-launch-icon"><Megaphone size={20}/></span>
+          <span><b>Управление баннерами</b><small>{promotionAdminRows.filter(row=>row.status==="active").length} из 5 рекламных мест занято</small></span>
+          <ChevronRight size={18}/>
+        </button>}
+        {promotionAdminOpen && ["master_admin", "admin"].includes(me?.role) && <div className="promotion-admin-screen">
+          <div className="promotion-admin-screen-head">
+            <button type="button" className="secondary-button" onClick={()=>{setPromotionAdminOpen(false);setPromotionAdminAddOpen(false);setPromotionAdminSelected(null);}}><ChevronLeft size={16}/> Назад</button>
+            <div><h2>Управление баннерами</h2><p>{promotionAdminRows.filter(row=>row.status==="active").length} из 5 мест занято</p></div>
+            <button type="button" className="icon-button" onClick={()=>loadPromotionAdmin().catch(e=>notify(e.message))}><RefreshCw size={17}/></button>
+          </div>
+          {promotionAdminAddOpen && <div className="promotion-admin-composer">
+            <div><b>Добавить рекламу</b><small>Выберите одобренное сообщество и срок размещения</small></div>
             <select className="promotion-select" value={promotionAdminCommunityId} onChange={e=>setPromotionAdminCommunityId(e.target.value)}>
-              <option value="">Выберите одобренное сообщество</option>
+              <option value="">Выберите сообщество</option>
               {adminItems.filter(item=>item.status==="approved"&&!item.deleted_at).map(item=><option key={item.id} value={item.id}>{item.title}</option>)}
             </select>
             <select className="promotion-select" value={promotionAdminDuration} onChange={e=>setPromotionAdminDuration(e.target.value)}>
               <option value="1">1 день</option><option value="3">3 дня</option><option value="7">7 дней</option><option value="0">Навсегда</option>
             </select>
-            <button className="primary-button" disabled={promotionAdminSaving||!promotionAdminCommunityId||promotionAdminRows.filter(row=>row.status==="active").length>=5} onClick={createAdminPromotion}><Plus size={15}/> Добавить</button>
+            <div className="promotion-admin-composer-actions">
+              <button type="button" className="secondary-button" onClick={()=>setPromotionAdminAddOpen(false)}>Отмена</button>
+              <button type="button" className="primary-button" disabled={promotionAdminSaving||!promotionAdminCommunityId||promotionAdminRows.filter(row=>row.status==="active").length>=5} onClick={async()=>{await createAdminPromotion();setPromotionAdminAddOpen(false);}}>{promotionAdminSaving?"Добавление…":"Добавить баннер"}</button>
+            </div>
+          </div>}
+          <div className="promotion-admin-slots">
+            {Array.from({length:5},(_,index)=>{
+              const slot=index+1;
+              const activeRows=promotionAdminRows.filter(row=>row.status==="active").sort((a,b)=>(Number(a.slot_number)||999)-(Number(b.slot_number)||999));
+              const row=activeRows.find(item=>Number(item.slot_number)===slot)||(!activeRows.some(item=>Number(item.slot_number)>0)&&activeRows[index])||null;
+              if(!row) return <button type="button" className="promotion-admin-slot promotion-admin-slot-empty" key={slot} onClick={()=>{setPromotionAdminAddOpen(true);setPromotionAdminCommunityId("");}}>
+                <span className="promotion-admin-slot-plus"><Plus size={27}/></span><b>Место {slot}</b><small>Добавить рекламу</small>
+              </button>;
+              const title=row.community?.title||row.channel_title||"Сообщество";
+              const end=row.ends_at?new Date(row.ends_at):null;
+              const remaining=end?Math.max(0,end.getTime()-Date.now()):null;
+              return <button type="button" className="promotion-admin-slot promotion-admin-slot-filled" key={slot} onClick={()=>setPromotionAdminSelected(row)}>
+                <span className="promotion-admin-slot-image">{row.community?.avatar_path?<img src={avatarUrl(row.community)} alt=""/>:<b>{title.slice(0,1).toUpperCase()}</b>}</span>
+                <span className="promotion-admin-slot-number">МЕСТО {slot}</span>
+                <strong>{title}</strong>
+                <small>{row.duration_days===0?"Навсегда":(row.duration_days||"—")+" дн."} · {end?"до "+end.toLocaleDateString("ru-RU"):"без срока"}</small>
+                <span className="promotion-admin-slot-clicks">Переходы: {fmt(row.community?.clicks||0)}</span>
+              </button>;
+            })}
           </div>
-          {promotionAdminRows.length ? promotionAdminRows.map(row=>{
-            const active=row.status==="active";
-            const title=row.community?.title||row.channel_title||"Сообщество";
-            const end=row.ends_at?new Date(row.ends_at):null;
-            const remaining=end?Math.max(0,end.getTime()-Date.now()):null;
-            return <article className="my-pub promotion-admin-row" key={row.id}>
-              <button type="button" className="admin-community-open" onClick={()=>setPromotionAdminSelected(row)}>
-                <span className="admin-community-avatar">{row.community?.avatar_path? <img src={avatarUrl(row.community)} alt=""/> : title.slice(0,1).toUpperCase()}</span>
-                <span className="admin-community-info"><b>{title}</b><small>Баннер №{row.slot_number||"—"} · <span className={active?"status status-approved":"status status-expired"}>{active?"Активен":row.status==="expired"?"Завершён":"Снят"}</span></small>
-                  <small>Начало: {row.starts_at?new Date(row.starts_at).toLocaleString("ru-RU"):"—"} · {row.duration_days===0?"Навсегда":row.duration_days+" дн."}</small>
-                  <small>{end?"Окончание: "+end.toLocaleString("ru-RU")+" · осталось "+Math.floor(remaining/86400000)+" дн.":"Без срока окончания"} · Переходы: {fmt(row.community?.clicks||0)}</small>
-                </span>
-              </button>
-              <div className="admin-community-actions"><button className="secondary-button" onClick={()=>setPromotionAdminSelected(row)}>Изменить</button>{active&&<button className="icon-button danger" title="Снять баннер" onClick={()=>removePromotion(row.id)}><Trash2 size={16}/></button>}</div>
-            </article>;
-          }) : <EmptyState text="Размещений пока нет."/>}
-          {promotionAdminSelected && <div className="modal-backdrop" onClick={()=>setPromotionAdminSelected(null)}><section className="promotion-modal" onClick={e=>e.stopPropagation()}>
+          {promotionAdminRows.some(row=>row.status!=="active") && <div className="promotion-admin-history">
+            <h3>Завершённые размещения</h3>
+            {promotionAdminRows.filter(row=>row.status!=="active").map(row=><button type="button" key={row.id} onClick={()=>setPromotionAdminSelected(row)}><span>{row.community?.title||row.channel_title||"Сообщество"}</span><small>{row.status==="expired"?"Завершено":"Снято"}</small></button>)}
+          </div>}
+          {promotionAdminSelected && <div className="modal-backdrop promotion-admin-detail-backdrop" onClick={()=>setPromotionAdminSelected(null)}><section className="promotion-modal" onClick={e=>e.stopPropagation()}>
             <button className="modal-close" onClick={()=>setPromotionAdminSelected(null)}><X size={18}/></button>
-            <div className="eyebrow">УПРАВЛЕНИЕ РАЗМЕЩЕНИЕМ №{promotionAdminSelected.id}</div>
+            <div className="eyebrow">УПРАВЛЕНИЕ РАЗМЕЩЕНИЕМ</div>
             <h2>{promotionAdminSelected.community?.title||promotionAdminSelected.channel_title||"Баннер"}</h2>
-            <p className="promotion-modal-copy">Статус: {promotionAdminSelected.status==="active"?"Активен":promotionAdminSelected.status} · Переходы сообщества: {fmt(promotionAdminSelected.community?.clicks||0)}</p>
-            <label>Срок размещения</label>
+            <p className="promotion-modal-copy">Статус: {promotionAdminSelected.status==="active"?"Активен":promotionAdminSelected.status==="expired"?"Завершён":"Снят"} · Переходы: {fmt(promotionAdminSelected.community?.clicks||0)}</p>
+            <p className="promotion-modal-copy">Начало: {promotionAdminSelected.starts_at?new Date(promotionAdminSelected.starts_at).toLocaleString("ru-RU"):"—"} · Окончание: {promotionAdminSelected.ends_at?new Date(promotionAdminSelected.ends_at).toLocaleString("ru-RU"):"Без срока"}</p>
+            <label>Изменить срок размещения</label>
             <div className="promotion-duration-row">{[["1","1 день"],["3","3 дня"],["7","7 дней"],["0","Навсегда"]].map(([v,l])=><button type="button" key={v} onClick={()=>updateAdminPromotion(promotionAdminSelected,v)}><span>{l}</span><b>Сохранить</b></button>)}</div>
-            <button className="secondary-button full" onClick={()=>removePromotion(promotionAdminSelected.id)}>Удалить баннер</button>
+            {promotionAdminSelected.status==="active" && <button className="secondary-button full" onClick={()=>removePromotion(promotionAdminSelected.id)}>Снять / удалить баннер</button>}
           </section></div>}
-        </section>}
+        </div>}
         {me?.role === 'master_admin' && <section className="staff-management">
           <div className="section-head"><div><h3>Управление персоналом</h3><p className="staff-caption">Назначай администраторов и модераторов по Telegram ID или username.</p></div><button className="text-action" onClick={()=>loadStaff().catch(e=>notify(e.message))}>Обновить</button></div>
           <div className="staff-search-row">
