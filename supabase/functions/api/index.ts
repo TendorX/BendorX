@@ -777,7 +777,7 @@ Deno.serve(async (req: Request) => {
 
         if (isPromotionAdmin) {
           if (![0, 1, 3, 7].includes(durationDays)) {
-            throw new ApiError(400, "Выбери срок размещения: 1, 3, 7 дней или навсегда.");
+            throw new ApiError(400, "Выберите срок размещения: 1, 3, 7 дней или навсегда.");
           }
           const username = cleanText(body.username, 32).replace(/^@/, "").toLowerCase();
           if (!/^[a-z0-9_]{4,32}$/.test(username)) {
@@ -795,7 +795,7 @@ Deno.serve(async (req: Request) => {
           const chatPayload = await chatResponse.json().catch(() => null);
           if (!chatResponse.ok || chatPayload?.ok !== true || !chatPayload?.result ||
               !["channel", "group", "supergroup"].includes(String(chatPayload.result.type))) {
-            throw new ApiError(422, "Не удалось проверить канал Telegram. Проверь публичную ссылку.");
+            throw new ApiError(422, "Не удалось проверить канал Telegram. Проверьте публичную ссылку.");
           }
           const chat = chatPayload.result;
           const title = cleanText(chat.title || "", 80);
@@ -830,7 +830,7 @@ Deno.serve(async (req: Request) => {
           break;
         }
 
-        if (![1, 3, 7].includes(durationDays)) throw new ApiError(400, "Выбери доступный срок размещения.");
+        if (![1, 3, 7].includes(durationDays)) throw new ApiError(400, "Выберите доступный срок размещения.");
         const nowForSlots = new Date().toISOString();
         await db.from("promotions").update({ status: "expired" })
           .eq("status", "active").not("ends_at", "is", null).lte("ends_at", nowForSlots);
