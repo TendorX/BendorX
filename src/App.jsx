@@ -49,12 +49,11 @@ function parseTelegramLink(raw) {
 }
 
 function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
-  const [index, setIndex] = useState(1);
-  const [transitionEnabled, setTransitionEnabled] = useState(true);
-  const [autoplayKey, setAutoplayKey] = useState(0);
   const trackRef = useRef(null);
+  const indexRef = useRef(1);
   const movingRef = useRef(false);
   const dragFrameRef = useRef(0);
+  const autoplayTimerRef = useRef(0);
   const pendingDeltaRef = useRef(0);
   const dragRef = useRef({ pointerId: null, startX: 0, startY: 0, startTime: 0, axis: null, dragging: false });
   const loopSlides = useMemo(
@@ -62,33 +61,59 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
     [slides]
   );
 
+  const setTrackPosition = (nextIndex, animate = true) => {
+    const track = trackRef.current;
+    if (!track) return;
+    track.style.transition = animate ? '' : 'none';
+    track.style.transform = `translate3d(-${nextIndex * 100}%, 0, 0)`;
+  };
+
+  const moveTo = (nextIndex) => {
+    if (movingRef.current || slides.length <= 1) return;
+    movingRef.current = true;
+    indexRef.current = nextIndex;
+    setTrackPosition(nextIndex, true);
+  };
+
+  const restartAutoplay = () => {
+    if (autoplayTimerRef.current) window.clearTimeout(autoplayTimerRef.current);
+    if (slides.length <= 1) return;
+    autoplayTimerRef.current = window.setTimeout(() => {
+      if (!movingRef.current) moveTo(indexRef.current + 1);
+      restartAutoplay();
+    }, 6500);
+  };
+
   useEffect(() => {
-    setTransitionEnabled(false);
-    setIndex(slides.length > 1 ? 1 : 0);
+    const initialIndex = slides.length > 1 ? 1 : 0;
+    indexRef.current = initialIndex;
     movingRef.current = false;
+    setTrackPosition(initialIndex, false);
     let secondFrame = 0;
     const firstFrame = window.requestAnimationFrame(() => {
-      secondFrame = window.requestAnimationFrame(() => setTransitionEnabled(true));
+      secondFrame = window.requestAnimationFrame(() => {
+        const track = trackRef.current;
+        if (track) track.style.transition = '';
+      });
     });
+
+    const track = trackRef.current;
+    if (track) {
+      track.querySelectorAll('img').forEach((img) => {
+        img.loading = 'eager';
+        img.fetchPriority = 'high';
+        if (typeof img.decode === 'function') img.decode().catch(() => {});
+      });
+    }
+    restartAutoplay();
+
     return () => {
       window.cancelAnimationFrame(firstFrame);
       if (secondFrame) window.cancelAnimationFrame(secondFrame);
+      if (autoplayTimerRef.current) window.clearTimeout(autoplayTimerRef.current);
+      if (dragFrameRef.current) window.cancelAnimationFrame(dragFrameRef.current);
     };
   }, [slides.length]);
-
-  useEffect(() => {
-    if (slides.length <= 1) return undefined;
-    const timer = window.setTimeout(() => {
-      if (movingRef.current) return;
-      movingRef.current = true;
-      setIndex((current) => current + 1);
-    }, 6500);
-    return () => window.clearTimeout(timer);
-  }, [index, slides.length, autoplayKey]);
-
-  useEffect(() => () => {
-    if (dragFrameRef.current) window.cancelAnimationFrame(dragFrameRef.current);
-  }, []);
 
   const handlePointerDown = (event) => {
     if (slides.length <= 1 || !event.isPrimary || event.button !== 0) return;
@@ -121,9 +146,8 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
         window.cancelAnimationFrame(dragFrameRef.current);
         dragFrameRef.current = 0;
       }
-      track.style.transition = '';
-      track.style.transform = `translate3d(-${index * 100}%, 0, 0)`;
-      setAutoplayKey((current) => current + 1);
+      setTrackPosition(indexRef.current, true);
+      restartAutoplay();
       return;
     }
     if (drag.axis !== 'horizontal') return;
@@ -133,7 +157,7 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
         dragFrameRef.current = 0;
         const currentTrack = trackRef.current;
         if (!currentTrack || !dragRef.current.dragging) return;
-        currentTrack.style.transform = `translate3d(calc(-${index * 100}% + ${pendingDeltaRef.current}px), 0, 0)`;
+        currentTrack.style.transform = `translate3d(calc(-${indexRef.current * 100}% + ${pendingDeltaRef.current}px), 0, 0)`;
       });
     }
   };
@@ -152,29 +176,28 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
       window.cancelAnimationFrame(dragFrameRef.current);
       dragFrameRef.current = 0;
     }
-    const track = trackRef.current;
-    if (track) {
-      track.style.transform = `translate3d(calc(-${index * 100}% + ${delta}px), 0, 0)`;
-      track.style.transition = '';
-    }
     if (shouldChange) {
-      setIndex((current) => current + (delta < 0 ? 1 : -1));
+      const nextIndex = indexRef.current + (delta < 0 ? 1 : -1);
+      indexRef.current = nextIndex;
+      setTrackPosition(nextIndex, true);
     } else {
       movingRef.current = false;
-      setAutoplayKey((current) => current + 1);
-      if (track) track.style.transform = `translate3d(-${index * 100}%, 0, 0)`;
+      setTrackPosition(indexRef.current, true);
     }
+    restartAutoplay();
   };
 
   const handleTransitionEnd = (event) => {
     if (event.target !== event.currentTarget || event.propertyName !== 'transform' || slides.length <= 1) return;
-    if (index === slides.length + 1 || index === 0) {
-      const nextIndex = index === 0 ? slides.length : 1;
-      setTransitionEnabled(false);
-      setIndex(nextIndex);
+    const currentIndex = indexRef.current;
+    if (currentIndex === slides.length + 1 || currentIndex === 0) {
+      const nextIndex = currentIndex === 0 ? slides.length : 1;
+      indexRef.current = nextIndex;
+      setTrackPosition(nextIndex, false);
       window.requestAnimationFrame(() => {
         window.requestAnimationFrame(() => {
-          setTransitionEnabled(true);
+          const track = trackRef.current;
+          if (track) track.style.transition = '';
           movingRef.current = false;
         });
       });
@@ -192,8 +215,7 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
           onPointerUp={(event) => finishPointer(event)}
           onPointerCancel={(event) => finishPointer(event, true)}
           onLostPointerCapture={(event) => finishPointer(event, true)}>
-          <div ref={trackRef} className="promotion-carousel-track" onTransitionEnd={handleTransitionEnd}
-            style={{ transform: `translate3d(-${index * 100}%, 0, 0)`, transition: transitionEnabled ? undefined : 'none' }}>
+          <div ref={trackRef} className="promotion-carousel-track" onTransitionEnd={handleTransitionEnd}>
             {loopSlides.map((item, slideIndex) => item.isAdPlaceholder ? (
               <div className="promotion-carousel-slide" key={`${item.id}-loop-${slideIndex}`}>
                 <div className="promotion-admin-item promotion-featured-card">
