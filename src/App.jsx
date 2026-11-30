@@ -106,6 +106,9 @@ export default function App() {
   const [editSubmitting, setEditSubmitting] = useState(false);
   const [profilePage, setProfilePage] = useState('main');
   const [add, setAdd] = useState({ title: '', link: '', description: '', category_ids: [], kind: 'channel', tags: '', card_theme: 'violet', card_emoji: null });
+  const [connectedCommunities, setConnectedCommunities] = useState([]);
+  const [connectedCommunitiesOpen, setConnectedCommunitiesOpen] = useState(false);
+  const [connectedCommunitiesLoading, setConnectedCommunitiesLoading] = useState(false);
   const [addCategoriesOpen, setAddCategoriesOpen] = useState(false);
   const [showThemePicker, setShowThemePicker] = useState(false);
   const [imageFile, setImageFile] = useState(null);
@@ -674,6 +677,39 @@ export default function App() {
     return signed.path;
   };
 
+  const loadConnectedCommunities = async () => {
+    setConnectedCommunitiesLoading(true);
+    setConnectedCommunitiesOpen(true);
+    try {
+      const items = await api('my_connected_communities');
+      setConnectedCommunities(Array.isArray(items) ? items : []);
+    } catch (err) {
+      notify(err.message || 'Не удалось загрузить список сообществ.');
+      setConnectedCommunities([]);
+    } finally {
+      setConnectedCommunitiesLoading(false);
+    }
+  };
+
+  const selectConnectedCommunity = (item) => {
+    if (!item?.username || item.status !== 'ready') return;
+    telegramPreviewRequestRef.current += 1;
+    setFetchingTelegramInfo(false);
+    setTelegramInfoLoaded(false);
+    setTelegramAvatarLoaded(false);
+    setImageFile(null);
+    setImagePreview('');
+    setAdd(current => ({
+      ...current,
+      link: 'https://t.me/' + item.username,
+      title: item.title || current.title,
+      description: item.description || '',
+      kind: item.kind === 'channel' ? 'channel' : 'group',
+    }));
+    setConnectedCommunitiesOpen(false);
+    notify('Сообщество выбрано. Загружаем актуальные данные и аватар…');
+  };
+
   const fetchTelegramInfo = async (rawLink = add.link) => {
     const username = parseTelegramLink(rawLink);
     if (!username) return notify('Сначала введи корректную публичную ссылку t.me или @username.');
@@ -1081,6 +1117,28 @@ export default function App() {
       <PageHeader eyebrow="РАСШИРЯЙ АУДИТОРИЮ" title="Добавить сообщество" subtitle="Отправь заявку. После проверки модератором публикация появится в каталоге."/>
       {!initData ? <TelegramGate/> : <form className="form-panel" onSubmit={submitCommunity}>
         <div className="form-section-title"><span>01</span><div><b>Основная информация</b><small>Расскажи о своём сообществе</small></div></div>
+        <div className="connected-communities-picker">
+          <button type="button" className="connected-communities-trigger" onClick={loadConnectedCommunities} disabled={connectedCommunitiesLoading}>
+            {connectedCommunitiesLoading ? <LoaderCircle className="spin" size={17}/> : <List size={17}/>}
+            Выбрать из списка своих сообществ
+            <ChevronRight size={16}/>
+          </button>
+          {connectedCommunitiesOpen && <div className="connected-communities-panel">
+            <div className="connected-communities-head">
+              <b>Мои сообщества в Telegram</b>
+              <button type="button" onClick={()=>setConnectedCommunitiesOpen(false)} aria-label="Закрыть список"><X size={16}/></button>
+            </div>
+            {connectedCommunitiesLoading ? <div className="connected-communities-empty"><LoaderCircle className="spin" size={18}/> Проверяем подключённые сообщества…</div>
+              : connectedCommunities.length ? <div className="connected-communities-list">
+                {connectedCommunities.map(item => <button type="button" key={String(item.chat_id)} className="connected-community-option" disabled={item.status !== 'ready'} onClick={()=>selectConnectedCommunity(item)}>
+                  <span className="connected-community-avatar">{(item.title || '?').slice(0,1).toUpperCase()}</span>
+                  <span className="connected-community-copy"><b>{item.title || 'Без названия'}</b><small>{item.status === 'ready' ? (item.kind === 'channel' ? 'Канал' : 'Группа') + (item.username ? ' · @' + item.username : '') : item.status === 'bot_needs_admin' ? 'Нужно выдать боту права администратора' : item.status === 'private_link_required' ? 'Нет публичной ссылки — нельзя добавить в каталог' : 'Не удалось проверить права'}</small></span>
+                  {item.status === 'ready' ? <Check size={17}/> : <ShieldCheck size={17}/>}
+                </button>)}
+              </div> : <div className="connected-communities-empty">Пока нет подключённых сообществ. Добавь бота Bendor-X в свою группу или канал и выдай ему права администратора. Если бот уже был добавлен раньше, удали его и добавь снова, чтобы Telegram передал событие подключения.</div>}
+            <small className="connected-communities-note">В списке отображаются только сообщества, которые бот обнаружил и где Telegram подтвердил твои права администратора. Приватные сообщества без публичной ссылки пока нельзя отправить в каталог.</small>
+          </div>}
+        </div>
         <label>Тип сообщества</label><div className="choice-row"><button type="button" className={add.kind === 'channel' ? 'chosen' : ''} onClick={() => setAdd({...add,kind:'channel'})}>Канал</button><button type="button" className={add.kind === 'group' ? 'chosen' : ''} onClick={() => setAdd({...add,kind:'group'})}>Группа / чат</button></div>
         <label>Ссылка Telegram</label>
         <div className="telegram-link-loader">
