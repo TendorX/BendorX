@@ -1477,9 +1477,9 @@ export default function App() {
     setDetails(null);
     setSupportSelectedTicketId(null);
     setSupportCategory('community');
-    setSupportSubject('Я представитель сообщества — вопрос по размещению');
+    setSupportSubject('Моё сообщество опубликовано без моего разрешения');
     setSupportMessage(
-      `Здравствуйте! Я представитель сообщества «${communityTitle}».\nСсылка на сообщество: ${communityLink}\nКонтактный Telegram-аккаунт для связи и подтверждения моих прав указан в описании сообщества. Прошу связаться со мной, чтобы подтвердить права управления и обсудить размещение в каталоге Bendor-X.`
+      `Здравствуйте! Я владелец сообщества «${communityTitle}». Оно было опубликовано в каталоге Bendor-X без моего разрешения. Прошу связаться со мной, чтобы подтвердить мои права на сообщество и разобраться в ситуации.\nСсылка на сообщество: ${communityLink}\nКонтактный Telegram-аккаунт для связи указан в описании сообщества.`
     );
     setSupportCreateOpen(true);
     setTab('support');
@@ -2603,7 +2603,7 @@ export default function App() {
           <h2>Что не так с этим сообществом?</h2>
           <p className="report-intro">{details.title}</p>
           <button type="button" className="secondary-button full" onClick={startOwnerCommunityRequest}>
-            <Headset size={16}/> Я владелец
+            <Headset size={16}/> Я владелец сообщества
           </button>
           <p className="report-footnote">Если Вы владелец или администратор сообщества и не согласны с его размещением, напишите нам. Мы свяжемся с Вами по контакту, указанному в описании сообщества, чтобы подтвердить Ваши права.</p>
           <form onSubmit={submitCommunityReport}>
