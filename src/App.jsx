@@ -2156,10 +2156,16 @@ export default function App() {
             <h3>Завершённые размещения</h3>
             {promotionAdminRows.filter(row=>row.status!=="active").map(row=><button type="button" key={row.id} onClick={()=>openPromotionAdminDetail(row)}><span>{row.community?.title||row.channel_title||"Сообщество"}</span><small>{row.status==="expired"?"Завершено":"Снято"}</small></button>)}
           </div>}
-          {promotionAdminSelected && <div className="modal-backdrop promotion-admin-detail-backdrop" onClick={()=>{if(!promotionAdminConfirm&&!promotionAdminConfirming)setPromotionAdminSelected(null);}}><section className="promotion-modal promotion-admin-manage-modal" onClick={e=>e.stopPropagation()}>
+          {promotionAdminSelected && <div className="modal-backdrop promotion-admin-detail-backdrop" onClick={()=>{if(!promotionAdminConfirm&&!promotionAdminConfirming)setPromotionAdminSelected(null);}}><section className={`detail-modal promotion-modal promotion-admin-manage-modal card-theme-${CARD_THEMES.some(theme=>theme.id===promotionAdminSelected.community?.card_theme)?promotionAdminSelected.community.card_theme:"default"} ${avatarUrl(promotionAdminSelected.community||{})?"detail-modal-art":""}`} style={avatarUrl(promotionAdminSelected.community||{})?{"--community-art":`url("${avatarUrl(promotionAdminSelected.community||{})}")`}:undefined} onClick={e=>e.stopPropagation()}>
             <button className="modal-close" disabled={promotionAdminConfirming} onClick={()=>setPromotionAdminSelected(null)}><X size={18}/></button>
-            <div className="eyebrow">УПРАВЛЕНИЕ РАЗМЕЩЕНИЕМ</div>
+            <div className="detail-modal-scroll promotion-admin-manage-scroll">
+            <div className="detail-avatar">{avatarUrl(promotionAdminSelected.community||{})?<img src={avatarUrl(promotionAdminSelected.community||{})} alt=""/>:(promotionAdminSelected.community?.title||promotionAdminSelected.channel_title||"?").slice(0,1).toUpperCase()}</div>
+            <div className="eyebrow">{promotionAdminSelected.community?categoryNames(promotionAdminSelected.community):"РЕКЛАМНОЕ РАЗМЕЩЕНИЕ"}</div>
             <h2>{promotionAdminSelected.community?.title||promotionAdminSelected.channel_title||"Баннер"}</h2>
+            {promotionAdminSelected.community?.username&&<p className="detail-username">@{promotionAdminSelected.community.username}</p>}
+            {promotionAdminSelected.community?.description&&<p>{promotionAdminSelected.community.description}</p>}
+            <div className="detail-stats"><Metric icon={Trophy} value={fmt(promotionAdminSelected.community?.rank)} label="Место"/><Metric icon={ThumbsUp} value={fmt(promotionAdminSelected.community?.votes)} label="Голоса"/><Metric icon={Flame} value={fmt(promotionAdminSelected.community?.clicks)} label="Переходы"/></div>
+            <div className="eyebrow">УПРАВЛЕНИЕ РАЗМЕЩЕНИЕМ</div>
             <div className="promotion-admin-summary">
               <span className={promotionAdminSelected.status==="active"?"is-active":"is-inactive"}>{promotionAdminSelected.status==="active"?"Активен":promotionAdminSelected.status==="expired"?"Завершён":"Снят"}</span>
               <span>Переходы: {fmt(promotionAdminSelected.community?.clicks||0)}</span>
@@ -2198,6 +2204,7 @@ export default function App() {
               <button type="button" className="primary-button full promotion-admin-save" disabled={promotionAdminConfirming||(!promotionAdminForeverDraft&&promotionAdminDayDelta===0&&Boolean(promotionAdminSelected.ends_at))||(promotionAdminForeverDraft&&Number(promotionAdminSelected.duration_days)===0&&!promotionAdminSelected.ends_at)} onClick={()=>setPromotionAdminConfirm({type:"save",title:"Сохранить изменения срока?",detail:promotionAdminForeverDraft?"Размещение станет бессрочным.":"Дата окончания изменится на "+new Date((promotionAdminSelected.ends_at?new Date(promotionAdminSelected.ends_at).getTime():Date.now()+promotionAdminFiniteDays*86400000)+promotionAdminDayDelta*86400000).toLocaleString("ru-RU")+"."})}>Сохранить изменения</button>
               <button type="button" className="secondary-button full promotion-admin-remove" onClick={()=>setPromotionAdminConfirm({type:"remove",title:"Снять баннер с главной?",detail:"Баннер исчезнет из карусели, рекламное место освободится, а запись размещения будет удалена."})}>Снять с главной и удалить</button>
             </>}
+            </div>
             {promotionAdminConfirm && <div className="promotion-admin-confirm-backdrop"><div className="promotion-admin-confirm">
               <div className="eyebrow">ПОДТВЕРЖДЕНИЕ ДЕЙСТВИЯ</div>
               <h3>{promotionAdminConfirm.title}</h3>
