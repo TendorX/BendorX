@@ -278,7 +278,7 @@ Deno.serve(async (req: Request) => {
 
     const rawBody = await req.text();
 
-    if (rawBody.length > 8192) {
+    if (rawBody.length > 20000) {
       throw new ApiError(413, "Слишком большой запрос");
     }
 
