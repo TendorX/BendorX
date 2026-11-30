@@ -2339,3 +2339,53 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
   .promotion-admin-manage-modal .detail-stats{gap:7px}
   .promotion-admin-manage-modal .detail-stats>*{min-width:0}
 }
+
+
+/* Переключатель разрешения временного замещения админского баннера */
+.promotion-admin-replacement-option{
+  display:flex;
+  align-items:flex-start;
+  gap:11px;
+  width:100%;
+  box-sizing:border-box;
+  margin:4px 0 8px;
+  padding:13px 14px;
+  border:1px solid rgba(95,145,255,.28);
+  border-radius:14px;
+  background:rgba(35,83,150,.12);
+  cursor:pointer;
+}
+.promotion-admin-replacement-option input{
+  flex:0 0 auto;
+  width:19px;
+  height:19px;
+  margin:2px 0 0;
+  accent-color:#1685ff;
+}
+.promotion-admin-replacement-option span{
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+  min-width:0;
+}
+.promotion-admin-replacement-option b{
+  color:var(--text-primary,#fff);
+  font-size:13px;
+  line-height:1.35;
+}
+.promotion-admin-replacement-option small{
+  color:var(--text-muted,#9ba8bd);
+  font-size:11px;
+  line-height:1.45;
+  font-weight:400;
+}
+.promotion-admin-preempted-note{
+  margin:12px 0;
+  padding:12px 14px;
+  border:1px solid rgba(95,145,255,.28);
+  border-radius:13px;
+  background:rgba(35,83,150,.12);
+  color:var(--text-primary,#eaf1ff);
+  font-size:12px;
+  line-height:1.5;
+}
