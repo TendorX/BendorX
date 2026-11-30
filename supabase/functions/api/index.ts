@@ -840,12 +840,73 @@ Deno.serve(async (req: Request) => {
           `https://api.telegram.org/bot${verifiedBotToken}/getChat?chat_id=${encodeURIComponent("@" + username)}`,
         );
         const chatPayload = await chatResponse.json().catch(() => null);
-        if (!chatResponse.ok || chatPayload?.ok !== true || !chatPayload?.result) {
-          console.warn("Telegram getChat failed", chatPayload?.error_code ?? chatResponse.status);
-          throw new ApiError(422, "Не удалось получить данные этого сообщества. Проверь публичную ссылку Telegram.");
+        let chat: any = chatPayload?.ok === true && chatPayload?.result
+          ? chatPayload.result
+          : null;
+
+        // Публичную группу можно предварительно определить и без добавления бота.
+        // Если Bot API отказывает (например, 403), берём открытые метаданные t.me.
+        if (!chat) {
+          console.warn(
+            "Telegram getChat failed; trying public page fallback",
+            chatPayload?.error_code ?? chatResponse.status,
+            chatPayload?.description ?? "",
+          );
+
+          const decodeHtml = (value: string) => value
+            .replace(/&amp;/g, "&")
+            .replace(/&quot;/g, '"')
+            .replace(/&#39;|&#x27;/gi, "'")
+            .replace(/&lt;/g, "<")
+            .replace(/&gt;/g, ">");
+
+          let publicTitle = "";
+          let publicDescription = "";
+          let publicImage = "";
+
+          for (const pageUrl of [
+            `https://t.me/${encodeURIComponent(username)}`,
+            `https://t.me/s/${encodeURIComponent(username)}`,
+          ]) {
+            try {
+              const pageResponse = await fetch(pageUrl, {
+                headers: { "User-Agent": "Mozilla/5.0 (compatible; BendorX/1.0)" },
+                signal: AbortSignal.timeout(10000),
+              });
+              if (!pageResponse.ok) continue;
+
+              const html = (await pageResponse.text()).slice(0, 2_000_000);
+              const metaTags = html.match(/<meta\\b[^>]*>/gi) || [];
+              const readMeta = (key: string) => {
+                const tag = metaTags.find((item) =>
+                  new RegExp(`(?:property|name)\\s*=\\s*["']${key}["']`, "i").test(item)
+                );
+                return decodeHtml(tag?.match(/content\\s*=\\s*["']([^"']*)["']/i)?.[1] || "");
+              };
+
+              publicTitle = readMeta("og:title") || publicTitle;
+              publicDescription = readMeta("og:description") || publicDescription;
+              publicImage = readMeta("og:image") || publicImage;
+              if (publicTitle) break;
+            } catch (pageError) {
+              console.warn("Telegram public metadata fallback failed", pageError);
+            }
+          }
+
+          if (!publicTitle || /^(?:telegram|telegram: contact)$/i.test(publicTitle.trim())) {
+            throw new ApiError(422, "Не удалось получить данные этого сообщества. Проверь публичную ссылку Telegram.");
+          }
+
+          const looksLikeChannel = /\\bsubscriber/i.test(publicDescription);
+          chat = {
+            title: publicTitle.replace(/^Telegram:\\s*/i, "").trim(),
+            description: publicDescription,
+            username,
+            type: looksLikeChannel ? "channel" : "supergroup",
+            public_image: publicImage,
+          };
         }
 
-        const chat = chatPayload.result;
         if (!["channel", "group", "supergroup"].includes(String(chat.type))) {
           throw new ApiError(422, "Эта ссылка ведёт не на канал или группу Telegram.");
         }
