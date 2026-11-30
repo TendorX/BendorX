@@ -80,6 +80,8 @@ export default function App() {
   const [promotionCarouselIndex, setPromotionCarouselIndex] = useState(1);
   const [promotionCarouselTransition, setPromotionCarouselTransition] = useState(true);
   const promotionTouchStartRef = useRef(0);
+  const promotionCarouselTrackRef = useRef(null);
+  const promotionCarouselMovingRef = useRef(false);
   const [media, setMedia] = useState({});
   const [me, setMe] = useState(null);
   const [subscription, setSubscription] = useState(null);
@@ -1318,24 +1320,37 @@ export default function App() {
   useEffect(() => {
     setPromotionCarouselTransition(false);
     setPromotionCarouselIndex(promotionSlides.length > 1 ? 1 : 0);
-    const frame = window.requestAnimationFrame(() => setPromotionCarouselTransition(true));
-    return () => window.cancelAnimationFrame(frame);
-  }, [promotionSlides]);
+    promotionCarouselMovingRef.current = false;
+    const firstFrame = window.requestAnimationFrame(() => {
+      const secondFrame = window.requestAnimationFrame(() => setPromotionCarouselTransition(true));
+      return () => window.cancelAnimationFrame(secondFrame);
+    });
+    return () => window.cancelAnimationFrame(firstFrame);
+  }, [promotionSlides.length]);
   useEffect(() => {
     if (promotionSlides.length <= 1) return undefined;
-    const timer = window.setInterval(() => {
+    const timer = window.setTimeout(() => {
+      if (promotionCarouselMovingRef.current) return;
+      promotionCarouselMovingRef.current = true;
       setPromotionCarouselIndex((current) => current + 1);
     }, 6500);
-    return () => window.clearInterval(timer);
-  }, [promotionSlides.length]);
+    return () => window.clearTimeout(timer);
+  }, [promotionCarouselIndex, promotionSlides.length]);
   const handlePromotionCarouselTransitionEnd = (event) => {
-    if (event.target !== event.currentTarget || promotionSlides.length <= 1) return;
+    if (event.target !== event.currentTarget || event.propertyName !== 'transform' || promotionSlides.length <= 1) return;
     if (promotionCarouselIndex === promotionSlides.length + 1 || promotionCarouselIndex === 0) {
       const nextIndex = promotionCarouselIndex === 0 ? promotionSlides.length : 1;
       setPromotionCarouselTransition(false);
       setPromotionCarouselIndex(nextIndex);
-      window.requestAnimationFrame(() => setPromotionCarouselTransition(true));
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          setPromotionCarouselTransition(true);
+          promotionCarouselMovingRef.current = false;
+        });
+      });
+      return;
     }
+    promotionCarouselMovingRef.current = false;
   };
 
   const filtered = communities;
@@ -1471,8 +1486,8 @@ export default function App() {
         <div className="promotion-carousel">
           <div className="promotion-carousel-viewport"
             onTouchStart={(event)=>{promotionTouchStartRef.current=event.touches[0]?.clientX || 0;}}
-            onTouchEnd={(event)=>{const endX=event.changedTouches[0]?.clientX || promotionTouchStartRef.current;const delta=promotionTouchStartRef.current-endX;if(Math.abs(delta)>45)setPromotionCarouselIndex((current)=>current+(delta>0?1:-1));}}>
-            <div className="promotion-carousel-track" onTransitionEnd={handlePromotionCarouselTransitionEnd} style={{ transform: `translateX(-${promotionCarouselIndex * 100}%)`, transition: promotionCarouselTransition ? undefined : "none" }}>
+            onTouchEnd={(event)=>{const endX=event.changedTouches[0]?.clientX || promotionTouchStartRef.current;const delta=promotionTouchStartRef.current-endX;if(Math.abs(delta)>45 && !promotionCarouselMovingRef.current && promotionSlides.length>1){promotionCarouselMovingRef.current=true;setPromotionCarouselIndex((current)=>current+(delta>0?1:-1));}promotionTouchStartRef.current=0;}}>
+            <div ref={promotionCarouselTrackRef} className="promotion-carousel-track" onTransitionEnd={handlePromotionCarouselTransitionEnd} style={{ transform: `translateX(-${promotionCarouselIndex * 100}%)`, transition: promotionCarouselTransition ? undefined : "none" }}>
               {promotionLoopSlides.map((item, slideIndex) => item.isAdPlaceholder ? (
                 <div className="promotion-carousel-slide" key={`${item.id}-loop-${slideIndex}`}>
                   <div className="promotion-admin-item promotion-featured-card">
