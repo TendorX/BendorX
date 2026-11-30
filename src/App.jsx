@@ -219,8 +219,16 @@ export default function App() {
     if (mobileMenu) { setMobileMenu(false); return; }
     if (profilePage !== 'main') { setProfilePage('main'); return; }
     if (tab !== 'home') { setTab('home'); setHomeExitArmed(false); return; }
-    // On the home screen, Back only returns the page to the top when it is scrolled.
-    if (window.scrollY > 8) window.scrollTo({ top: 0, behavior: 'smooth' });
+    // On the home screen, first return to the top, then ask for confirmation before exit.
+    if (window.scrollY > 8) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (!homeExitArmed) {
+      setHomeExitArmed(true);
+      notify('Нажмите «Назад» ещё раз, чтобы выйти из Bendor-X.');
+      try { tg?.BackButton?.hide?.(); } catch {}
+    }
   };
 
   const notify = useCallback((message) => {
