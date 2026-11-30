@@ -2306,7 +2306,7 @@ Deno.serve(async (req: Request) => {
           db.from("communities").select("id,clicks").eq("id", communityId).maybeSingle(),
           db.from("community_click_events").select("id", { count: "exact", head: true }).eq("community_id", communityId),
           db.from("community_click_events").select("id", { count: "exact", head: true }).eq("community_id", communityId).gte("created_at", new Date(Date.now() - 7 * 86400000).toISOString()),
-          db.from("votes").select("id", { count: "exact", head: true }).eq("community_id", communityId).eq("valid", true),
+          db.from("votes").select("community_id", { count: "exact", head: true }).eq("community_id", communityId).eq("valid", true),
           db.from("community_reports").select("id", { count: "exact", head: true }).eq("community_id", communityId),
           db.from("audit_log").select("id,action,details,created_at,actor_tid").eq("target", "community:" + communityId).order("id", { ascending: false }).limit(12),
         ]);
@@ -2380,12 +2380,29 @@ Deno.serve(async (req: Request) => {
           category_ids: categories,
           avatar_path: avatarPath,
         };
-        const { error: updateError } = await db.from("communities").update(changes).eq("id", communityId).is("deleted_at", null);
-        if (updateError) {
-          console.error("Admin community edit failed:", updateError.code);
-          throw new ApiError(500, "Не удалось сохранить изменения сообщества.");
+        const { data: updatedCommunity, error: updateError } = await db.from("communities")
+          .update(changes)
+          .eq("id", communityId)
+          .is("deleted_at", null)
+          .select("id,title,description,kind,category_id,category_ids,avatar_path")
+          .maybeSingle();
+        if (updateError || !updatedCommunity) {
+          console.error("Admin community edit was not confirmed:", {
+            communityId,
+            code: updateError?.code ?? null,
+            message: updateError?.message ?? "NO_ROW_UPDATED",
+          });
+          throw new ApiError(updateError ? 500 : 409, "Изменения не сохранены. Сообщество не было обновлено — отчёт не отправлен.");
         }
-        const changedFields = Object.keys(changes).filter((key) => String((current as any)[key] ?? "") !== String((changes as any)[key] ?? ""));
+        const changedFields = Object.keys(changes).filter((key) => {
+          const before = (current as any)[key];
+          const after = (updatedCommunity as any)[key];
+          if (Array.isArray(before) || Array.isArray(after)) return JSON.stringify(before ?? []) !== JSON.stringify(after ?? []);
+          return String(before ?? "") !== String(after ?? "");
+        });
+        if (!changedFields.length) {
+          throw new ApiError(409, "Введённые данные совпадают с текущими. Ничего не изменено, отчёт не отправлен.");
+        }
         const { error: auditError } = await db.from("audit_log").insert({
           actor_tid: tid,
           action: "community_admin_edit",
@@ -2417,7 +2434,7 @@ Deno.serve(async (req: Request) => {
           "Telegram ID: " + tid,
           "Дата: " + new Date().toLocaleString("ru-RU", { timeZone: "Europe/Moscow" }) + " МСК",
         ].join("\n"));
-        data = { id: communityId, ...changes };
+        data = { id: communityId, ...updatedCommunity };
         break;
       }
 
