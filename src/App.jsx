@@ -562,6 +562,24 @@ export default function App() {
     refresh();
   }, []);
 
+  useEffect(() => {
+    if (!initData) return;
+    const checkSupportUnread = async () => {
+      try {
+        const tickets = await api('support_list') || [];
+        setSupportTickets(tickets);
+        setSupportUnread(tickets.some(ticket => ticket.unread_for_user));
+        if (isStaff) {
+          const staffTickets = await api('support_admin_list') || [];
+          setSupportAdminTickets(staffTickets);
+          setSupportAdminUnread(staffTickets.some(ticket => ticket.unread_for_staff));
+        }
+      } catch { /* Индикаторы обновятся при следующей проверке. */ }
+    };
+    const timer = window.setInterval(checkSupportUnread, 30000);
+    return () => window.clearInterval(timer);
+  }, [api, initData, isStaff]);
+
   // Prevent Telegram Mini App from treating modal scroll gestures as app-dismiss swipes.
   useEffect(() => {
     if (!details) return;
