@@ -78,6 +78,7 @@ export default function App() {
   const [promotionPurchasing, setPromotionPurchasing] = useState(false);
   const [activePromotions, setActivePromotions] = useState([]);
   const [promotionCarouselIndex, setPromotionCarouselIndex] = useState(0);
+  const promotionTouchStartRef = useRef(0);
   const [media, setMedia] = useState({});
   const [me, setMe] = useState(null);
   const [subscription, setSubscription] = useState(null);
@@ -1452,19 +1453,21 @@ export default function App() {
     <>
       <section className="active-promotion-section">
         <div className="promotion-carousel">
-          <div className="promotion-carousel-viewport">
+          <div className="promotion-carousel-viewport"
+            onTouchStart={(event)=>{promotionTouchStartRef.current=event.touches[0]?.clientX || 0;}}
+            onTouchEnd={(event)=>{const endX=event.changedTouches[0]?.clientX || promotionTouchStartRef.current;const delta=promotionTouchStartRef.current-endX;if(Math.abs(delta)>45)setPromotionCarouselIndex((current)=>(current+(delta>0?1:-1)+promotionSlides.length)%promotionSlides.length);}}>
             <div className="promotion-carousel-track" style={{ transform: `translateX(-${promotionCarouselIndex * 100}%)` }}>
               {promotionSlides.map((item) => item.isAdPlaceholder ? (
                 <div className="promotion-carousel-slide" key={item.id}>
-                  <div className="promotion-admin-item promotion-featured-card promotion-ad-placeholder">
-                    <div className="promotion-ad-orbit"><Star size={38} fill="currentColor"/></div>
-                    <div className="promotion-ad-copy">
-                      <span className="eyebrow">BENDOR-X · РЕКЛАМНОЕ МЕСТО</span>
-                      <h2>Здесь может быть Ваша реклама</h2>
-                      <p>Покажите своё сообщество аудитории Bendor-X. Выберите одобренную группу и запустите продвижение за Telegram Stars.</p>
+                  <div className="promotion-admin-item promotion-featured-card">
+                    <div className="featured-promotion-card promotion-ad-placeholder">
+                      <div className="promotion-ad-copy">
+                        <span className="eyebrow">BENDOR-X · РЕКЛАМНОЕ МЕСТО</span>
+                        <h2>Здесь может быть Ваша реклама</h2>
+                        <p>Покажите своё сообщество аудитории Bendor-X. Выберите одобренную группу и запустите продвижение за Telegram Stars.</p>
+                      </div>
                       <button type="button" className="featured-visit-button" onClick={()=>setPromotionOpen(true)}>Разместить своё сообщество</button>
                     </div>
-                    <div className="promotion-ad-glow"/>
                   </div>
                 </div>
               ) : (
