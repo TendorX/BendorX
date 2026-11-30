@@ -2338,11 +2338,18 @@ Deno.serve(async (req: Request) => {
           history: rows.map((row: any) => {
             const profile: any = profileMap.get(Number(row.actor_tid));
             const details = row.details && typeof row.details === "object" ? row.details : {};
+            const actorName = profile?.name || (profile?.username ? "@" + profile.username : "");
+            const actorRole = profile?.role === "master_admin" ? "главный администратор"
+              : profile?.role === "moderator" ? "модератор" : "администратор";
+            const label = row.action === "admin_submit_approved"
+              ? (actorName ? actorRole.charAt(0).toLocaleUpperCase("ru-RU") + actorRole.slice(1) + " " + actorName + " одобрил заявку"
+                : "Администратор одобрил заявку")
+              : actionLabels[row.action] || cleanText(row.action, 80);
             return {
               id: row.id,
-              label: actionLabels[row.action] || cleanText(row.action, 80),
+              label,
               at: row.created_at,
-              actor: profile?.name || (profile?.username ? "@" + profile.username : profile?.role) || "",
+              actor: row.action === "admin_submit_approved" ? "" : actorName || profile?.role || "",
               reason: cleanText(details.reason || "", 300),
             };
           }),
