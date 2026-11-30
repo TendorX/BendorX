@@ -2111,13 +2111,13 @@ export default function App() {
         </button>
         {["master_admin", "admin"].includes(me?.role) && <button type="button" className="admin-support-launch promotion-admin-launch" onClick={()=>{setPromotionAdminOpen(true);setPromotionAdminAddOpen(false);loadPromotionAdmin().catch(e=>notify(e.message));}}>
           <span className="admin-support-launch-icon"><LayoutDashboard size={20}/></span>
-          <span><b>Управление баннерами</b><small>{promotionAdminRows.filter(row=>row.status==="active").length} из 5 рекламных мест занято</small></span>
+          <span><b>Управление баннерами</b><small>{promotionAdminRows.filter(row=>["active","pending"].includes(row.status)).length} из 5 рекламных мест занято</small></span>
           <ChevronRight size={18}/>
         </button>}
         {promotionAdminOpen && ["master_admin", "admin"].includes(me?.role) && <div className="promotion-admin-screen">
           <div className="promotion-admin-screen-head">
             <button type="button" className="secondary-button" onClick={()=>{setPromotionAdminOpen(false);setPromotionAdminAddOpen(false);setPromotionAdminSelected(null);}}><ArrowLeft size={16}/> Назад</button>
-            <div><h2>Управление баннерами</h2><p>{promotionAdminRows.filter(row=>row.status==="active").length} из 5 мест занято</p></div>
+            <div><h2>Управление баннерами</h2><p>{promotionAdminRows.filter(row=>["active","pending"].includes(row.status)).length} из 5 мест занято</p></div>
             <button type="button" className="icon-button" onClick={()=>loadPromotionAdmin().catch(e=>notify(e.message))}><RefreshCw size={17}/></button>
           </div>
           {promotionAdminAddOpen && <div className="promotion-admin-composer">
@@ -2135,13 +2135,13 @@ export default function App() {
             </label>
             <div className="promotion-admin-composer-actions">
               <button type="button" className="secondary-button" onClick={()=>setPromotionAdminAddOpen(false)}>Отмена</button>
-              <button type="button" className="primary-button" disabled={promotionAdminSaving||!promotionAdminCommunityId||promotionAdminRows.filter(row=>row.status==="active").length>=5} onClick={async()=>{if(await createAdminPromotion())setPromotionAdminAddOpen(false);}}>{promotionAdminSaving?"Добавление…":"Добавить баннер"}</button>
+              <button type="button" className="primary-button" disabled={promotionAdminSaving||!promotionAdminCommunityId||promotionAdminRows.filter(row=>["active","pending"].includes(row.status)).length>=5} onClick={async()=>{if(await createAdminPromotion())setPromotionAdminAddOpen(false);}}>{promotionAdminSaving?"Добавление…":"Добавить баннер"}</button>
             </div>
           </div>}
           <div className="promotion-admin-slots">
             {Array.from({length:5},(_,index)=>{
               const slot=index+1;
-              const activeRows=promotionAdminRows.filter(row=>row.status==="active").sort((a,b)=>(Number(a.slot_number)||999)-(Number(b.slot_number)||999));
+              const activeRows=promotionAdminRows.filter(row=>["active","pending"].includes(row.status)).sort((a,b)=>(Number(a.slot_number)||999)-(Number(b.slot_number)||999));
               const row=activeRows.find(item=>Number(item.slot_number)===slot)||(!activeRows.some(item=>Number(item.slot_number)>0)&&activeRows[index])||null;
               if(!row) return <button type="button" className="promotion-admin-slot promotion-admin-slot-empty" key={slot} onClick={()=>{setPromotionAdminAddOpen(true);setPromotionAdminCommunityId("");}}>
                 <span className="promotion-admin-slot-plus"><Plus size={27}/></span><b>Место {slot}</b><small>Добавить рекламу</small>
@@ -2153,7 +2153,7 @@ export default function App() {
                 <span className="promotion-admin-slot-image">{row.community?.avatar_path?<img src={avatarUrl(row.community)} alt=""/>:<b>{title.slice(0,1).toUpperCase()}</b>}</span>
                 <span className="promotion-admin-slot-number">МЕСТО {slot}</span>
                 <strong>{title}</strong>
-                <small>{row.duration_days===0?"Навсегда":(row.duration_days||"—")+" дн."} · {end?"до "+end.toLocaleDateString("ru-RU"):"без срока"}</small>
+                <small>{row.status==="pending"?"Ожидает оплаты · ":""}{row.duration_days===0?"Навсегда":(row.duration_days||"—")+" дн."} · {end?"до "+end.toLocaleDateString("ru-RU"):"без срока"}</small>
                 <span className="promotion-admin-slot-clicks">Переходы: {fmt(row.community?.clicks||0)}</span>
               </button>;
             })}
@@ -2173,7 +2173,7 @@ export default function App() {
             <div className="detail-stats"><Metric icon={Trophy} value={fmt(promotionAdminSelected.community?.rank)} label="Место"/><Metric icon={ThumbsUp} value={fmt(promotionAdminSelected.community?.votes)} label="Голоса"/><Metric icon={Flame} value={fmt(promotionAdminSelected.community?.clicks)} label="Переходы"/></div>
             <div className="eyebrow">УПРАВЛЕНИЕ РАЗМЕЩЕНИЕМ</div>
             <div className="promotion-admin-summary">
-              <span className={promotionAdminSelected.status==="active"?"is-active":"is-inactive"}>{promotionAdminSelected.status==="active"?"Активен":promotionAdminSelected.status==="preempted"?"Временно замещён":promotionAdminSelected.status==="expired"?"Завершён":"Снят"}</span>
+              <span className={promotionAdminSelected.status==="active"?"is-active":"is-inactive"}>{promotionAdminSelected.status==="active"?"Активен":promotionAdminSelected.status==="pending"?"Ожидает оплаты":promotionAdminSelected.status==="preempted"?"Временно замещён":promotionAdminSelected.status==="expired"?"Завершён":"Снят"}</span>
               <span>Переходы: {fmt(promotionAdminSelected.community?.clicks||0)}</span>
             </div>
             {promotionAdminSelected.status==="preempted" && <div className="promotion-admin-preempted-note">Этот баннер временно заменён платной рекламой. После окончания или снятия платного размещения он автоматически вернётся в слот № {promotionAdminSelected.return_slot_number||"—"}. Срок собственного размещения на это время приостановлен.</div>}
