@@ -1123,7 +1123,7 @@ export default function App() {
     <>
       <PageHeader eyebrow="РАСШИРЯЙ АУДИТОРИЮ" title="Добавить сообщество" subtitle="Отправь заявку. После проверки модератором публикация появится в каталоге."/>
       {!initData ? <TelegramGate/> : <form className="form-panel" onSubmit={submitCommunity}>
-        <div className="form-section-title"><span>01</span><div><b>Основная информация</b><small>Расскажи о своём сообществе</small></div></div>
+        <div className="form-section-title"><div><b>Основная информация</b><small>Расскажи о своём сообществе</small></div></div>
         <div className="connected-communities-picker">
           <button type="button" className="connected-communities-trigger" onClick={loadConnectedCommunities} disabled={connectedCommunitiesLoading}>
             {connectedCommunitiesLoading ? <LoaderCircle className="spin" size={17}/> : <List size={17}/>}
