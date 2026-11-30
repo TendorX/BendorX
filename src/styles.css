@@ -2025,6 +2025,17 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
 }
 
 
+
+/* Все рекламные слайды имеют одинаковую высоту */
+.promotion-carousel-slide{height:232px}
+.promotion-carousel-slide>.promotion-admin-item{height:100%;min-height:232px;box-sizing:border-box}
+.promotion-carousel-slide>.promotion-admin-item>.featured-promotion-card{height:100%;min-height:0;box-sizing:border-box}
+.promotion-carousel-slide>.promotion-ad-placeholder{height:100%;min-height:0;box-sizing:border-box}
+@media(max-width:560px){
+ .promotion-carousel-slide{height:252px}
+ .promotion-carousel-slide>.promotion-admin-item{height:100%;min-height:252px}
+}
+
 /* Five-slot home banner carousel */
 .promotion-carousel{position:relative;width:100%}
 .promotion-carousel-viewport{width:100%;overflow:hidden;border-radius:22px;touch-action:pan-y}
