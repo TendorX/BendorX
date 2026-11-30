@@ -114,6 +114,7 @@ export default function App() {
   const [fetchingTelegramInfo, setFetchingTelegramInfo] = useState(false);
   const [telegramInfoLoaded, setTelegramInfoLoaded] = useState(false);
   const [telegramAvatarLoaded, setTelegramAvatarLoaded] = useState(false);
+  const telegramPreviewRequestRef = useRef(0);
   const [queue, setQueue] = useState([]);
   const [selectedQueueItem, setSelectedQueueItem] = useState(null);
   const [stats, setStats] = useState(null);
@@ -673,14 +674,16 @@ export default function App() {
     return signed.path;
   };
 
-  const fetchTelegramInfo = async () => {
-    const username = parseTelegramLink(add.link);
+  const fetchTelegramInfo = async (rawLink = add.link) => {
+    const username = parseTelegramLink(rawLink);
     if (!username) return notify('Сначала введи корректную публичную ссылку t.me или @username.');
+    const requestId = ++telegramPreviewRequestRef.current;
     setFetchingTelegramInfo(true);
     setTelegramInfoLoaded(false);
     setTelegramAvatarLoaded(false);
     try {
       const info = await api('telegram_preview', { username });
+      if (requestId !== telegramPreviewRequestRef.current) return;
       setAdd(current => ({
         ...current,
         title: info.title || current.title,
@@ -690,6 +693,7 @@ export default function App() {
       }));
       if (info.avatar_data) {
         const imageBlob = await (await fetch(info.avatar_data)).blob();
+        if (requestId !== telegramPreviewRequestRef.current) return;
         const file = new File([imageBlob], 'telegram-avatar.jpg', { type: imageBlob.type || 'image/jpeg' });
         setImageFile(file);
         setImagePreview(info.avatar_data);
@@ -698,11 +702,20 @@ export default function App() {
       setTelegramInfoLoaded(true);
       notify(info.avatar_data ? 'Данные и фотография загружены. Можешь всё отредактировать.' : 'Данные загружены. Фотографию можно добавить вручную.');
     } catch (err) {
-      notify(err.message || 'Не удалось получить информацию из Telegram.');
+      if (requestId === telegramPreviewRequestRef.current) notify(err.message || 'Не удалось получить информацию из Telegram.');
     } finally {
-      setFetchingTelegramInfo(false);
+      if (requestId === telegramPreviewRequestRef.current) setFetchingTelegramInfo(false);
     }
   };
+
+  useEffect(() => {
+    const username = parseTelegramLink(add.link);
+    if (!username) return undefined;
+    const timer = window.setTimeout(() => {
+      fetchTelegramInfo(add.link);
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, [add.link]);
 
   const submitCommunity = async (event) => {
     event.preventDefault();
@@ -1071,13 +1084,20 @@ export default function App() {
         <label>Тип сообщества</label><div className="choice-row"><button type="button" className={add.kind === 'channel' ? 'chosen' : ''} onClick={() => setAdd({...add,kind:'channel'})}>Канал</button><button type="button" className={add.kind === 'group' ? 'chosen' : ''} onClick={() => setAdd({...add,kind:'group'})}>Группа / чат</button></div>
         <label>Ссылка Telegram</label>
         <div className="telegram-link-loader">
-          <input required value={add.link} onChange={(e) => { setAdd({...add,link:e.target.value}); setTelegramInfoLoaded(false); }} placeholder="https://t.me/your_channel или @username"/>
-          <button type="button" className="telegram-fetch-button" onClick={fetchTelegramInfo} disabled={fetchingTelegramInfo}>
+          <input required value={add.link} onChange={(e) => {
+            telegramPreviewRequestRef.current += 1;
+            setFetchingTelegramInfo(false);
+            setTelegramInfoLoaded(false);
+            setAdd(current => ({...current,link:e.target.value,title:telegramInfoLoaded?'':current.title,description:telegramInfoLoaded?'':current.description}));
+            if (telegramAvatarLoaded) { setImageFile(null); setImagePreview(''); setTelegramAvatarLoaded(false); }
+          }} placeholder="https://t.me/your_channel или @username"/>
+          <button type="button" className="telegram-fetch-button" onClick={() => fetchTelegramInfo(add.link)} disabled={fetchingTelegramInfo || !parseTelegramLink(add.link)}>
             {fetchingTelegramInfo ? <LoaderCircle className="spin" size={16}/> : <RefreshCw size={16}/>}
-            {fetchingTelegramInfo ? 'Загружаем' : 'Загрузить'}
+            {fetchingTelegramInfo ? 'Загружаем' : 'Повторить'}
           </button>
         </div>
-        {telegramInfoLoaded && <small className="telegram-info-success"><Check size={13}/> Данные Telegram загружены — поля ниже можно редактировать.</small>}
+        {fetchingTelegramInfo && <small className="telegram-info-success"><LoaderCircle className="spin" size={13}/> Ссылка распознана — автоматически загружаем данные Telegram…</small>}
+        {telegramInfoLoaded && <small className="telegram-info-success"><Check size={13}/> Данные Telegram загружены автоматически — поля ниже можно редактировать.</small>}
         <label>Название</label><input required minLength={2} maxLength={80} value={add.title} onChange={(e) => setAdd({...add,title:e.target.value})} placeholder="Название канала или группы"/>
         <label>Категории <small>от 1 до 3 · выбрано {add.category_ids.length}/3</small></label>
         <div className="add-category-selector">
