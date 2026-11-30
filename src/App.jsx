@@ -2602,10 +2602,12 @@ export default function App() {
           <div className="eyebrow"><CircleAlert size={14}/> ЖАЛОБА НА СООБЩЕСТВО</div>
           <h2>Что не так с этим сообществом?</h2>
           <p className="report-intro">{details.title}</p>
-          <button type="button" className="secondary-button full" onClick={startOwnerCommunityRequest}>
-            <Headset size={16}/> Я владелец сообщества
-          </button>
-          <p className="report-footnote">Если Вы владелец или администратор сообщества и не согласны с его размещением, напишите нам. Мы свяжемся с Вами по контакту, указанному в описании сообщества, чтобы подтвердить Ваши права.</p>
+          {!details.owner_verified && <>
+            <button type="button" className="secondary-button full" onClick={startOwnerCommunityRequest}>
+              <Headset size={16}/> Я владелец сообщества
+            </button>
+            <p className="report-footnote">Если Вы владелец или администратор сообщества и не согласны с его размещением, напишите нам. Мы свяжемся с Вами по контакту, указанному в описании сообщества, чтобы подтвердить Ваши права.</p>
+          </>}
           <form onSubmit={submitCommunityReport}>
             <label htmlFor="report-category">Причина жалобы</label>
             <select id="report-category" value={reportCategory} onChange={(e)=>setReportCategory(e.target.value)}>
