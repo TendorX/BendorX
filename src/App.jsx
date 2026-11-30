@@ -77,6 +77,7 @@ export default function App() {
   const [promotionDuration, setPromotionDuration] = useState('3');
   const [promotionPurchasing, setPromotionPurchasing] = useState(false);
   const [activePromotions, setActivePromotions] = useState([]);
+  const [promotionCarouselIndex, setPromotionCarouselIndex] = useState(0);
   const [media, setMedia] = useState({});
   const [me, setMe] = useState(null);
   const [subscription, setSubscription] = useState(null);
@@ -1284,12 +1285,13 @@ export default function App() {
   const homeCommunities = useMemo(() => [...communities].sort((a, b) => Number(b.votes || 0) - Number(a.votes || 0)), [communities]);
   const activePromotedCommunities = useMemo(() => (activePromotions || []).map((promotion) => {
     if (promotion.community) {
-      return { ...promotion.community, promotion_id: promotion.id, votes: 0, growth: 0, promotion: true };
+      return { ...promotion.community, promotion_id: promotion.id, slot_number: promotion.slot_number, votes: 0, growth: 0, promotion: true };
     }
     if (promotion.channel_title) {
       return {
         id: `promotion-${promotion.id}`,
         promotion_id: promotion.id,
+        slot_number: promotion.slot_number,
         title: promotion.channel_title,
         username: promotion.channel_username,
         link: promotion.channel_link,
@@ -1304,7 +1306,20 @@ export default function App() {
       };
     }
     return null;
-  }).filter(Boolean), [activePromotions]);
+  }).filter(Boolean).sort((a, b) => Number(a.slot_number || 99) - Number(b.slot_number || 99)), [activePromotions]);
+  const promotionSlides = useMemo(() => {
+    const slides = activePromotedCommunities.slice(0, 5);
+    if (slides.length < 5) slides.push({ id: 'promotion-ad-placeholder', isAdPlaceholder: true });
+    return slides;
+  }, [activePromotedCommunities]);
+  useEffect(() => {
+    setPromotionCarouselIndex((current) => current >= promotionSlides.length ? 0 : current);
+    if (promotionSlides.length <= 1) return undefined;
+    const timer = window.setInterval(() => {
+      setPromotionCarouselIndex((current) => (current + 1) % promotionSlides.length);
+    }, 6500);
+    return () => window.clearInterval(timer);
+  }, [promotionSlides.length]);
 
   const filtered = communities;
   const filteredCategories = categories;
@@ -1435,22 +1450,44 @@ export default function App() {
 
   const renderHome = () => (
     <>
-      {activePromotedCommunities.length > 0 && <section className="active-promotion-section">
-        <div className="section-head"><div><h2>Самый популярный канал</h2></div></div>
-        <div className="community-list">{activePromotedCommunities.slice(0, 1).map(item=><div className="promotion-admin-item promotion-featured-card" key={item.promotion_id}>
-          <CommunityCard item={item} featured/> 
-          {me?.role === 'master_admin' && <button type="button" className="promotion-remove-button" title="Убрать из баннера" aria-label={`Убрать ${item.title} из баннера`} onClick={()=>removePromotion(item.promotion_id)}><X size={15}/></button>}
-        </div>)}</div>
-      </section>}
-      {activePromotedCommunities.length === 0 && <section className="promo-banner">
-        <div className="promo-banner-content">
-          <span className="eyebrow">BENDOR-X</span>
-          <h1>Продвинь свой канал<br/><em>в Bendor-X</em></h1>
-          <p>Покажи своё сообщество пользователям платформы. Выбери канал и срок продвижения за Telegram Stars.</p>
-          <button className="primary-button promo-banner-button" onClick={()=>setPromotionOpen(true)}>Продвинуть за <Star size={15} fill="currentColor"/> Stars</button>
+      <section className="active-promotion-section">
+        <div className="section-head promotion-carousel-heading">
+          <div><h2>Главные баннеры</h2><p>Сообщества, которые сейчас в центре внимания</p></div>
+          {me?.role === 'master_admin' && <button type="button" className="secondary-button promotion-admin-add" onClick={()=>setPromotionOpen(true)}><Plus size={15}/> Добавить баннер</button>}
         </div>
-        <div className="promo-banner-art"><div className="promo-star-orbit"/><Star size={76} fill="currentColor"/></div>
-      </section>}
+        <div className="promotion-carousel">
+          <div className="promotion-carousel-viewport">
+            <div className="promotion-carousel-track" style={{ transform: `translateX(-${promotionCarouselIndex * 100}%)` }}>
+              {promotionSlides.map((item) => item.isAdPlaceholder ? (
+                <div className="promotion-carousel-slide" key={item.id}>
+                  <div className="promotion-admin-item promotion-featured-card promotion-ad-placeholder">
+                    <div className="promotion-ad-orbit"><Star size={38} fill="currentColor"/></div>
+                    <div className="promotion-ad-copy">
+                      <span className="eyebrow">BENDOR-X · РЕКЛАМНОЕ МЕСТО</span>
+                      <h2>Здесь может быть Ваша реклама</h2>
+                      <p>Покажите своё сообщество тысячам пользователей Bendor-X. Выберите одобренную группу и запустите продвижение за Telegram Stars.</p>
+                      <button type="button" className="featured-visit-button" onClick={()=>setPromotionOpen(true)}>Разместить своё сообщество <ArrowRight size={16}/></button>
+                    </div>
+                    <div className="promotion-ad-glow"/>
+                  </div>
+                </div>
+              ) : (
+                <div className="promotion-carousel-slide" key={item.promotion_id}>
+                  <div className="promotion-admin-item promotion-featured-card">
+                    <CommunityCard item={item} featured/>
+                    {me?.role === 'master_admin' && <button type="button" className="promotion-remove-button" title="Убрать из баннера" aria-label={`Убрать ${item.title} из баннера`} onClick={()=>removePromotion(item.promotion_id)}><X size={15}/></button>}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          {promotionSlides.length > 1 && <div className="promotion-carousel-controls">
+            <button type="button" className="promotion-carousel-arrow" onClick={()=>setPromotionCarouselIndex((current)=>(current-1+promotionSlides.length)%promotionSlides.length)} aria-label="Предыдущий баннер"><ArrowLeft size={17}/></button>
+            <div className="promotion-carousel-dots">{promotionSlides.map((item,index)=><button key={item.id || item.promotion_id} type="button" className={index===promotionCarouselIndex?'active':''} onClick={()=>setPromotionCarouselIndex(index)} aria-label={`Баннер ${index+1}`}/>)}</div>
+            <button type="button" className="promotion-carousel-arrow" onClick={()=>setPromotionCarouselIndex((current)=>(current+1)%promotionSlides.length)} aria-label="Следующий баннер"><ArrowRight size={17}/></button>
+          </div>}
+        </div>
+      </section>
       <section className={"surprise-section " + (surpriseState.phase !== "idle" ? "is-rolling" : "")}>
         <button type="button" className="surprise-button" onClick={startSurprise} disabled={surpriseState.phase !== "idle"}>
           <span className="surprise-icon"><Dices size={25} strokeWidth={1.9}/></span>
@@ -2005,13 +2042,13 @@ export default function App() {
             </> : <>
               <label>Моё сообщество</label>
               <select className="promotion-select" value={promotionCommunityId} onChange={(e)=>setPromotionCommunityId(e.target.value)}>
-                <option value="">Выбери опубликованный канал</option>
+                <option value="">Выберите опубликованное сообщество</option>
                 {myCommunities.filter(item=>item.status==='approved').map(item=><option key={item.id} value={item.id}>{item.title}</option>)}
               </select>
             </>}
             <label>Срок размещения</label>
-            <div className="promotion-duration-row">{[['1','1 день','50'],['3','3 дня','120'],['7','7 дней','250']].map(([value,label,price])=><button type="button" key={value} className={promotionDuration===value?'active':''} onClick={()=>setPromotionDuration(value)}><span>{label}</span><b>{me?.role === 'master_admin' ? '0 ⭐' : `${price} ⭐`}</b></button>)}</div>
-            {me?.role !== 'master_admin' && !myCommunities.some(item=>item.status==='approved') && <p className="promotion-modal-copy">Сначала добавь канал и дождись одобрения модератора. После этого он появится здесь.</p>}
+            <div className="promotion-duration-row">{[['1','1 день','50'],['3','3 дня','120'],['7','7 дней','250'],...(me?.role === 'master_admin' ? [['0','Навсегда','0']] : [])].map(([value,label,price])=><button type="button" key={value} className={promotionDuration===value?'active':''} onClick={()=>setPromotionDuration(value)}><span>{label}</span><b>{me?.role === 'master_admin' ? 'Бесплатно' : `${price} ⭐`}</b></button>)}</div>
+            {me?.role !== 'master_admin' && !myCommunities.some(item=>item.status==='approved') && <p className="promotion-modal-copy">Сначала добавьте сообщество и дождитесь одобрения модератора. После этого оно появится здесь.</p>}
             <button className="primary-button full" onClick={startPromotionPurchase} disabled={promotionPurchasing || (me?.role === 'master_admin' ? !promotionPreview : (!promotionCommunityId || !myCommunities.some(item=>Number(item.id)===Number(promotionCommunityId) && item.status==='approved')))}>{promotionPurchasing ? (me?.role === 'master_admin' ? 'Размещаем…' : 'Создаём счёт…') : (me?.role === 'master_admin' ? <>Разместить бесплатно <Star size={15} fill="currentColor"/></> : <>Оплатить {({1:50,3:120,7:250})[Number(promotionDuration)]} <Star size={15} fill="currentColor"/></>)}</button>
           </>}
         </section>
