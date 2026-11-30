@@ -137,15 +137,17 @@ async function handleSuccessfulPayment(token: string, message: any) {
     return;
   }
   const startsAt = new Date();
-  const endsAt = new Date(startsAt.getTime() + Number(order.duration_days) * 24 * 60 * 60 * 1000);
-  // There is one advertising slot; the newest successful payment takes it.
-  await dbRequest(`promotions?status=eq.active&id=neq.${Number(order.id)}`, "PATCH", { status: "expired" }, "return=minimal");
+  const durationDays = Number(order.duration_days);
+  const endsAt = durationDays > 0
+    ? new Date(startsAt.getTime() + durationDays * 24 * 60 * 60 * 1000)
+    : null;
+  // The pending order already holds one of the five slots; activation keeps that reservation.
   const activated = await dbRequest(`promotions?id=eq.${Number(order.id)}&status=eq.pending`, "PATCH", {
     status: "active",
     telegram_payment_charge_id: chargeId,
     paid_at: startsAt.toISOString(),
     starts_at: startsAt.toISOString(),
-    ends_at: endsAt.toISOString(),
+    ends_at: endsAt ? endsAt.toISOString() : null,
   }, "return=representation");
   if (!Array.isArray(activated) || !activated.length) {
     throw new Error(`Paid promotion ${order.id} was not activated`);
@@ -192,10 +194,10 @@ async function handleSuccessfulPayment(token: string, message: any) {
           ...(buyerUsername ? [`Username: @${buyerUsername}`] : []),
           `Telegram ID: ${tid}`,
           "",
-          `Срок размещения: ${Number(order.duration_days)} дн.`,
+          `Срок размещения: ${durationDays > 0 ? durationDays + " дн." : "навсегда"}`,
           `Оплата: ${amount} ⭐ Telegram Stars`,
           `Начало: ${moscowDate(startsAt)}`,
-          `Окончание: ${moscowDate(endsAt)}`,
+          ...(endsAt ? [`Окончание: ${moscowDate(endsAt)}`] : []),
           "",
           "Статус: оплата подтверждена, реклама активирована.",
         ].join("\n"),
@@ -211,7 +213,7 @@ async function handleSuccessfulPayment(token: string, message: any) {
   try {
     await telegram(token, "sendMessage", {
       chat_id: message.chat.id,
-      text: `⭐ Оплата получена! Сообщество «${channelTitle}» размещено на главном постере Bendor-X на ${Number(order.duration_days)} дн. Размещение завершится ${moscowDate(endsAt)}.`,
+      text: `⭐ Оплата получена! Сообщество «${channelTitle}» размещено на главной странице Bendor-X на ${durationDays} дн.${endsAt ? " Размещение завершится " + moscowDate(endsAt) + "." : ""}`,
       disable_web_page_preview: true,
     });
   } catch (error) {
