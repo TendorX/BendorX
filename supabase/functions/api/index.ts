@@ -2395,13 +2395,22 @@ Deno.serve(async (req: Request) => {
         if (auditError) console.error("Admin community edit audit write failed:", auditError.code);
         const actorName = cleanText(actor.name || actor.username || String(tid), 80);
         const communityLink = current.username ? "https://t.me/" + cleanText(current.username, 40).replace(/^@/, "") : cleanText(current.link, 200);
+        const changedFieldLabels: Record<string, string> = {
+          title: "название",
+          description: "описание",
+          kind: "тип сообщества",
+          category_id: "категория",
+          category_ids: "категории",
+          avatar_path: "фотография",
+        };
+        const changedSummary = [...new Set(changedFields.map((field) => changedFieldLabels[field] || field))];
         await sendAdminReport("community_admin_edit", [
           "✏️ Администратор изменил профиль сообщества",
           "",
           "Сообщество: " + title,
           ...(communityLink ? ["Ссылка: " + communityLink] : []),
           "ID сообщества: " + communityId,
-          "Изменено: " + (changedFields.length ? changedFields.join(", ") : "проверка и сохранение профиля"),
+          "Изменено: " + (changedSummary.length ? changedSummary.join(", ") : "проверка и сохранение профиля"),
           "Причина: " + reason,
           "",
           "Кто выполнил: " + actor.role + " " + actorName,
