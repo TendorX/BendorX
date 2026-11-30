@@ -566,11 +566,19 @@ export default function App() {
     if (!initData) return;
     const checkSupportUnread = async () => {
       try {
-        const tickets = await api('support_list') || [];
+        let tickets = await api('support_list') || [];
+        if (supportSelectedTicketId && tickets.some(ticket => Number(ticket.id) === Number(supportSelectedTicketId) && ticket.unread_for_user)) {
+          await api('support_mark_read', { ticket_id: supportSelectedTicketId });
+          tickets = tickets.map(ticket => Number(ticket.id) === Number(supportSelectedTicketId) ? { ...ticket, unread_for_user: false } : ticket);
+        }
         setSupportTickets(tickets);
         setSupportUnread(tickets.some(ticket => ticket.unread_for_user));
         if (isStaff) {
-          const staffTickets = await api('support_admin_list') || [];
+          let staffTickets = await api('support_admin_list') || [];
+          if (supportAdminSelectedId && staffTickets.some(ticket => Number(ticket.id) === Number(supportAdminSelectedId) && ticket.unread_for_staff)) {
+            await api('support_admin_mark_read', { ticket_id: supportAdminSelectedId });
+            staffTickets = staffTickets.map(ticket => Number(ticket.id) === Number(supportAdminSelectedId) ? { ...ticket, unread_for_staff: false } : ticket);
+          }
           setSupportAdminTickets(staffTickets);
           setSupportAdminUnread(staffTickets.some(ticket => ticket.unread_for_staff));
         }
@@ -578,7 +586,7 @@ export default function App() {
     };
     const timer = window.setInterval(checkSupportUnread, 30000);
     return () => window.clearInterval(timer);
-  }, [api, initData, isStaff]);
+  }, [api, initData, isStaff, supportSelectedTicketId, supportAdminSelectedId]);
 
   // Prevent Telegram Mini App from treating modal scroll gestures as app-dismiss swipes.
   useEffect(() => {
