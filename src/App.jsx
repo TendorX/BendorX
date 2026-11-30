@@ -1636,8 +1636,8 @@ export default function App() {
               <select value={supportCategory} onChange={(e)=>setSupportCategory(e.target.value)}>
                 <option value="technical">Техническая проблема</option><option value="account">Аккаунт и вход</option><option value="community">Сообщества и публикации</option><option value="payments">Оплата и продвижение</option><option value="other">Другое</option>
               </select>
-              <label>Опиши ситуацию</label>
-              <textarea value={supportMessage} onChange={(e)=>setSupportMessage(e.target.value)} rows={5} maxLength={4000} placeholder="Что произошло? Что ты ожидал увидеть? Если есть текст ошибки — добавь его сюда." required minLength={10}/>
+              <label>Проблема</label>
+              <textarea value={supportMessage} onChange={(e)=>setSupportMessage(e.target.value)} rows={5} maxLength={4000} placeholder="Опишите проблему" required minLength={10}/>
               <div className="support-form-footer"><small>{supportMessage.length}/4000</small><button className="primary-button" type="submit" disabled={supportSending || supportSubject.trim().length < 4 || supportMessage.trim().length < 10}>{supportSending ? <LoaderCircle className="spin" size={15}/> : <Send size={15}/>} Отправить обращение</button></div>
             </form>}
             <div className="support-list-heading"><h2>Мои обращения</h2><button className="text-action" onClick={()=>loadSupportTickets().catch(err=>notify(err.message))}><RefreshCw size={14}/> Обновить</button></div>
