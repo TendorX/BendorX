@@ -82,7 +82,7 @@ export default function App() {
   const [promotionAutoplayKey, setPromotionAutoplayKey] = useState(0);
   const promotionCarouselTrackRef = useRef(null);
   const promotionCarouselMovingRef = useRef(false);
-  const promotionDragRef = useRef({ pointerId: null, startX: 0, lastX: 0, startTime: 0, lastTime: 0, dragging: false });
+  const promotionDragRef = useRef({ pointerId: null, startX: 0, startY: 0, lastX: 0, startTime: 0, lastTime: 0, axis: null, dragging: false });
   const [media, setMedia] = useState({});
   const [me, setMe] = useState(null);
   const [subscription, setSubscription] = useState(null);
@@ -1343,7 +1343,7 @@ export default function App() {
   const handlePromotionPointerDown = (event) => {
     if (promotionSlides.length <= 1 || !event.isPrimary || event.button !== 0) return;
     const now = performance.now();
-    promotionDragRef.current = { pointerId: event.pointerId, startX: event.clientX, lastX: event.clientX, startTime: now, lastTime: now, dragging: true };
+    promotionDragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, lastX: event.clientX, startTime: now, lastTime: now, axis: null, dragging: true };
     promotionCarouselMovingRef.current = true;
     event.currentTarget.setPointerCapture?.(event.pointerId);
     if (promotionCarouselTrackRef.current) promotionCarouselTrackRef.current.style.transition = 'none';
@@ -1352,6 +1352,17 @@ export default function App() {
     const drag = promotionDragRef.current;
     if (!drag.dragging || drag.pointerId !== event.pointerId || !promotionCarouselTrackRef.current) return;
     const delta = event.clientX - drag.startX;
+    const deltaY = event.clientY - drag.startY;
+    if (!drag.axis && Math.max(Math.abs(delta), Math.abs(deltaY)) > 8) drag.axis = Math.abs(delta) > Math.abs(deltaY) ? 'horizontal' : 'vertical';
+    if (drag.axis === 'vertical') {
+      drag.dragging = false;
+      promotionCarouselMovingRef.current = false;
+      promotionCarouselTrackRef.current.style.transition = '';
+      promotionCarouselTrackRef.current.style.transform = `translateX(-${promotionCarouselIndex * 100}%)`;
+      setPromotionAutoplayKey((current) => current + 1);
+      return;
+    }
+    if (drag.axis !== 'horizontal') return;
     const now = performance.now();
     drag.lastX = event.clientX;
     drag.lastTime = now;
@@ -1364,8 +1375,8 @@ export default function App() {
     const elapsed = Math.max(1, performance.now() - drag.startTime);
     const velocity = Math.abs(delta) / elapsed;
     const width = event.currentTarget.clientWidth || 1;
-    const shouldChange = !cancelled && (Math.abs(delta) > Math.max(42, width * 0.16) || (Math.abs(delta) > 14 && velocity > 0.48));
-    promotionDragRef.current = { pointerId: null, startX: 0, lastX: 0, startTime: 0, lastTime: 0, dragging: false };
+    const shouldChange = !cancelled && drag.axis === 'horizontal' && (Math.abs(delta) > Math.max(42, width * 0.16) || (Math.abs(delta) > 14 && velocity > 0.48));
+    promotionDragRef.current = { pointerId: null, startX: 0, startY: 0, lastX: 0, startTime: 0, lastTime: 0, axis: null, dragging: false };
     const track = promotionCarouselTrackRef.current;
     if (track) track.style.transition = '';
     if (shouldChange) {
