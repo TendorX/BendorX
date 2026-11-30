@@ -2185,3 +2185,9 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
   .promotion-admin-slot-plus{width:48px;height:48px;border-radius:15px}
   .promotion-admin-slot-filled strong{font-size:12px}
 }
+
+
+/* Match the mobile carousel clipping radius to the featured card corners */
+@media(max-width:560px){
+  .promotion-carousel-viewport{border-radius:18px}
+}
