@@ -73,10 +73,12 @@ async function handlePreCheckout(token: string, query: any) {
       await answerPreCheckout(token, String(query.id), false, "Некорректные данные заказа.");
       return;
     }
-    const rows = await dbRequest(`promotions?invoice_payload=eq.${encodeURIComponent(payload)}&select=id,community_id,telegram_user_id,duration_days,stars_amount,status,expires_at`);
+    const rows = await dbRequest(`promotions?invoice_payload=eq.${encodeURIComponent(payload)}&select=id,community_id,telegram_user_id,duration_days,stars_amount,status,expires_at,slot_number`);
     order = Array.isArray(rows) ? rows[0] : null;
     if (!order || order.status !== "pending" || Number(order.telegram_user_id) !== tid ||
-        Number(order.stars_amount) !== amount || new Date(order.expires_at).getTime() <= Date.now()) {
+        Number(order.stars_amount) !== amount || !Number.isInteger(Number(order.slot_number)) ||
+        Number(order.slot_number) < 1 || Number(order.slot_number) > 5 ||
+        new Date(order.expires_at).getTime() <= Date.now()) {
       await answerPreCheckout(token, String(query.id), false, "Заказ не найден или срок его действия истёк. Создайте новый счёт.");
       return;
     }
@@ -120,9 +122,10 @@ async function handleSuccessfulPayment(token: string, message: any) {
     console.error("Unexpected successful payment update");
     return;
   }
-  const rows = await dbRequest(`promotions?invoice_payload=eq.${encodeURIComponent(payload)}&select=id,community_id,telegram_user_id,duration_days,stars_amount,status,telegram_payment_charge_id`);
+  const rows = await dbRequest(`promotions?invoice_payload=eq.${encodeURIComponent(payload)}&select=id,community_id,telegram_user_id,duration_days,stars_amount,status,telegram_payment_charge_id,slot_number`);
   const order: any = Array.isArray(rows) ? rows[0] : null;
-  if (!order || Number(order.telegram_user_id) !== tid || Number(order.stars_amount) !== amount) {
+  if (!order || Number(order.telegram_user_id) !== tid || Number(order.stars_amount) !== amount ||
+      !Number.isInteger(Number(order.slot_number)) || Number(order.slot_number) < 1 || Number(order.slot_number) > 5) {
     console.error("Successful payment does not match a promotion order");
     return;
   }
