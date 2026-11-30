@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import {
-  Activity, ArrowLeft, ArrowRight, ArrowUp, Bell, Bookmark, Check,
+  Activity, ArrowLeft, ArrowRight, ArrowUp, Bell, Bookmark, Check, Headset,
   ChevronDown, ChevronRight, CircleHelp, Clock3, Crown, ExternalLink, Eye, FileText,
   Filter, Flame, Grid2X2, Heart, Home, ImagePlus, LayoutDashboard, LoaderCircle,
   LogIn, List, Menu, MessageCircle, Plus, RefreshCw, Search, Send, ShieldCheck,
@@ -160,6 +160,19 @@ export default function App() {
   const [adminInsights, setAdminInsights] = useState(null);
   const [adminInsightsLoading, setAdminInsightsLoading] = useState(false);
   const [adminEditReason, setAdminEditReason] = useState('');
+  const [supportTickets, setSupportTickets] = useState([]);
+  const [supportLoading, setSupportLoading] = useState(false);
+  const [supportCreateOpen, setSupportCreateOpen] = useState(false);
+  const [supportSubject, setSupportSubject] = useState('');
+  const [supportCategory, setSupportCategory] = useState('technical');
+  const [supportMessage, setSupportMessage] = useState('');
+  const [supportReplyDraft, setSupportReplyDraft] = useState('');
+  const [supportSelectedTicketId, setSupportSelectedTicketId] = useState(null);
+  const [supportSending, setSupportSending] = useState(false);
+  const [supportAdminTickets, setSupportAdminTickets] = useState([]);
+  const [supportAdminSelectedId, setSupportAdminSelectedId] = useState(null);
+  const [supportAdminReplyDraft, setSupportAdminReplyDraft] = useState('');
+  const [supportAdminSending, setSupportAdminSending] = useState(false);
 
   const initData = tg?.initData || '';
   const telegramUser = tg?.initDataUnsafe?.user || null;
@@ -387,10 +400,68 @@ export default function App() {
 
   const loadAdmin = useCallback(async () => {
     if (!initData || !STAFF.includes(me?.role)) return;
-    const [q, s] = await Promise.all([api('queue'), api('stats')]);
+    const [q, s, support] = await Promise.all([api('queue'), api('stats'), api('support_admin_list')]);
     const all = canManage ? await api('admin_list', { deleted: false }) : [];
     setQueue(q || []); setStats(s || null); setAdminItems(all || []);
+    setSupportAdminTickets(support || []);
   }, [api, initData, me?.role, canManage]);
+
+  const loadSupportTickets = useCallback(async () => {
+    if (!initData) return;
+    setSupportLoading(true);
+    try { setSupportTickets(await api('support_list') || []); }
+    finally { setSupportLoading(false); }
+  }, [api, initData]);
+
+  const createSupportTicket = async (event) => {
+    event.preventDefault();
+    if (supportSending) return;
+    setSupportSending(true);
+    try {
+      const created = await api('support_create', { subject: supportSubject.trim(), category: supportCategory, message: supportMessage.trim() });
+      setSupportSubject(''); setSupportMessage(''); setSupportCreateOpen(false);
+      await loadSupportTickets();
+      setSupportSelectedTicketId(Number(created.id));
+      notify('Обращение отправлено. Мы ответим здесь.');
+    } catch (err) { notify(err.message || 'Не удалось отправить обращение.'); }
+    finally { setSupportSending(false); }
+  };
+
+  const replySupportTicket = async (event) => {
+    event.preventDefault();
+    const message = supportReplyDraft.trim();
+    if (!supportSelectedTicketId || message.length < 2 || supportSending) return;
+    setSupportSending(true);
+    try {
+      await api('support_reply', { ticket_id: supportSelectedTicketId, message });
+      setSupportReplyDraft('');
+      await loadSupportTickets();
+      notify('Сообщение отправлено.');
+    } catch (err) { notify(err.message || 'Не удалось отправить сообщение.'); }
+    finally { setSupportSending(false); }
+  };
+
+  const replyAdminSupportTicket = async (event) => {
+    event.preventDefault();
+    const message = supportAdminReplyDraft.trim();
+    if (!supportAdminSelectedId || message.length < 2 || supportAdminSending) return;
+    setSupportAdminSending(true);
+    try {
+      await api('support_admin_reply', { ticket_id: supportAdminSelectedId, message });
+      setSupportAdminReplyDraft('');
+      await loadAdmin();
+      notify('Ответ отправлен пользователю.');
+    } catch (err) { notify(err.message || 'Не удалось отправить ответ.'); }
+    finally { setSupportAdminSending(false); }
+  };
+
+  const setAdminSupportStatus = async (ticketId, status) => {
+    try {
+      await api('support_admin_status', { ticket_id: ticketId, status });
+      await loadAdmin();
+      notify(status === 'resolved' ? 'Обращение отмечено решённым.' : 'Статус обращения обновлён.');
+    } catch (err) { notify(err.message || 'Не удалось изменить статус.'); }
+  };
 
   const loadStaff = useCallback(async () => {
     if (!initData || me?.role !== 'master_admin') return;
@@ -487,7 +558,8 @@ export default function App() {
 
   useEffect(() => {
     if (tab === 'rating') loadLeaderboard().catch((err) => notify(err.message));
-  }, [tab, loadLeaderboard, notify]);
+    if (tab === 'support') loadSupportTickets().catch((err) => notify(err.message));
+  }, [tab, loadLeaderboard, loadSupportTickets, notify]);
 
   const reloadEverything = async () => {
     await loadPublic();
@@ -1140,7 +1212,7 @@ export default function App() {
   );
 
   const PageHeader = ({ eyebrow, title, subtitle, action }) => {
-    const showProfileBack = ['notifications', 'admin', 'profile-publications', 'profile-votes', 'profile-favorites', 'publication-detail'].includes(tab);
+    const showProfileBack = ['notifications', 'admin', 'support', 'profile-publications', 'profile-votes', 'profile-favorites', 'publication-detail'].includes(tab);
     return (
       <div className={`page-heading ${showProfileBack ? 'page-heading-with-back' : ''}`}>
         {showProfileBack && <button className="icon-button page-back-button" aria-label="Назад в профиль" title="Назад в профиль" onClick={() => setTab(tab === 'publication-detail' ? 'profile-publications' : 'profile')}><ArrowLeft size={19}/></button>}
@@ -1391,6 +1463,7 @@ export default function App() {
           <button onClick={()=>setTab('profile-publications')}><FileText/><span><b>Мои публикации</b><small>Статус заявок и статистика</small></span><ChevronRight/></button>
           <button onClick={()=>setTab('profile-votes')}><ThumbsUp/><span><b>Мои голосования</b><small>Сообщества, за которые ты голосовал</small></span><ChevronRight/></button>
           <button onClick={()=>setTab('profile-favorites')}><Bookmark/><span><b>Избранное</b><small>Сохранённые сообщества</small></span><ChevronRight/></button>
+          <button onClick={()=>{setSupportSelectedTicketId(null);setSupportCreateOpen(false);setTab('support');}}><Headset/><span><b>Техподдержка</b><small>Помощь и история обращений</small></span><ChevronRight/></button>
           <button onClick={()=>setTab('notifications')}><Bell/><span><b>Уведомления</b></span>{unreadNoteCount > 0 && <span className="notification-count" aria-label={`Непрочитанных уведомлений: ${unreadNoteCount}`}>{unreadNoteCount > 99 ? '99+' : unreadNoteCount}</span>}<ChevronRight/></button>
           {isStaff && <button onClick={()=>{setTab('admin');loadAdmin().catch(e=>notify(e.message));}}><LayoutDashboard/><span><b>Панель управления</b></span><ChevronRight/></button>}
         </div>
@@ -1521,6 +1594,64 @@ export default function App() {
     </>
   );
 
+  const supportStatusLabel = (status) => ({
+    open: 'Ожидает ответа', in_progress: 'В работе', waiting_user: 'Нужен ваш ответ',
+    resolved: 'Решено', closed: 'Закрыто',
+  }[status] || 'Открыто');
+  const supportCategoryLabel = (category) => ({
+    account: 'Аккаунт и вход', community: 'Сообщества и публикации',
+    payments: 'Оплата и продвижение', technical: 'Техническая проблема', other: 'Другое',
+  }[category] || 'Другое');
+
+  const renderSupport = () => {
+    const selected = supportTickets.find((ticket) => Number(ticket.id) === Number(supportSelectedTicketId));
+    return (
+      <>
+        <PageHeader eyebrow="ПОМОЩЬ И ПОДДЕРЖКА" title="Техподдержка" subtitle="Задай вопрос команде Bendor-X и следи за ответами здесь."/>
+        {!initData ? <TelegramGate/> : <div className="support-page">
+          {selected ? <>
+            <button className="pub-back-link support-back-link" onClick={() => { setSupportSelectedTicketId(null); setSupportReplyDraft(''); }}><ArrowLeft size={16}/> Все обращения</button>
+            <section className="support-ticket-hero">
+              <div><span className="support-ticket-number">ОБРАЩЕНИЕ №{selected.id}</span><h2>{selected.subject}</h2><p>{supportCategoryLabel(selected.category)}</p></div>
+              <span className={'support-status support-status-' + selected.status}>{supportStatusLabel(selected.status)}</span>
+            </section>
+            <div className="support-conversation">
+              {(selected.messages || []).map((message) => <article className={'support-message ' + (message.sender_role === 'staff' ? 'support-message-staff' : 'support-message-user')} key={message.id}>
+                <div className="support-message-meta"><b>{message.sender_role === 'staff' ? 'Техподдержка Bendor-X' : 'Вы'}</b><time>{message.created_at ? new Date(message.created_at).toLocaleString('ru-RU') : ''}</time></div>
+                <p>{message.body}</p>
+              </article>)}
+            </div>
+            {['resolved','closed'].includes(selected.status) && <div className="support-resolved-note">Обращение отмечено как решённое. Если вопрос остался, напиши новое сообщение — мы откроем его повторно.</div>}
+            <form className="support-reply-form" onSubmit={replySupportTicket}>
+              <textarea value={supportReplyDraft} onChange={(e)=>setSupportReplyDraft(e.target.value)} rows={3} maxLength={4000} placeholder="Напиши сообщение или уточнение…"/>
+              <div><small>{supportReplyDraft.length}/4000</small><button className="primary-button" type="submit" disabled={supportSending || supportReplyDraft.trim().length < 2}>{supportSending ? <LoaderCircle className="spin" size={15}/> : <Send size={15}/>} Отправить</button></div>
+            </form>
+          </> : <>
+            <div className="support-intro-card"><span className="support-intro-icon"><Headset size={22}/></span><div><b>Мы на связи</b><p>Опиши проблему или задай вопрос. Ответ команды появится в этом разделе, а о новом ответе мы дополнительно уведомим тебя.</p></div></div>
+            <button className="support-new-button" onClick={()=>setSupportCreateOpen(!supportCreateOpen)}><Plus size={17}/>{supportCreateOpen ? 'Скрыть форму' : 'Создать обращение'}</button>
+            {supportCreateOpen && <form className="support-create-form" onSubmit={createSupportTicket}>
+              <label>Тема обращения</label>
+              <input value={supportSubject} onChange={(e)=>setSupportSubject(e.target.value)} maxLength={120} placeholder="Например: не открывается профиль" required minLength={4}/>
+              <label>Категория</label>
+              <select value={supportCategory} onChange={(e)=>setSupportCategory(e.target.value)}>
+                <option value="technical">Техническая проблема</option><option value="account">Аккаунт и вход</option><option value="community">Сообщества и публикации</option><option value="payments">Оплата и продвижение</option><option value="other">Другое</option>
+              </select>
+              <label>Опиши ситуацию</label>
+              <textarea value={supportMessage} onChange={(e)=>setSupportMessage(e.target.value)} rows={5} maxLength={4000} placeholder="Что произошло? Что ты ожидал увидеть? Если есть текст ошибки — добавь его сюда." required minLength={10}/>
+              <div className="support-form-footer"><small>{supportMessage.length}/4000</small><button className="primary-button" type="submit" disabled={supportSending || supportSubject.trim().length < 4 || supportMessage.trim().length < 10}>{supportSending ? <LoaderCircle className="spin" size={15}/> : <Send size={15}/>} Отправить обращение</button></div>
+            </form>}
+            <div className="support-list-heading"><h2>Мои обращения</h2><button className="text-action" onClick={()=>loadSupportTickets().catch(err=>notify(err.message))}><RefreshCw size={14}/> Обновить</button></div>
+            {supportLoading ? <div className="loading-state"><LoaderCircle className="spin" size={22}/> Загружаем обращения…</div>
+              : supportTickets.length ? <div className="support-ticket-list">{supportTickets.map((ticket)=><button type="button" className="support-ticket-row" key={ticket.id} onClick={()=>{setSupportSelectedTicketId(Number(ticket.id));setSupportReplyDraft('');}}>
+                <span className="support-ticket-row-main"><b>{ticket.subject}</b><small>№{ticket.id} · {supportCategoryLabel(ticket.category)} · {new Date(ticket.updated_at || ticket.created_at).toLocaleDateString('ru-RU')}</small></span>
+                <span className={'support-status support-status-' + ticket.status}>{supportStatusLabel(ticket.status)}</span><ChevronRight size={17}/>
+              </button>)}</div> : <EmptyState text="Пока обращений нет. Если нужна помощь, создай первое обращение."/>}
+          </>}
+        </div>}
+      </>
+    );
+  };
+
   const renderAdmin = () => (
     <>
       <PageHeader eyebrow="УПРАВЛЕНИЕ ПЛАТФОРМОЙ" title="Панель управления" subtitle="Управление платформой, персоналом, публикациями и заявками." action={<button className="icon-button" onClick={()=>loadAdmin().catch(e=>notify(e.message))}><RefreshCw size={17}/></button>}/>
@@ -1547,6 +1678,21 @@ export default function App() {
           </div>) : <div className="staff-empty">Пока нет назначенных сотрудников.</div>}
           <p className="staff-footnote">Поиск работает среди пользователей, которые хотя бы раз открывали Bendor-X. Главный администратор защищён от изменения роли.</p>
         </section>}
+        <section className="support-admin-section">
+          <div className="section-head"><div><h3><Headset size={17}/> Техподдержка</h3><p className="staff-caption">Обращения пользователей и переписка с ними.</p></div><button className="text-action" onClick={()=>loadAdmin().catch(err=>notify(err.message))}><RefreshCw size={14}/> Обновить</button></div>
+          {supportAdminTickets.length ? <>
+            <div className="support-admin-list">{supportAdminTickets.map((ticket)=><button type="button" key={ticket.id} className={'support-admin-row ' + (Number(supportAdminSelectedId)===Number(ticket.id)?'active':'')} onClick={()=>{setSupportAdminSelectedId(Number(ticket.id));setSupportAdminReplyDraft('');}}>
+              <span><b>{ticket.subject}</b><small>№{ticket.id} · {ticket.user_name}{ticket.user_username ? ' · @'+ticket.user_username : ''}</small></span>
+              <span className={'support-status support-status-' + ticket.status}>{supportStatusLabel(ticket.status)}</span>
+            </button>)}</div>
+            {supportAdminTickets.filter(ticket=>Number(ticket.id)===Number(supportAdminSelectedId)).map(ticket=><div className="support-admin-detail" key={ticket.id}>
+              <div className="support-admin-detail-head"><div><b>Обращение №{ticket.id}</b><small>{ticket.user_name}{ticket.user_username ? ' · @'+ticket.user_username : ''} · {supportCategoryLabel(ticket.category)}</small></div><span className={'support-status support-status-' + ticket.status}>{supportStatusLabel(ticket.status)}</span></div>
+              <div className="support-conversation support-admin-conversation">{(ticket.messages||[]).map(message=><article className={'support-message ' + (message.sender_role==='staff'?'support-message-staff':'support-message-user')} key={message.id}><div className="support-message-meta"><b>{message.sender_role==='staff'?'Техподдержка':ticket.user_name}</b><time>{new Date(message.created_at).toLocaleString('ru-RU')}</time></div><p>{message.body}</p></article>)}</div>
+              <form className="support-reply-form" onSubmit={replyAdminSupportTicket}><textarea rows={3} maxLength={4000} value={supportAdminReplyDraft} onChange={e=>setSupportAdminReplyDraft(e.target.value)} placeholder="Ответ пользователю…"/><div><small>{supportAdminReplyDraft.length}/4000</small><button className="primary-button" type="submit" disabled={supportAdminSending || supportAdminReplyDraft.trim().length<2}>{supportAdminSending?<LoaderCircle className="spin" size={15}/>:<Send size={15}/>} Ответить</button></div></form>
+              <div className="support-admin-actions"><button className="secondary-button" onClick={()=>setAdminSupportStatus(ticket.id,'in_progress')}>В работу</button><button className="approve-button" onClick={()=>setAdminSupportStatus(ticket.id,'resolved')}><Check size={15}/> Решено</button></div>
+            </div>)}
+          </> : <EmptyState text="Обращений пока нет."/>}
+        </section>
         <div className="section-head"><h3>Очередь модерации</h3><button className="text-action" onClick={()=>loadAdmin()}>Обновить</button></div>
         {queue.length?queue.map(item=><article className={`queue-item ${item.type === 'report' ? 'queue-item-report' : ''}`} key={item.type + '-' + item.id}>
           <button className="queue-item-open" onClick={()=>{setReportReviewComment('');setSelectedQueueItem(item);}}>
@@ -1589,7 +1735,7 @@ export default function App() {
     </>
   );
 
-  const body = tab === 'home' ? renderHome() : tab === 'catalog' ? renderCatalog() : tab === 'add' ? renderAdd() : tab === 'rating' ? renderRating() : tab === 'notifications' ? renderNotifications() : tab === 'admin' ? renderAdmin() : tab === 'profile-publications' ? renderMyPublications() : tab === 'publication-detail' ? renderPublicationDetail() : tab === 'profile-votes' ? renderMyVotes() : tab === 'profile-favorites' ? renderMyFavorites() : renderProfile();
+  const body = tab === 'home' ? renderHome() : tab === 'catalog' ? renderCatalog() : tab === 'add' ? renderAdd() : tab === 'rating' ? renderRating() : tab === 'notifications' ? renderNotifications() : tab === 'support' ? renderSupport() : tab === 'admin' ? renderAdmin() : tab === 'profile-publications' ? renderMyPublications() : tab === 'publication-detail' ? renderPublicationDetail() : tab === 'profile-votes' ? renderMyVotes() : tab === 'profile-favorites' ? renderMyFavorites() : renderProfile();
   const appContent = subscription?.subscribed ? body : <SubscriptionGate onCheck={() => refresh(true)} checking={refreshing} reason={subscription?.reason} error={error} />;
 
   return (
