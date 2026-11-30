@@ -2188,8 +2188,14 @@ Deno.serve(async (req: Request) => {
                 });
                 const adminTelegramResult = await adminTelegramResponse.json().catch(() => null);
                 if (!adminTelegramResponse.ok || adminTelegramResult?.ok !== true) {
-                  console.error("Moderation admin Telegram notification failed", adminTelegramResult?.error_code ?? adminTelegramResponse.status);
+                  console.error("Moderation admin Telegram notification failed", {
+                    status: adminTelegramResponse.status,
+                    errorCode: adminTelegramResult?.error_code ?? null,
+                    description: adminTelegramResult?.description ?? null,
+                  });
                 }
+              } else {
+                console.error("[ADMIN REPORT NOT SENT] BENDORX_ADMIN_CHAT_ID is missing", { event: "publication_moderated" });
               }
             }
           } catch (notificationError) {
@@ -2219,6 +2225,16 @@ Deno.serve(async (req: Request) => {
           const { error: mediaError } = await db.storage.from("community-media").remove([target.channel_avatar_path]);
           if (mediaError) console.error("Promotion avatar cleanup failed:", mediaError.message);
         }
+        const actor = await getAdminActorLabel();
+        await sendAdminReport("promotion_removed", [
+          "🧹 Рекламное размещение удалено из баннера",
+          "",
+          "Размещение №: " + promotionId,
+          "",
+          "Кто выполнил: " + actor.role + " " + actor.label,
+          "Telegram ID: " + tid,
+          "Дата: " + new Date().toLocaleString("ru-RU", { timeZone: "Europe/Moscow" }) + " МСК",
+        ].join("\n"));
         data = true;
         break;
       }
