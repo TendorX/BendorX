@@ -1562,7 +1562,7 @@ export default function App() {
             onPointerUp={(event) => finishPromotionPointer(event)}
             onPointerCancel={(event) => finishPromotionPointer(event, true)}
             onLostPointerCapture={(event) => finishPromotionPointer(event, true)}>
-            <div ref={promotionCarouselTrackRef} className="promotion-carousel-track" onTransitionEnd={handlePromotionCarouselTransitionEnd} style={{ transform: `translateX(-${promotionCarouselIndex * 100}%)`, transition: promotionCarouselTransition ? undefined : "none" }}>
+            <div ref={promotionCarouselTrackRef} className="promotion-carousel-track" onTransitionEnd={handlePromotionCarouselTransitionEnd} style={{ transform: `translate3d(-${promotionCarouselIndex * 100}%, 0, 0)`, transition: promotionCarouselTransition ? undefined : "none" }}>
               {promotionLoopSlides.map((item, slideIndex) => item.isAdPlaceholder ? (
                 <div className="promotion-carousel-slide" key={`${item.id}-loop-${slideIndex}`}>
                   <div className="promotion-admin-item promotion-featured-card">
