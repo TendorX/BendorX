@@ -275,6 +275,7 @@ export default function App() {
   const [promotionAdminRows, setPromotionAdminRows] = useState([]);
   const [promotionAdminCommunityId, setPromotionAdminCommunityId] = useState('');
   const [promotionAdminDuration, setPromotionAdminDuration] = useState('7');
+  const [promotionAdminAllowReplacement, setPromotionAdminAllowReplacement] = useState(false);
   const [promotionAdminSaving, setPromotionAdminSaving] = useState(false);
   const [promotionAdminSelected, setPromotionAdminSelected] = useState(null);
   const [promotionAdminDayDelta, setPromotionAdminDayDelta] = useState(0);
@@ -687,8 +688,9 @@ export default function App() {
     if (!promotionAdminCommunityId) { notify("Выберите одобренное сообщество."); return false; }
     setPromotionAdminSaving(true);
     try {
-      await api("promotion_admin_create", { community_id: Number(promotionAdminCommunityId), duration_days: Number(promotionAdminDuration) });
+      await api("promotion_admin_create", { community_id: Number(promotionAdminCommunityId), duration_days: Number(promotionAdminDuration), allow_paid_replacement: promotionAdminAllowReplacement });
       setPromotionAdminCommunityId("");
+      setPromotionAdminAllowReplacement(false);
       await Promise.all([loadPromotionAdmin(), loadPromotions()]);
       notify("Баннер добавлен на главную.");
       return true;
@@ -2127,6 +2129,10 @@ export default function App() {
             <select className="promotion-select" value={promotionAdminDuration} onChange={e=>setPromotionAdminDuration(e.target.value)}>
               <option value="1">1 день</option><option value="3">3 дня</option><option value="7">7 дней</option><option value="0">Навсегда</option>
             </select>
+            <label className="promotion-admin-replacement-option">
+              <input type="checkbox" checked={promotionAdminAllowReplacement} onChange={e=>setPromotionAdminAllowReplacement(e.target.checked)}/>
+              <span><b>Разрешить временное замещение платной рекламой</b><small>Если все пять мест заняты, платный баннер сможет временно занять это место. После окончания или снятия рекламы Ваш баннер вернётся обратно.</small></span>
+            </label>
             <div className="promotion-admin-composer-actions">
               <button type="button" className="secondary-button" onClick={()=>setPromotionAdminAddOpen(false)}>Отмена</button>
               <button type="button" className="primary-button" disabled={promotionAdminSaving||!promotionAdminCommunityId||promotionAdminRows.filter(row=>row.status==="active").length>=5} onClick={async()=>{if(await createAdminPromotion())setPromotionAdminAddOpen(false);}}>{promotionAdminSaving?"Добавление…":"Добавить баннер"}</button>
@@ -2152,9 +2158,9 @@ export default function App() {
               </button>;
             })}
           </div>
-          {promotionAdminRows.some(row=>row.status!=="active") && <div className="promotion-admin-history">
-            <h3>Завершённые размещения</h3>
-            {promotionAdminRows.filter(row=>row.status!=="active").map(row=><button type="button" key={row.id} onClick={()=>openPromotionAdminDetail(row)}><span>{row.community?.title||row.channel_title||"Сообщество"}</span><small>{row.status==="expired"?"Завершено":"Снято"}</small></button>)}
+          {promotionAdminRows.some(row=>!["active","pending"].includes(row.status)) && <div className="promotion-admin-history">
+            <h3>История и временные замещения</h3>
+            {promotionAdminRows.filter(row=>!["active","pending"].includes(row.status)).map(row=><button type="button" key={row.id} onClick={()=>openPromotionAdminDetail(row)}><span>{row.community?.title||row.channel_title||"Сообщество"}</span><small>{row.status==="preempted"?"Временно замещён":row.status==="expired"?"Завершено":"Снято"}</small></button>)}
           </div>}
           {promotionAdminSelected && <div className="modal-backdrop promotion-admin-detail-backdrop" onClick={()=>{if(!promotionAdminConfirm&&!promotionAdminConfirming)setPromotionAdminSelected(null);}}><section className={`detail-modal promotion-modal promotion-admin-manage-modal card-theme-${CARD_THEMES.some(theme=>theme.id===promotionAdminSelected.community?.card_theme)?promotionAdminSelected.community.card_theme:"default"} ${avatarUrl(promotionAdminSelected.community||{})?"detail-modal-art":""}`} style={avatarUrl(promotionAdminSelected.community||{})?{"--community-art":`url("${avatarUrl(promotionAdminSelected.community||{})}")`}:undefined} onClick={e=>e.stopPropagation()}>
             <button className="modal-close" disabled={promotionAdminConfirming} onClick={()=>setPromotionAdminSelected(null)}><X size={18}/></button>
@@ -2167,9 +2173,11 @@ export default function App() {
             <div className="detail-stats"><Metric icon={Trophy} value={fmt(promotionAdminSelected.community?.rank)} label="Место"/><Metric icon={ThumbsUp} value={fmt(promotionAdminSelected.community?.votes)} label="Голоса"/><Metric icon={Flame} value={fmt(promotionAdminSelected.community?.clicks)} label="Переходы"/></div>
             <div className="eyebrow">УПРАВЛЕНИЕ РАЗМЕЩЕНИЕМ</div>
             <div className="promotion-admin-summary">
-              <span className={promotionAdminSelected.status==="active"?"is-active":"is-inactive"}>{promotionAdminSelected.status==="active"?"Активен":promotionAdminSelected.status==="expired"?"Завершён":"Снят"}</span>
+              <span className={promotionAdminSelected.status==="active"?"is-active":"is-inactive"}>{promotionAdminSelected.status==="active"?"Активен":promotionAdminSelected.status==="preempted"?"Временно замещён":promotionAdminSelected.status==="expired"?"Завершён":"Снят"}</span>
               <span>Переходы: {fmt(promotionAdminSelected.community?.clicks||0)}</span>
             </div>
+            {promotionAdminSelected.status==="preempted" && <div className="promotion-admin-preempted-note">Этот баннер временно заменён платной рекламой. После окончания или снятия платного размещения он автоматически вернётся в слот № {promotionAdminSelected.return_slot_number||"—"}. Срок собственного размещения на это время приостановлен.</div>}
+            {promotionAdminSelected.status==="active" && promotionAdminSelected.allow_paid_replacement && <div className="promotion-admin-preempted-note">Для этого баннера разрешено временное замещение платной рекламой, если все места заняты.</div>}
             <div className="promotion-admin-dates">
               <div><small>Начало размещения</small><b>{promotionAdminSelected.starts_at?new Date(promotionAdminSelected.starts_at).toLocaleString("ru-RU"):"—"}</b></div>
               <div><small>Текущая дата окончания</small><b>{promotionAdminSelected.ends_at?new Date(promotionAdminSelected.ends_at).toLocaleString("ru-RU"):"Без срока"}</b></div>
@@ -2204,6 +2212,7 @@ export default function App() {
               <button type="button" className="primary-button full promotion-admin-save" disabled={promotionAdminConfirming||(!promotionAdminForeverDraft&&promotionAdminDayDelta===0&&Boolean(promotionAdminSelected.ends_at))||(promotionAdminForeverDraft&&Number(promotionAdminSelected.duration_days)===0&&!promotionAdminSelected.ends_at)} onClick={()=>setPromotionAdminConfirm({type:"save",title:"Сохранить изменения срока?",detail:promotionAdminForeverDraft?"Размещение станет бессрочным.":"Дата окончания изменится на "+new Date((promotionAdminSelected.ends_at?new Date(promotionAdminSelected.ends_at).getTime():Date.now()+promotionAdminFiniteDays*86400000)+promotionAdminDayDelta*86400000).toLocaleString("ru-RU")+"."})}>Сохранить изменения</button>
               <button type="button" className="secondary-button full promotion-admin-remove" onClick={()=>setPromotionAdminConfirm({type:"remove",title:"Снять баннер с главной?",detail:"Баннер исчезнет из карусели, рекламное место освободится, а запись размещения будет удалена."})}>Снять с главной и удалить</button>
             </>}
+            {promotionAdminSelected.status==="preempted" && <button type="button" className="secondary-button full promotion-admin-remove" onClick={()=>setPromotionAdminConfirm({type:"remove",title:"Удалить временно замещённый баннер?",detail:"Баннер больше не вернётся на главную после завершения платной рекламы."})}>Удалить баннер</button>}
             </div>
             {promotionAdminConfirm && <div className="promotion-admin-confirm-backdrop"><div className="promotion-admin-confirm">
               <div className="eyebrow">ПОДТВЕРЖДЕНИЕ ДЕЙСТВИЯ</div>
