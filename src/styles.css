@@ -1931,3 +1931,95 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
  .support-ticket-dialog>.support-admin-detail-head{flex-direction:column;align-items:flex-start}
  .support-ticket-dialog .support-admin-conversation{max-height:38vh}
 }
+
+
+/* Главный рекламный постер: чистая композиция без служебной статистики */
+.promotion-featured-card .featured-promotion-card{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:18px;
+  min-height:0;
+  padding:25px 26px 22px;
+  border:1px solid rgba(241,189,104,.34);
+  border-radius:22px;
+  background:linear-gradient(118deg,rgba(34,38,55,.98) 0%,rgba(25,29,41,.98) 62%,rgba(49,39,31,.96) 100%);
+  box-shadow:0 16px 38px rgba(0,0,0,.23),inset 0 1px 0 rgba(255,255,255,.055);
+}
+.promotion-featured-card .featured-promotion-card .community-main{
+  width:100%;
+  align-items:center;
+  gap:20px;
+}
+.promotion-featured-card .featured-promotion-card .avatar{
+  width:82px;
+  height:82px;
+  flex:0 0 82px;
+  border-radius:21px;
+  border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 8px 24px rgba(0,0,0,.2);
+}
+.promotion-featured-card .featured-promotion-card .community-copy{
+  gap:9px;
+  min-width:0;
+}
+.promotion-featured-card .featured-promotion-card .community-copy strong{
+  color:#fff;
+  font-size:clamp(18px,2.4vw,22px);
+  line-height:1.25;
+  letter-spacing:-.35px;
+  white-space:normal;
+}
+.promotion-featured-card .featured-promotion-card .community-description{
+  max-width:680px;
+  color:rgba(238,239,246,.78);
+  font-size:13px;
+  line-height:1.6;
+  -webkit-line-clamp:4;
+}
+.promotion-featured-card .featured-promotion-card .featured-visit-button{
+  align-self:flex-end;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  min-width:190px;
+  min-height:44px;
+  margin:0;
+  padding:11px 19px;
+  border:1px solid rgba(255,220,151,.5);
+  border-radius:13px;
+  background:linear-gradient(110deg,#f3c979 0%,#e5ac50 55%,#d79538 100%);
+  color:#21190e;
+  font-size:12px;
+  font-weight:800;
+  letter-spacing:.05px;
+  box-shadow:0 7px 19px rgba(217,154,61,.19),inset 0 1px 0 rgba(255,255,255,.32);
+  transition:transform .18s ease,filter .18s ease,box-shadow .18s ease;
+}
+.promotion-featured-card .featured-promotion-card .featured-visit-button:hover{
+  transform:translateY(-1px);
+  filter:brightness(1.06);
+  box-shadow:0 10px 23px rgba(217,154,61,.25),inset 0 1px 0 rgba(255,255,255,.38);
+}
+@media(max-width:560px){
+  .promotion-featured-card .featured-promotion-card{
+    gap:16px;
+    padding:19px 16px 16px;
+    border-radius:19px;
+  }
+  .promotion-featured-card .featured-promotion-card .community-main{align-items:flex-start;gap:13px}
+  .promotion-featured-card .featured-promotion-card .avatar{
+    width:62px;height:62px;flex-basis:62px;border-radius:16px;
+  }
+  .promotion-featured-card .featured-promotion-card .community-copy{gap:7px}
+  .promotion-featured-card .featured-promotion-card .community-copy strong{font-size:17px}
+  .promotion-featured-card .featured-promotion-card .community-description{
+    font-size:11px;line-height:1.5;-webkit-line-clamp:4;
+  }
+  .promotion-featured-card .featured-promotion-card .featured-visit-button{
+    align-self:stretch;
+    width:100%;
+    min-height:43px;
+  }
+}
