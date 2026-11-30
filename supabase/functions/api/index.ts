@@ -743,7 +743,7 @@ Deno.serve(async (req: Request) => {
         await db.from("promotions").update({ status: "failed" })
           .eq("status", "pending").lte("expires_at", now);
         const { data: active, error: activeError } = await db.from("promotions")
-          .select("id,community_id,duration_days,slot_number,starts_at,ends_at,channel_title,channel_username,channel_link,channel_description,channel_kind,channel_avatar_path,community:communities(id,title,username,link,description,kind,avatar_path,card_theme,card_emoji,card_frame,clicks,status,deleted_at)")
+          .select("id,community_id,duration_days,slot_number,starts_at,ends_at,stars_amount,channel_title,channel_username,channel_link,channel_description,channel_kind,channel_avatar_path,community:communities(id,title,username,link,description,kind,avatar_path,card_theme,card_emoji,card_frame,clicks,status,deleted_at)")
           .eq("status", "active")
           .or("ends_at.is.null,ends_at.gt." + now)
           .order("slot_number", { ascending: true }).limit(5);
