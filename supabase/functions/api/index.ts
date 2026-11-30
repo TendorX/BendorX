@@ -2165,6 +2165,60 @@ Deno.serve(async (req: Request) => {
         break;
       }
 
+      case "promotion_admin_list": {
+        const { data: actor, error: actorError } = await db.from("profiles").select("role,banned").eq("tid", tid).maybeSingle();
+        if (actorError || !actor || actor.banned || !["master_admin", "admin"].includes(actor.role)) throw new ApiError(403, "Доступно только администраторам.");
+        const now = new Date().toISOString();
+        await db.from("promotions").update({ status: "expired" }).eq("status", "active").not("ends_at", "is", null).lte("ends_at", now);
+        const { data: rows, error } = await db.from("promotions")
+          .select("id,community_id,telegram_user_id,duration_days,stars_amount,status,created_at,paid_at,starts_at,ends_at,slot_number,channel_title,channel_username,channel_link,community:communities(id,title,username,link,description,kind,avatar_path,clicks,status,deleted_at)")
+          .order("created_at", { ascending: false }).limit(100);
+        if (error) throw new ApiError(500, "Не удалось загрузить управление баннерами.");
+        data = rows ?? [];
+        break;
+      }
+      case "promotion_admin_create": {
+        const { data: actor, error: actorError } = await db.from("profiles").select("role,banned").eq("tid", tid).maybeSingle();
+        if (actorError || !actor || actor.banned || !["master_admin", "admin"].includes(actor.role)) throw new ApiError(403, "Добавлять баннеры могут только администраторы.");
+        const communityId = positiveInteger(body.community_id);
+        const durationDays = Number(body.duration_days);
+        if (![0, 1, 3, 7].includes(durationDays)) throw new ApiError(400, "Выберите срок 1, 3, 7 дней или навсегда.");
+        const { data: community, error: communityError } = await db.from("communities")
+          .select("id,title,status,deleted_at").eq("id", communityId).eq("status", "approved").is("deleted_at", null).maybeSingle();
+        if (communityError) throw new ApiError(500, "Не удалось проверить сообщество.");
+        if (!community) throw new ApiError(400, "Можно добавить только одобренное и активное сообщество.");
+        const now = new Date();
+        const { data: created, error } = await db.from("promotions").insert({
+          community_id: communityId, telegram_user_id: tid, duration_days: durationDays, stars_amount: 0,
+          invoice_payload: "bendorx_admin_manual_" + crypto.randomUUID(), status: "active",
+          paid_at: now.toISOString(), starts_at: now.toISOString(),
+          ends_at: durationDays === 0 ? null : new Date(now.getTime() + durationDays * 86400000).toISOString(),
+        }).select("id,slot_number").single();
+        if (error || !created) {
+          if (error?.code === "23505" || String(error?.message || "").includes("PROMOTION_SLOTS_FULL")) throw new ApiError(409, "Все пять рекламных мест заняты.");
+          throw new ApiError(500, "Не удалось добавить баннер.");
+        }
+        data = created;
+        break;
+      }
+      case "promotion_admin_update": {
+        const { data: actor, error: actorError } = await db.from("profiles").select("role,banned").eq("tid", tid).maybeSingle();
+        if (actorError || !actor || actor.banned || !["master_admin", "admin"].includes(actor.role)) throw new ApiError(403, "Редактировать баннеры могут только администраторы.");
+        const promotionId = positiveInteger(body.id);
+        const durationDays = Number(body.duration_days);
+        if (![0, 1, 3, 7].includes(durationDays)) throw new ApiError(400, "Выберите срок 1, 3, 7 дней или навсегда.");
+        const { data: current, error: currentError } = await db.from("promotions").select("id,starts_at,status").eq("id", promotionId).maybeSingle();
+        if (currentError || !current || current.status !== "active") throw new ApiError(404, "Активное размещение не найдено.");
+        const startsAt = current.starts_at || new Date().toISOString();
+        const { error } = await db.from("promotions").update({
+          duration_days: durationDays,
+          ends_at: durationDays === 0 ? null : new Date(new Date(startsAt).getTime() + durationDays * 86400000).toISOString(),
+        }).eq("id", promotionId).eq("status", "active");
+        if (error) throw new ApiError(500, "Не удалось обновить срок баннера.");
+        data = true;
+        break;
+      }
+
       case "promotion_remove": {
         const { data: promotionActor, error: promotionActorError } = await db.from("profiles")
           .select("role").eq("tid", tid).maybeSingle();
