@@ -457,6 +457,61 @@ Deno.serve(async (req: Request) => {
       }
     };
 
+    // Сохраняем фотографии Telegram-групп в Storage, чтобы список мог показывать их без раскрытия токена бота.
+    const cacheTelegramChatPhoto = async (chatId: string, chatPhoto: any): Promise<string | null> => {
+      try {
+        const fileId = String(chatPhoto?.big_file_id || chatPhoto?.small_file_id || "");
+        const fileUniqueId = String(chatPhoto?.big_file_unique_id || chatPhoto?.small_file_unique_id || "");
+        if (!fileId || !fileUniqueId) return null;
+
+        const safeChatId = chatId.replace(/[^0-9-]/g, "");
+        const safeFileId = fileUniqueId.replace(/[^a-zA-Z0-9_-]/g, "");
+        if (!safeChatId || !safeFileId) return null;
+        const fileName = `${safeChatId}-${safeFileId}.jpg`;
+        const storagePath = `telegram-chats/${fileName}`;
+
+        const { data: existingFiles } = await db.storage.from("community-media")
+          .list("telegram-chats", { search: fileName });
+        if (existingFiles?.some((file: any) => file.name === fileName)) {
+          const { data: existingUrl } = db.storage.from("community-media").getPublicUrl(storagePath);
+          if (existingUrl?.publicUrl) return existingUrl.publicUrl;
+        }
+
+        const fileResponse = await fetch(
+          `https://api.telegram.org/bot${verifiedBotToken}/getFile?file_id=${encodeURIComponent(fileId)}`,
+          { signal: AbortSignal.timeout(10000) },
+        );
+        const filePayload = await fileResponse.json().catch(() => null);
+        const filePath = filePayload?.ok === true ? filePayload.result?.file_path : null;
+        const fileSize = Number(filePayload?.result?.file_size || 0);
+        if (!filePath || (fileSize > 0 && fileSize > 2 * 1024 * 1024)) return null;
+
+        const imageResponse = await fetch(
+          `https://api.telegram.org/file/bot${verifiedBotToken}/${filePath}`,
+          { signal: AbortSignal.timeout(15000) },
+        );
+        const contentType = (imageResponse.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+        if (!imageResponse.ok || contentType !== "image/jpeg") return null;
+        const imageBytes = new Uint8Array(await imageResponse.arrayBuffer());
+        if (!imageBytes.length || imageBytes.length > 2 * 1024 * 1024) return null;
+
+        const { error: uploadError } = await db.storage.from("community-media").upload(
+          storagePath,
+          imageBytes,
+          { contentType: "image/jpeg", upsert: true, cacheControl: "3600" },
+        );
+        if (uploadError) {
+          console.warn("Telegram group photo storage failed", uploadError.message);
+          return null;
+        }
+        const { data: publicUrl } = db.storage.from("community-media").getPublicUrl(storagePath);
+        return publicUrl?.publicUrl || null;
+      } catch (photoError) {
+        console.warn("Telegram group photo caching failed", photoError);
+        return null;
+      }
+    };
+
     // Вызов SQL-функций с безопасной обработкой ошибок.
     const rpc = async (
       functionName: string,
@@ -775,11 +830,13 @@ Deno.serve(async (req: Request) => {
             const chatPayload = await chatResponse.json().catch(() => null);
             const freshChat = chatPayload?.ok === true ? chatPayload.result : null;
             const username = cleanText(freshChat?.username || base.username || "", 32).replace(/^@/, "") || null;
+            const avatarUrl = await cacheTelegramChatPhoto(String(chat.chat_id), freshChat?.photo);
             return {
               ...base,
               title: cleanText(freshChat?.title || base.title, 120) || base.title,
               description: cleanText(freshChat?.description || "", 500),
               username,
+              avatar_url: avatarUrl,
               status: "ready",
               is_private: !username,
             };
