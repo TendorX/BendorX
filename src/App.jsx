@@ -48,6 +48,179 @@ function parseTelegramLink(raw) {
   return username.toLowerCase();
 }
 
+function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
+  const [index, setIndex] = useState(1);
+  const [transitionEnabled, setTransitionEnabled] = useState(true);
+  const [autoplayKey, setAutoplayKey] = useState(0);
+  const trackRef = useRef(null);
+  const movingRef = useRef(false);
+  const dragFrameRef = useRef(0);
+  const pendingDeltaRef = useRef(0);
+  const dragRef = useRef({ pointerId: null, startX: 0, startY: 0, startTime: 0, axis: null, dragging: false });
+  const loopSlides = useMemo(
+    () => slides.length > 1 ? [slides[slides.length - 1], ...slides, slides[0]] : slides,
+    [slides]
+  );
+
+  useEffect(() => {
+    setTransitionEnabled(false);
+    setIndex(slides.length > 1 ? 1 : 0);
+    movingRef.current = false;
+    let secondFrame = 0;
+    const firstFrame = window.requestAnimationFrame(() => {
+      secondFrame = window.requestAnimationFrame(() => setTransitionEnabled(true));
+    });
+    return () => {
+      window.cancelAnimationFrame(firstFrame);
+      if (secondFrame) window.cancelAnimationFrame(secondFrame);
+    };
+  }, [slides.length]);
+
+  useEffect(() => {
+    if (slides.length <= 1) return undefined;
+    const timer = window.setTimeout(() => {
+      if (movingRef.current) return;
+      movingRef.current = true;
+      setIndex((current) => current + 1);
+    }, 6500);
+    return () => window.clearTimeout(timer);
+  }, [index, slides.length, autoplayKey]);
+
+  useEffect(() => () => {
+    if (dragFrameRef.current) window.cancelAnimationFrame(dragFrameRef.current);
+  }, []);
+
+  const handlePointerDown = (event) => {
+    if (slides.length <= 1 || !event.isPrimary || event.button !== 0) return;
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      startTime: performance.now(),
+      axis: null,
+      dragging: true,
+    };
+    movingRef.current = true;
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    if (trackRef.current) trackRef.current.style.transition = 'none';
+  };
+
+  const handlePointerMove = (event) => {
+    const drag = dragRef.current;
+    const track = trackRef.current;
+    if (!drag.dragging || drag.pointerId !== event.pointerId || !track) return;
+    const delta = event.clientX - drag.startX;
+    const deltaY = event.clientY - drag.startY;
+    if (!drag.axis && Math.max(Math.abs(delta), Math.abs(deltaY)) > 8) {
+      drag.axis = Math.abs(delta) > Math.abs(deltaY) ? 'horizontal' : 'vertical';
+    }
+    if (drag.axis === 'vertical') {
+      drag.dragging = false;
+      movingRef.current = false;
+      if (dragFrameRef.current) {
+        window.cancelAnimationFrame(dragFrameRef.current);
+        dragFrameRef.current = 0;
+      }
+      track.style.transition = '';
+      track.style.transform = `translate3d(-${index * 100}%, 0, 0)`;
+      setAutoplayKey((current) => current + 1);
+      return;
+    }
+    if (drag.axis !== 'horizontal') return;
+    pendingDeltaRef.current = delta;
+    if (!dragFrameRef.current) {
+      dragFrameRef.current = window.requestAnimationFrame(() => {
+        dragFrameRef.current = 0;
+        const currentTrack = trackRef.current;
+        if (!currentTrack || !dragRef.current.dragging) return;
+        currentTrack.style.transform = `translate3d(calc(-${index * 100}% + ${pendingDeltaRef.current}px), 0, 0)`;
+      });
+    }
+  };
+
+  const finishPointer = (event, cancelled = false) => {
+    const drag = dragRef.current;
+    if (!drag.dragging || drag.pointerId !== event.pointerId) return;
+    const delta = event.clientX - drag.startX;
+    const elapsed = Math.max(1, performance.now() - drag.startTime);
+    const velocity = Math.abs(delta) / elapsed;
+    const width = event.currentTarget.clientWidth || 1;
+    const shouldChange = !cancelled && drag.axis === 'horizontal' &&
+      (Math.abs(delta) > Math.max(42, width * 0.16) || (Math.abs(delta) > 14 && velocity > 0.48));
+    dragRef.current = { pointerId: null, startX: 0, startY: 0, startTime: 0, axis: null, dragging: false };
+    if (dragFrameRef.current) {
+      window.cancelAnimationFrame(dragFrameRef.current);
+      dragFrameRef.current = 0;
+    }
+    const track = trackRef.current;
+    if (track) {
+      track.style.transform = `translate3d(calc(-${index * 100}% + ${delta}px), 0, 0)`;
+      track.style.transition = '';
+    }
+    if (shouldChange) {
+      setIndex((current) => current + (delta < 0 ? 1 : -1));
+    } else {
+      movingRef.current = false;
+      setAutoplayKey((current) => current + 1);
+      if (track) track.style.transform = `translate3d(-${index * 100}%, 0, 0)`;
+    }
+  };
+
+  const handleTransitionEnd = (event) => {
+    if (event.target !== event.currentTarget || event.propertyName !== 'transform' || slides.length <= 1) return;
+    if (index === slides.length + 1 || index === 0) {
+      const nextIndex = index === 0 ? slides.length : 1;
+      setTransitionEnabled(false);
+      setIndex(nextIndex);
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          setTransitionEnabled(true);
+          movingRef.current = false;
+        });
+      });
+      return;
+    }
+    movingRef.current = false;
+  };
+
+  return (
+    <section className="active-promotion-section">
+      <div className="promotion-carousel">
+        <div className="promotion-carousel-viewport"
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={(event) => finishPointer(event)}
+          onPointerCancel={(event) => finishPointer(event, true)}
+          onLostPointerCapture={(event) => finishPointer(event, true)}>
+          <div ref={trackRef} className="promotion-carousel-track" onTransitionEnd={handleTransitionEnd}
+            style={{ transform: `translate3d(-${index * 100}%, 0, 0)`, transition: transitionEnabled ? undefined : 'none' }}>
+            {loopSlides.map((item, slideIndex) => item.isAdPlaceholder ? (
+              <div className="promotion-carousel-slide" key={`${item.id}-loop-${slideIndex}`}>
+                <div className="promotion-admin-item promotion-featured-card">
+                  <div className="featured-promotion-card promotion-ad-placeholder">
+                    <div className="promotion-ad-copy">
+                      <span className="eyebrow">BENDOR-X · РЕКЛАМНОЕ МЕСТО</span>
+                      <h2>Здесь может быть Ваша реклама</h2>
+                      <p>Покажите своё сообщество аудитории Bendor-X. Выберите одобренную группу и запустите продвижение за Telegram Stars.</p>
+                    </div>
+                    <button type="button" className="featured-visit-button" onClick={onOpenPromotion}>Разместить своё сообщество</button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="promotion-carousel-slide" key={`${item.promotion_id}-loop-${slideIndex}`}>
+                <div className="promotion-admin-item promotion-featured-card">
+                  {renderCommunityCard(item)}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function App() {
   const [tab, setTab] = useState('home');
   const [homeExitArmed, setHomeExitArmed] = useState(false);
@@ -77,14 +250,6 @@ export default function App() {
   const [promotionDuration, setPromotionDuration] = useState('3');
   const [promotionPurchasing, setPromotionPurchasing] = useState(false);
   const [activePromotions, setActivePromotions] = useState([]);
-  const [promotionCarouselIndex, setPromotionCarouselIndex] = useState(1);
-  const [promotionCarouselTransition, setPromotionCarouselTransition] = useState(true);
-  const [promotionAutoplayKey, setPromotionAutoplayKey] = useState(0);
-  const promotionCarouselTrackRef = useRef(null);
-  const promotionCarouselMovingRef = useRef(false);
-  const promotionDragFrameRef = useRef(0);
-  const promotionPendingDeltaRef = useRef(0);
-  const promotionDragRef = useRef({ pointerId: null, startX: 0, startY: 0, lastX: 0, startTime: 0, lastTime: 0, axis: null, dragging: false });
   const [media, setMedia] = useState({});
   const [me, setMe] = useState(null);
   const [subscription, setSubscription] = useState(null);
@@ -1319,112 +1484,6 @@ export default function App() {
     if (slides.length < 5) slides.push({ id: 'promotion-ad-placeholder', isAdPlaceholder: true });
     return slides;
   }, [activePromotedCommunities]);
-  const promotionLoopSlides = useMemo(() => promotionSlides.length > 1 ? [promotionSlides[promotionSlides.length - 1], ...promotionSlides, promotionSlides[0]] : promotionSlides, [promotionSlides]);
-  useEffect(() => {
-    setPromotionCarouselTransition(false);
-    setPromotionCarouselIndex(promotionSlides.length > 1 ? 1 : 0);
-    promotionCarouselMovingRef.current = false;
-    let secondFrame = 0;
-    const firstFrame = window.requestAnimationFrame(() => {
-      secondFrame = window.requestAnimationFrame(() => setPromotionCarouselTransition(true));
-    });
-    return () => {
-      window.cancelAnimationFrame(firstFrame);
-      if (secondFrame) window.cancelAnimationFrame(secondFrame);
-    };
-  }, [promotionSlides.length]);
-  useEffect(() => {
-    if (promotionSlides.length <= 1) return undefined;
-    const timer = window.setTimeout(() => {
-      if (promotionCarouselMovingRef.current) return;
-      promotionCarouselMovingRef.current = true;
-      setPromotionCarouselIndex((current) => current + 1);
-    }, 6500);
-    return () => window.clearTimeout(timer);
-  }, [promotionCarouselIndex, promotionSlides.length, promotionAutoplayKey]);
-  const handlePromotionPointerDown = (event) => {
-    if (promotionSlides.length <= 1 || !event.isPrimary || event.button !== 0) return;
-    const now = performance.now();
-    promotionDragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, lastX: event.clientX, startTime: now, lastTime: now, axis: null, dragging: true };
-    promotionCarouselMovingRef.current = true;
-    event.currentTarget.setPointerCapture?.(event.pointerId);
-    if (promotionCarouselTrackRef.current) promotionCarouselTrackRef.current.style.transition = 'none';
-  };
-  const handlePromotionPointerMove = (event) => {
-    const drag = promotionDragRef.current;
-    if (!drag.dragging || drag.pointerId !== event.pointerId || !promotionCarouselTrackRef.current) return;
-    const delta = event.clientX - drag.startX;
-    const deltaY = event.clientY - drag.startY;
-    if (!drag.axis && Math.max(Math.abs(delta), Math.abs(deltaY)) > 8) drag.axis = Math.abs(delta) > Math.abs(deltaY) ? 'horizontal' : 'vertical';
-    if (drag.axis === 'vertical') {
-      drag.dragging = false;
-      promotionCarouselMovingRef.current = false;
-      if (promotionDragFrameRef.current) {
-        window.cancelAnimationFrame(promotionDragFrameRef.current);
-        promotionDragFrameRef.current = 0;
-      }
-      promotionCarouselTrackRef.current.style.transition = '';
-      promotionCarouselTrackRef.current.style.transform = `translate3d(-${promotionCarouselIndex * 100}%, 0, 0)`;
-      setPromotionAutoplayKey((current) => current + 1);
-      return;
-    }
-    if (drag.axis !== 'horizontal') return;
-    const now = performance.now();
-    drag.lastX = event.clientX;
-    drag.lastTime = now;
-    promotionPendingDeltaRef.current = delta;
-    if (!promotionDragFrameRef.current) {
-      promotionDragFrameRef.current = window.requestAnimationFrame(() => {
-        promotionDragFrameRef.current = 0;
-        const track = promotionCarouselTrackRef.current;
-        if (!track || !promotionDragRef.current.dragging) return;
-        track.style.transform = `translate3d(calc(-${promotionCarouselIndex * 100}% + ${promotionPendingDeltaRef.current}px), 0, 0)`;
-      });
-    }
-  };
-  const finishPromotionPointer = (event, cancelled = false) => {
-    const drag = promotionDragRef.current;
-    if (!drag.dragging || drag.pointerId !== event.pointerId) return;
-    const delta = event.clientX - drag.startX;
-    const elapsed = Math.max(1, performance.now() - drag.startTime);
-    const velocity = Math.abs(delta) / elapsed;
-    const width = event.currentTarget.clientWidth || 1;
-    const shouldChange = !cancelled && drag.axis === 'horizontal' && (Math.abs(delta) > Math.max(42, width * 0.16) || (Math.abs(delta) > 14 && velocity > 0.48));
-    promotionDragRef.current = { pointerId: null, startX: 0, startY: 0, lastX: 0, startTime: 0, lastTime: 0, axis: null, dragging: false };
-    if (promotionDragFrameRef.current) {
-      window.cancelAnimationFrame(promotionDragFrameRef.current);
-      promotionDragFrameRef.current = 0;
-    }
-    const track = promotionCarouselTrackRef.current;
-    if (track) {
-      track.style.transform = `translate3d(calc(-${promotionCarouselIndex * 100}% + ${delta}px), 0, 0)`;
-      track.style.transition = '';
-    }
-    if (shouldChange) {
-      setPromotionCarouselIndex((current) => current + (delta < 0 ? 1 : -1));
-    } else {
-      promotionCarouselMovingRef.current = false;
-      setPromotionAutoplayKey((current) => current + 1);
-      if (track) track.style.transform = `translateX(-${promotionCarouselIndex * 100}%)`;
-    }
-  };
-  const handlePromotionCarouselTransitionEnd = (event) => {
-    if (event.target !== event.currentTarget || event.propertyName !== 'transform' || promotionSlides.length <= 1) return;
-    if (promotionCarouselIndex === promotionSlides.length + 1 || promotionCarouselIndex === 0) {
-      const nextIndex = promotionCarouselIndex === 0 ? promotionSlides.length : 1;
-      setPromotionCarouselTransition(false);
-      setPromotionCarouselIndex(nextIndex);
-      window.requestAnimationFrame(() => {
-        window.requestAnimationFrame(() => {
-          setPromotionCarouselTransition(true);
-          promotionCarouselMovingRef.current = false;
-        });
-      });
-      return;
-    }
-    promotionCarouselMovingRef.current = false;
-  };
-
   const filtered = communities;
   const filteredCategories = categories;
   const surpriseCommunities = useMemo(() => communities.filter((item) => Boolean(item.username || parseTelegramLink(item.link) || isTelegramDestination(item.link))), [communities]);
@@ -1554,39 +1613,11 @@ export default function App() {
 
   const renderHome = () => (
     <>
-      <section className="active-promotion-section">
-        <div className="promotion-carousel">
-          <div className="promotion-carousel-viewport"
-            onPointerDown={handlePromotionPointerDown}
-            onPointerMove={handlePromotionPointerMove}
-            onPointerUp={(event) => finishPromotionPointer(event)}
-            onPointerCancel={(event) => finishPromotionPointer(event, true)}
-            onLostPointerCapture={(event) => finishPromotionPointer(event, true)}>
-            <div ref={promotionCarouselTrackRef} className="promotion-carousel-track" onTransitionEnd={handlePromotionCarouselTransitionEnd} style={{ transform: `translate3d(-${promotionCarouselIndex * 100}%, 0, 0)`, transition: promotionCarouselTransition ? undefined : "none" }}>
-              {promotionLoopSlides.map((item, slideIndex) => item.isAdPlaceholder ? (
-                <div className="promotion-carousel-slide" key={`${item.id}-loop-${slideIndex}`}>
-                  <div className="promotion-admin-item promotion-featured-card">
-                    <div className="featured-promotion-card promotion-ad-placeholder">
-                      <div className="promotion-ad-copy">
-                        <span className="eyebrow">BENDOR-X · РЕКЛАМНОЕ МЕСТО</span>
-                        <h2>Здесь может быть Ваша реклама</h2>
-                        <p>Покажите своё сообщество аудитории Bendor-X. Выберите одобренную группу и запустите продвижение за Telegram Stars.</p>
-                      </div>
-                      <button type="button" className="featured-visit-button" onClick={()=>setPromotionOpen(true)}>Разместить своё сообщество</button>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="promotion-carousel-slide" key={`${item.promotion_id}-loop-${slideIndex}`}>
-                  <div className="promotion-admin-item promotion-featured-card">
-                    <CommunityCard item={item} featured/>
-                   </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
+      <PromotionCarousel
+        slides={promotionSlides}
+        renderCommunityCard={(item) => <CommunityCard item={item} featured />}
+        onOpenPromotion={() => setPromotionOpen(true)}
+      />
       <section className={"surprise-section " + (surpriseState.phase !== "idle" ? "is-rolling" : "")}>
         <button type="button" className="surprise-button" onClick={startSurprise} disabled={surpriseState.phase !== "idle"}>
           <span className="surprise-icon"><Dices size={25} strokeWidth={1.9}/></span>
