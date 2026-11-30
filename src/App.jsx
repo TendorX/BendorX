@@ -303,6 +303,7 @@ export default function App() {
   const [sort, setSort] = useState('top');
   const [details, setDetails] = useState(null);
   const [reportOpen, setReportOpen] = useState(false);
+  const [reportMode, setReportMode] = useState('choose');
   const [reportCategory, setReportCategory] = useState('spam');
   const [reportReason, setReportReason] = useState('');
   const [reportSubmitting, setReportSubmitting] = useState(false);
@@ -1476,6 +1477,7 @@ export default function App() {
       setDetails(currentDetails);
       setReportCategory('spam');
       setReportReason('');
+      setReportMode(currentDetails.owner_verified ? 'report' : 'choose');
       setReportOpen(true);
     } catch (err) {
       notify(err.message || 'Не удалось проверить статус владельца сообщества.');
@@ -2613,28 +2615,41 @@ export default function App() {
       {reportOpen && details && <div className="modal-backdrop report-modal-backdrop" onClick={()=>!reportSubmitting && setReportOpen(false)}>
         <section className="report-modal" onClick={(e)=>e.stopPropagation()}>
           <button className="modal-close" type="button" onClick={()=>setReportOpen(false)} disabled={reportSubmitting} aria-label="Закрыть"><X size={18}/></button>
-          <div className="eyebrow"><CircleAlert size={14}/> ЖАЛОБА НА СООБЩЕСТВО</div>
-          <h2>Что не так с этим сообществом?</h2>
-          <p className="report-intro">{details.title}</p>
-          {!details.owner_verified && <>
-            <button type="button" className="secondary-button full" onClick={startOwnerCommunityRequest}>
-              <Headset size={16}/> Я владелец сообщества
-            </button>
-            <p className="report-footnote">Если Вы владелец или администратор сообщества и не согласны с его размещением, напишите нам. Мы свяжемся с Вами по контакту, указанному в описании сообщества, чтобы подтвердить Ваши права.</p>
+          {reportMode === 'choose' ? <>
+            <div className="eyebrow"><CircleAlert size={14}/> СООБЩЕСТВО</div>
+            <h2>Что Вы хотите сделать?</h2>
+            <p className="report-intro">{details.title}</p>
+            <div className="report-choice-list">
+              <button type="button" className="report-choice-card report-choice-owner" onClick={startOwnerCommunityRequest}>
+                <span className="report-choice-icon"><ShieldCheck size={21}/></span>
+                <span className="report-choice-copy"><b>Я владелец сообщества</b><small>Сообщество опубликовано без моего разрешения. Хочу подтвердить свои права.</small></span>
+                <ChevronRight size={18}/>
+              </button>
+              <button type="button" className="report-choice-card report-choice-complaint" onClick={()=>setReportMode('report')}>
+                <span className="report-choice-icon"><Flag size={21}/></span>
+                <span className="report-choice-copy"><b>Пожаловаться на сообщество</b><small>Сообщить о спаме, мошенничестве или нарушении правил.</small></span>
+                <ChevronRight size={18}/>
+              </button>
+            </div>
+          </> : <>
+            <button type="button" className="report-back-button" onClick={()=>setReportMode('choose')} disabled={reportSubmitting}><ChevronLeft size={15}/> Назад</button>
+            <div className="eyebrow"><CircleAlert size={14}/> ЖАЛОБА НА СООБЩЕСТВО</div>
+            <h2>Что не так с этим сообществом?</h2>
+            <p className="report-intro">{details.title}</p>
+            <form onSubmit={submitCommunityReport}>
+              <label htmlFor="report-category">Причина жалобы</label>
+              <select id="report-category" value={reportCategory} onChange={(e)=>setReportCategory(e.target.value)}>
+                {REPORT_CATEGORIES.map(([value,label])=><option key={value} value={value}>{label}</option>)}
+              </select>
+              {reportCategory === 'other' && <>
+                <label htmlFor="report-reason">Опишите проблему</label>
+                <textarea id="report-reason" rows={4} maxLength={500} value={reportReason} onChange={(e)=>setReportReason(e.target.value)} placeholder="Расскажите, что именно нарушает правила…"/>
+                <small className="report-counter">{reportReason.length}/500</small>
+              </>}
+              <button type="submit" className="reject-button full" disabled={reportSubmitting || (reportCategory === 'other' && reportReason.trim().length < 3)}>{reportSubmitting ? <><LoaderCircle className="spin" size={15}/> Отправляем…</> : <><Send size={15}/> Отправить жалобу</>}</button>
+            </form>
+            <p className="report-footnote">Жалоба поступит модераторам. Сообщество не будет удалено автоматически.</p>
           </>}
-          <form onSubmit={submitCommunityReport}>
-            <label htmlFor="report-category">Причина жалобы</label>
-            <select id="report-category" value={reportCategory} onChange={(e)=>setReportCategory(e.target.value)}>
-              {REPORT_CATEGORIES.map(([value,label])=><option key={value} value={value}>{label}</option>)}
-            </select>
-            {reportCategory === 'other' && <>
-              <label htmlFor="report-reason">Опиши проблему</label>
-              <textarea id="report-reason" rows={4} maxLength={500} value={reportReason} onChange={(e)=>setReportReason(e.target.value)} placeholder="Расскажи, что именно нарушает правила…"/>
-              <small className="report-counter">{reportReason.length}/500</small>
-            </>}
-            <button type="submit" className="reject-button full" disabled={reportSubmitting || (reportCategory === 'other' && reportReason.trim().length < 3)}>{reportSubmitting ? <><LoaderCircle className="spin" size={15}/> Отправляем…</> : <><Send size={15}/> Отправить жалобу</>}</button>
-          </form>
-          <p className="report-footnote">Жалоба поступит модераторам. Сообщество не будет удалено автоматически.</p>
         </section>
       </div>}
       {rejecting && <div className="modal-backdrop" onClick={()=>setRejecting(null)}><section className="confirm-modal" onClick={(e)=>e.stopPropagation()}><button className="modal-close" onClick={()=>setRejecting(null)}><X size={18}/></button><h2>{rejecting.type === 'edit' ? 'Отклонить изменения профиля' : 'Отклонить публикацию'}</h2><p>{rejecting.title}</p><label>Причина (минимум 3 символа)</label><textarea rows={3} value={rejectReason} onChange={(e)=>setRejectReason(e.target.value)} placeholder="Укажи причину отказа"/><button className="reject-button full" disabled={rejectReason.trim().length<3} onClick={()=>rejecting.type === 'edit' ? moderateEdit(rejecting,'rejected',rejectReason) : moderate(rejecting,'rejected',rejectReason)}>Подтвердить отклонение</button></section></div>}
