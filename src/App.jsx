@@ -1494,7 +1494,7 @@ export default function App() {
           {item.type !== 'report' && <div className="queue-actions">{canModerate && <><button className="approve-button" onClick={()=>item.type === 'edit' ? moderateEdit(item,'approved') : moderate(item,'approved')}><Check size={15}/> Одобрить</button><button className="reject-button" onClick={()=>{setSelectedQueueItem(null);setRejecting(item);setRejectReason('');}}><X size={15}/> Отклонить</button></>}</div>}
         </article>):<EmptyState text="Очередь модерации пуста."/>}
         {canManage && <section className="admin-communities-section">
-          <div className="section-head"><div><h3>Сообщества</h3><p className="staff-caption">Управление публикациями, заморозкой и архивом.</p></div><button className="text-action" onClick={()=>loadAdmin().catch(e=>notify(e.message))}>Обновить</button></div>
+          <div className="section-head"><div><h3>Сообщества</h3><p className="staff-caption">Удалённые сообщества остаются в архиве и резервируют ссылку. Повторная подача станет возможна только после окончательного удаления.</p></div><button className="text-action" onClick={()=>loadAdmin().catch(e=>notify(e.message))}>Обновить</button></div>
           <div className="admin-community-tabs">
             {[
               ['active','Активные',adminCommunityCounts.active],
