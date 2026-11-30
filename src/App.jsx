@@ -1567,9 +1567,12 @@ export default function App() {
   }).filter(Boolean).sort((a, b) => Number(a.slot_number || 99) - Number(b.slot_number || 99)), [activePromotions]);
   const promotionSlides = useMemo(() => {
     const slides = activePromotedCommunities.slice(0, 5);
-    if (slides.length < 5) slides.push({ id: 'promotion-ad-placeholder', isAdPlaceholder: true });
+    const paidPromotionCount = (activePromotions || []).filter((promotion) => Number(promotion.stars_amount || 0) > 0).length;
+    // Кнопка размещения доступна, пока не заняты все пять платных мест.
+    // Админский баннер не должен скрывать CTA, даже если вместе с ним уже пять карточек.
+    if (paidPromotionCount < 5) slides.push({ id: 'promotion-ad-placeholder', isAdPlaceholder: true });
     return slides;
-  }, [activePromotedCommunities]);
+  }, [activePromotedCommunities, activePromotions]);
   const filtered = communities;
   const filteredCategories = categories;
   const surpriseCommunities = useMemo(() => communities.filter((item) => Boolean(item.username || parseTelegramLink(item.link) || isTelegramDestination(item.link))), [communities]);
