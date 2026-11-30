@@ -91,6 +91,25 @@ async function handlePreCheckout(token: string, query: any) {
     try { await answerPreCheckout(token, String(query.id), false, "Временная ошибка проверки заказа. Попробуйте позже."); } catch {}
   }
 }
+async function handleMyChatMember(update: any) {
+  const chat = update?.chat;
+  const newStatus = String(update?.new_chat_member?.status || "");
+  const actorTid = Number(update?.from?.id);
+  const chatId = Number(chat?.id);
+  const chatType = String(chat?.type || "");
+  if (!Number.isSafeInteger(chatId) || !["group", "supergroup", "channel"].includes(chatType)) return;
+
+  const row = {
+    chat_id: chatId,
+    title: String(chat?.title || "").slice(0, 120),
+    username: chat?.username ? String(chat.username).replace(/^@/, "").slice(0, 32) : null,
+    chat_type: chatType,
+    bot_status: newStatus,
+    added_by_tid: Number.isSafeInteger(actorTid) && actorTid > 0 ? actorTid : null,
+    updated_at: new Date().toISOString(),
+  };
+  await dbRequest("bot_connected_chats?on_conflict=chat_id", "POST", row, "resolution=merge-duplicates,return=minimal");
+}
 async function handleSuccessfulPayment(token: string, message: any) {
   const payment = message?.successful_payment;
   const payload = String(payment?.invoice_payload || "");
@@ -146,6 +165,10 @@ Deno.serve(async (req: Request) => {
     const receivedSecret = req.headers.get("x-telegram-bot-api-secret-token") || "";
     if (receivedSecret !== expectedSecret) return new Response("Unauthorized", { status: 401 });
     const update = await req.json();
+    if (update?.my_chat_member) {
+      await handleMyChatMember(update.my_chat_member);
+      return new Response("ok", { status: 200 });
+    }
     if (update?.pre_checkout_query) {
       await handlePreCheckout(token, update.pre_checkout_query);
       return new Response("ok", { status: 200 });
