@@ -1888,3 +1888,9 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
  .support-admin-row{align-items:flex-start;flex-direction:column}
  .support-admin-detail-head{flex-direction:column}
 }
+
+
+/* Индикатор непрочитанных сообщений техподдержки */
+.support-unread-dot{display:inline-block;flex:0 0 9px;width:9px;height:9px;min-width:9px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.14);vertical-align:middle;margin:0 4px;}
+.profile-menu>button .support-unread-dot{margin-left:auto;margin-right:8px;}
+.support-admin-section .section-head h3{display:flex;align-items:center;gap:8px;}
