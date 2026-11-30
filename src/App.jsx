@@ -1468,6 +1468,20 @@ export default function App() {
     } catch (err) { notify(err.message); }
   };
 
+  const openCommunityReport = async () => {
+    if (!details?.id) return;
+    try {
+      const ownerStatus = await api('community_owner_status', { id: details.id });
+      const currentDetails = { ...details, owner_verified: Boolean(ownerStatus?.owner_verified) };
+      setDetails(currentDetails);
+      setReportCategory('spam');
+      setReportReason('');
+      setReportOpen(true);
+    } catch (err) {
+      notify(err.message || 'Не удалось проверить статус владельца сообщества.');
+    }
+  };
+
   const startOwnerCommunityRequest = () => {
     if (!details) return;
     const communityTitle = String(details.title || 'Сообщество').trim();
@@ -2563,7 +2577,7 @@ export default function App() {
         </section>
       </div>}
       {details && <div className="modal-backdrop" onClick={()=>setDetails(null)}><section className={`detail-modal card-theme-${CARD_THEMES.some((theme) => theme.id === details.card_theme) ? details.card_theme : 'default'} ${details.is_admin_preview ? 'admin-community-detail-modal' : ''} ${avatarUrl(details) ? 'detail-modal-art' : ''}`} style={avatarUrl(details) ? {'--community-art': `url("${avatarUrl(details)}")`} : undefined} onClick={(e)=>e.stopPropagation()}><div className="detail-modal-top-actions">
-          {!details.is_admin_preview && <button className="modal-report" type="button" onClick={()=>{setReportCategory('spam');setReportReason('');setReportOpen(true);}} aria-label="Пожаловаться на сообщество" title="Пожаловаться"><CircleAlert size={18}/></button>}
+          {!details.is_admin_preview && <button className="modal-report" type="button" onClick={openCommunityReport} aria-label="Пожаловаться на сообщество" title="Пожаловаться"><CircleAlert size={18}/></button>}
           <button className="modal-close" onClick={()=>setDetails(null)} aria-label="Закрыть"><X size={18}/></button>
         </div><div className="detail-modal-scroll"><div className="detail-avatar">{avatarUrl(details)?<img src={avatarUrl(details)} alt=""/>:(details.title||'?').slice(0,1)}</div><div className="eyebrow">{categoryNames(details)}</div><h2>{details.title}</h2><p className="detail-username">@{details.username}</p><p>{details.description || 'Описание не добавлено.'}</p><div className="detail-stats"><Metric icon={Trophy} value={fmt(details.rank)} label="Место"/><Metric icon={ThumbsUp} value={fmt(details.votes)} label="Голоса"/><Metric icon={Flame} value={`+${fmt(details.growth)}`} label="За неделю"/></div>{details.is_admin_preview ? <><div className="admin-detail-status"><span className={`status status-${details.status}`}>{STATUS[details.status]?.[0] || details.status}</span>{details.admin_action_reason && <small>Причина последнего действия: {details.admin_action_reason}</small>}</div>
           <section className="admin-owner-verified-panel">
