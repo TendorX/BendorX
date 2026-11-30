@@ -140,17 +140,78 @@ async function handleSuccessfulPayment(token: string, message: any) {
   const endsAt = new Date(startsAt.getTime() + Number(order.duration_days) * 24 * 60 * 60 * 1000);
   // There is one advertising slot; the newest successful payment takes it.
   await dbRequest(`promotions?status=eq.active&id=neq.${Number(order.id)}`, "PATCH", { status: "expired" }, "return=minimal");
-  await dbRequest(`promotions?id=eq.${Number(order.id)}&status=eq.pending`, "PATCH", {
+  const activated = await dbRequest(`promotions?id=eq.${Number(order.id)}&status=eq.pending`, "PATCH", {
     status: "active",
     telegram_payment_charge_id: chargeId,
     paid_at: startsAt.toISOString(),
     starts_at: startsAt.toISOString(),
     ends_at: endsAt.toISOString(),
-  }, "return=minimal");
+  }, "return=representation");
+  if (!Array.isArray(activated) || !activated.length) {
+    throw new Error(`Paid promotion ${order.id} was not activated`);
+  }
+
+  const [communityRows, profileRows] = await Promise.all([
+    dbRequest(`communities?id=eq.${Number(order.community_id)}&select=id,title,username,link`),
+    dbRequest(`profiles?tid=eq.${tid}&select=name,username`),
+  ]);
+  const purchasedCommunity = Array.isArray(communityRows) ? communityRows[0] : null;
+  const profile = Array.isArray(profileRows) ? profileRows[0] : null;
+  const buyerName = String(profile?.name || [
+    message?.from?.first_name,
+    message?.from?.last_name,
+  ].filter(Boolean).join(" ") || "Пользователь Telegram").trim();
+  const buyerUsername = String(profile?.username || message?.from?.username || "").replace(/^@/, "");
+  const channelTitle = String(purchasedCommunity?.title || "Сообщество");
+  const channelUsername = String(purchasedCommunity?.username || "").replace(/^@/, "");
+  const channelLink = channelUsername
+    ? `https://t.me/${channelUsername}`
+    : String(purchasedCommunity?.link || "");
+  const moscowDate = (date: Date) => new Intl.DateTimeFormat("ru-RU", {
+    timeZone: "Europe/Moscow",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date) + " МСК";
+
+  const adminChatId = (Deno.env.get("BENDORX_ADMIN_CHAT_ID") || "").trim();
+  if (adminChatId) {
+    try {
+      await telegram(token, "sendMessage", {
+        chat_id: adminChatId,
+        text: [
+          "🎯 НОВАЯ ПОКУПКА РЕКЛАМЫ BENDOR-X",
+          "",
+          "Размещение: главный постер на главной странице",
+          `Сообщество: ${channelTitle}`,
+          ...(channelLink ? [`Ссылка: ${channelLink}`] : []),
+          "",
+          `Покупатель: ${buyerName}`,
+          ...(buyerUsername ? [`Username: @${buyerUsername}`] : []),
+          `Telegram ID: ${tid}`,
+          "",
+          `Срок размещения: ${Number(order.duration_days)} дн.`,
+          `Оплата: ${amount} ⭐ Telegram Stars`,
+          `Начало: ${moscowDate(startsAt)}`,
+          `Окончание: ${moscowDate(endsAt)}`,
+          "",
+          "Статус: оплата подтверждена, реклама активирована.",
+        ].join("\\n"),
+        disable_web_page_preview: true,
+      });
+    } catch (error) {
+      console.error("Admin promotion purchase notification failed:", error instanceof Error ? error.message : "unknown");
+    }
+  } else {
+    console.warn("BENDORX_ADMIN_CHAT_ID is not configured; promotion purchase notification was not sent");
+  }
+
   try {
     await telegram(token, "sendMessage", {
       chat_id: message.chat.id,
-      text: `⭐ Оплата получена! Ваше сообщество размещено в Bender X на ${Number(order.duration_days)} дн. Продвижение автоматически завершится ${endsAt.toLocaleString("ru-RU")}.`,
+      text: `⭐ Оплата получена! Сообщество «${channelTitle}» размещено на главном постере Bendor-X на ${Number(order.duration_days)} дн. Размещение завершится ${moscowDate(endsAt)}.`,
       disable_web_page_preview: true,
     });
   } catch (error) {
