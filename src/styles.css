@@ -2191,3 +2191,37 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
 @media(max-width:560px){
   .promotion-carousel-viewport{border-radius:18px}
 }
+
+
+/* Admin banner management: deliberate editing and confirmation flow */
+.promotion-admin-manage-modal{display:flex;flex-direction:column;gap:10px}
+.promotion-admin-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#a6adba;font-size:12px}
+.promotion-admin-summary .is-active{color:#7bd8a4}
+.promotion-admin-summary .is-inactive{color:#e6bd79}
+.promotion-admin-dates{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:5px 0 8px}
+.promotion-admin-dates>div,.promotion-admin-preview,.promotion-admin-forever-box{display:flex;flex-direction:column;gap:5px;padding:12px;border:1px solid #ffffff14;border-radius:12px;background:#141923;min-width:0}
+.promotion-admin-dates small,.promotion-admin-preview small,.promotion-admin-forever-box small{color:#929db0;font-size:10px;line-height:1.45}
+.promotion-admin-dates b,.promotion-admin-preview b{color:#edf0f6;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.promotion-admin-adjust{display:grid;grid-template-columns:58px 1fr 58px;align-items:center;gap:10px}
+.promotion-admin-adjust>button{height:48px;border:1px solid #8b7cff55;border-radius:12px;background:#8b7cff18;color:#d8d1ff;font-size:18px;font-weight:800}
+.promotion-admin-adjust>button:disabled,.promotion-admin-quick-adjust button:disabled{opacity:.35}
+.promotion-admin-adjust>div{display:flex;flex-direction:column;align-items:center;gap:4px}
+.promotion-admin-adjust>div b{font-size:18px;color:#f2f1ff;font-variant-numeric:tabular-nums}
+.promotion-admin-adjust>div small{font-size:9px;color:#929db0;text-align:center}
+.promotion-admin-quick-adjust{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.promotion-admin-quick-adjust button{padding:9px 4px;border:1px solid #ffffff18;border-radius:9px;background:#141923;color:#cbd1dc;font-size:11px}
+.promotion-admin-preview,.promotion-admin-forever-box{margin-top:2px}
+.promotion-admin-forever-box label{margin:6px 0 0;color:#c5c9d2;font-size:11px;font-weight:700}
+.promotion-admin-forever-toggle{align-self:flex-start;padding:4px 0}
+.promotion-admin-save{margin-top:3px;min-height:46px}
+.promotion-admin-remove{margin-top:2px;color:#e8a3a3}
+.promotion-admin-confirm-backdrop{position:absolute;z-index:3;inset:0;display:grid;place-items:center;padding:16px;border-radius:22px;background:#080a0fdd;backdrop-filter:blur(5px)}
+.promotion-admin-confirm{width:100%;padding:20px;border:1px solid #ffffff20;border-radius:17px;background:#20242e;box-shadow:0 18px 50px #0009}
+.promotion-admin-confirm h3{margin:9px 0;font-size:17px;color:#f5f6fa}
+.promotion-admin-confirm p{margin:0 0 18px;color:#aeb5c2;font-size:12px;line-height:1.55}
+.promotion-admin-confirm>div:last-child{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+@media(max-width:560px){
+ .promotion-admin-dates{grid-template-columns:1fr}
+ .promotion-admin-confirm-backdrop{border-radius:18px}
+ .promotion-admin-confirm{padding:17px}
+}
