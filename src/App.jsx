@@ -525,6 +525,8 @@ export default function App() {
     try {
       await api('promotion_remove', { id: promotionId });
       await loadPromotions();
+      if (["master_admin", "admin"].includes(me?.role)) await loadPromotionAdmin().catch(() => {});
+      setPromotionAdminSelected(null);
       notify('Размещение удалено из баннера.');
     } catch (err) {
       notify(err.message || 'Не удалось убрать размещение.');
