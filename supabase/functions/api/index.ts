@@ -1665,7 +1665,7 @@ Deno.serve(async (req: Request) => {
         const actionLabels: Record<string, string> = {
           none: "Сообщество оставлено без изменений",
           freeze: "Сообщество временно заморожено и скрыто из каталога",
-          delete: "Сообщество удалено окончательно",
+          delete: "Сообщество перемещено в архив удалённых. Администратор сможет его восстановить",
         };
         const actionLine = status === "resolved" ? actionLabels[action] : "";
 
