@@ -188,6 +188,38 @@ export default function App() {
   const unreadNotes = me?.notes || [];
   const unreadNoteCount = unreadNotes.filter((note) => !note.read_at).length;
 
+  const canHandleAppBack = Boolean(
+    supportAdminSelectedId || supportAdminOpen || supportSelectedTicketId || supportCreateOpen ||
+    reportOpen || details || promotionOpen || promoPostOpen || editingPublication ||
+    selectedQueueItem || selectedPublication || rejecting || reportActionItem || communityAction ||
+    connectedCommunitiesOpen || addCategoriesOpen || showThemePicker || searchOpen || mobileMenu ||
+    profilePage !== 'main' || tab !== 'home'
+  );
+
+  const handleAppBack = () => {
+    if (supportAdminSelectedId) { setSupportAdminSelectedId(null); setSupportAdminReplyDraft(''); return; }
+    if (supportAdminOpen) { setSupportAdminOpen(false); setSupportAdminSelectedId(null); setSupportAdminReplyDraft(''); return; }
+    if (supportSelectedTicketId) { setSupportSelectedTicketId(null); setSupportReplyDraft(''); return; }
+    if (supportCreateOpen) { setSupportCreateOpen(false); return; }
+    if (reportOpen) { setReportOpen(false); return; }
+    if (details) { setDetails(null); return; }
+    if (promotionOpen) { setPromotionOpen(false); return; }
+    if (promoPostOpen) { setPromoPostOpen(false); return; }
+    if (editingPublication) { if (!editSubmitting) setEditingPublication(null); return; }
+    if (selectedQueueItem) { setSelectedQueueItem(null); return; }
+    if (selectedPublication) { setSelectedPublication(null); return; }
+    if (rejecting) { setRejecting(null); return; }
+    if (reportActionItem) { setReportActionItem(null); return; }
+    if (communityAction && !communityActionSaving) { setCommunityAction(null); return; }
+    if (connectedCommunitiesOpen) { setConnectedCommunitiesOpen(false); return; }
+    if (addCategoriesOpen) { setAddCategoriesOpen(false); return; }
+    if (showThemePicker) { setShowThemePicker(false); return; }
+    if (searchOpen) { setSearchOpen(false); return; }
+    if (mobileMenu) { setMobileMenu(false); return; }
+    if (profilePage !== 'main') { setProfilePage('main'); return; }
+    if (tab !== 'home') { setTab('home'); return; }
+  };
+
   const notify = useCallback((message) => {
     setToast(message);
     window.clearTimeout(notify.timer);
@@ -580,6 +612,36 @@ export default function App() {
     try { tg?.ready?.(); tg?.expand?.(); tg?.setHeaderColor?.('#111318'); tg?.setBackgroundColor?.('#111318'); } catch {}
     refresh();
   }, []);
+
+  // Handle Android system Back (gesture or navigation button) inside Bendor-X first.
+  useEffect(() => {
+    if (!window.history.state?.bendorxBack) {
+      window.history.pushState({ ...(window.history.state || {}), bendorxBack: true }, '');
+    }
+    const onPopState = () => {
+      if (canHandleAppBack) {
+        handleAppBack();
+        window.history.pushState({ ...(window.history.state || {}), bendorxBack: true }, '');
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    try {
+      if (canHandleAppBack) tg?.BackButton?.show?.();
+      else tg?.BackButton?.hide?.();
+      tg?.BackButton?.onClick?.(handleAppBack);
+    } catch {}
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      try { tg?.BackButton?.offClick?.(handleAppBack); } catch {}
+    };
+  }, [
+    canHandleAppBack, tab, profilePage, supportAdminSelectedId, supportAdminOpen,
+    supportSelectedTicketId, supportCreateOpen, reportOpen, details, promotionOpen,
+    promoPostOpen, editingPublication, editSubmitting, selectedQueueItem,
+    selectedPublication, rejecting, reportActionItem, communityAction,
+    communityActionSaving, connectedCommunitiesOpen, addCategoriesOpen,
+    showThemePicker, searchOpen, mobileMenu
+  ]);
 
   useEffect(() => {
     if (!initData) return;
