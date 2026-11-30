@@ -109,6 +109,7 @@ export default function App() {
   const [connectedCommunities, setConnectedCommunities] = useState([]);
   const [connectedCommunitiesOpen, setConnectedCommunitiesOpen] = useState(false);
   const [connectedCommunitiesLoading, setConnectedCommunitiesLoading] = useState(false);
+  const [privateCommunityChatId, setPrivateCommunityChatId] = useState('');
   const [addCategoriesOpen, setAddCategoriesOpen] = useState(false);
   const [showThemePicker, setShowThemePicker] = useState(false);
   const [imageFile, setImageFile] = useState(null);
@@ -692,7 +693,9 @@ export default function App() {
   };
 
   const selectConnectedCommunity = (item) => {
-    if (!item?.username || item.status !== 'ready') return;
+    if (item?.status !== 'ready') return;
+    const isPrivate = !item.username;
+    setPrivateCommunityChatId(isPrivate ? String(item.chat_id || '') : '');
     telegramPreviewRequestRef.current += 1;
     setFetchingTelegramInfo(false);
     setTelegramInfoLoaded(false);
@@ -701,13 +704,13 @@ export default function App() {
     setImagePreview('');
     setAdd(current => ({
       ...current,
-      link: 'https://t.me/' + item.username,
+      link: item.username ? 'https://t.me/' + item.username : '',
       title: item.title || current.title,
       description: item.description || '',
       kind: item.kind === 'channel' ? 'channel' : 'group',
     }));
     setConnectedCommunitiesOpen(false);
-    notify('Сообщество выбрано. Загружаем актуальные данные и аватар…');
+    notify(isPrivate ? 'Группа выбрана. Вставь пригласительную ссылку в поле ниже.' : 'Сообщество выбрано. Данные Telegram загрузятся автоматически.');
   };
 
   const fetchTelegramInfo = async (rawLink = add.link) => {
@@ -756,7 +759,9 @@ export default function App() {
   const submitCommunity = async (event) => {
     event.preventDefault();
     const username = parseTelegramLink(add.link);
-    if (!username) return notify('Укажи корректную публичную ссылку t.me или @username.');
+    const isPrivateInvite = !username && Boolean(privateCommunityChatId) && /^(?:https?:\/\/)?(?:www\.)?(?:t\.me|telegram\.me)\/(?:\+[a-zA-Z0-9_-]+|joinchat\/[a-zA-Z0-9_-]+)\/?$/i.test(String(add.link || '').trim());
+    if (!username && !isPrivateInvite) return notify(privateCommunityChatId ? 'Вставь действующую пригласительную ссылку t.me/+… для закрытой группы.' : 'Укажи корректную публичную ссылку t.me или @username.');
+    const submitUsername = username || ('priv_' + String(privateCommunityChatId).replace(/\D/g, '').slice(-20));
     if (add.title.trim().length < 2) return notify('Название должно содержать минимум 2 символа.');
     if (!add.category_ids.length || add.category_ids.length > 3) return notify('Выбери от 1 до 3 категорий.');
     if (add.description.trim().length > 500) return notify('Описание слишком длинное.');
@@ -764,11 +769,12 @@ export default function App() {
     try {
       const avatar = await uploadAvatar();
       const submission = await api('submit', {
-        username, title: add.title.trim(), description: add.description.trim(),
+        username: submitUsername, link: add.link.trim(), private_chat_id: isPrivateInvite ? privateCommunityChatId : null, title: add.title.trim(), description: add.description.trim(),
         categories: add.category_ids.map(Number), kind: add.kind, card_theme: add.card_theme, card_emoji: null,
         tags: add.tags.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 5).join(','), avatar
       });
       setAdd({ title: '', link: '', description: '', category_ids: [], kind: 'channel', tags: '', card_theme: 'violet', card_emoji: null });
+      setPrivateCommunityChatId('');
       setAddCategoriesOpen(false);
       setImageFile(null); setImagePreview(''); setTelegramInfoLoaded(false); setTelegramAvatarLoaded(false);
       await reloadEverything(); setTab('profile-publications');
@@ -1132,11 +1138,11 @@ export default function App() {
               : connectedCommunities.length ? <div className="connected-communities-list">
                 {connectedCommunities.map(item => <button type="button" key={String(item.chat_id)} className="connected-community-option" disabled={item.status !== 'ready'} onClick={()=>selectConnectedCommunity(item)}>
                   <span className="connected-community-avatar">{(item.title || '?').slice(0,1).toUpperCase()}</span>
-                  <span className="connected-community-copy"><b>{item.title || 'Без названия'}</b><small>{item.status === 'ready' ? (item.kind === 'channel' ? 'Канал' : 'Группа') + (item.username ? ' · @' + item.username : '') : item.status === 'bot_needs_admin' ? 'Нужно выдать боту права администратора' : item.status === 'private_link_required' ? 'Нет публичной ссылки — нельзя добавить в каталог' : 'Не удалось проверить права'}</small></span>
+                  <span className="connected-community-copy"><b>{item.title || 'Без названия'}</b><small>{item.status === 'ready' ? (item.kind === 'channel' ? 'Канал' : 'Группа') + (item.username ? ' · @' + item.username : ' · Закрытое сообщество — нужна ссылка-приглашение') : item.status === 'bot_needs_admin' ? 'Нужно выдать боту права администратора' : 'Не удалось проверить права'}</small></span>
                   {item.status === 'ready' ? <Check size={17}/> : <ShieldCheck size={17}/>}
                 </button>)}
               </div> : <div className="connected-communities-empty">Пока нет подключённых сообществ. Добавь бота Bendor-X в свою группу или канал и выдай ему права администратора. Если бот уже был добавлен раньше, удали его и добавь снова, чтобы Telegram передал событие подключения.</div>}
-            <small className="connected-communities-note">В списке отображаются только сообщества, которые бот обнаружил и где Telegram подтвердил твои права администратора. Приватные сообщества без публичной ссылки пока нельзя отправить в каталог.</small>
+            <small className="connected-communities-note">В списке отображаются сообщества, которые бот обнаружил и где Telegram подтвердил твои права администратора. Для закрытого сообщества после выбора вставь пригласительную ссылку t.me/+… — она будет использоваться для перехода из каталога.</small>
           </div>}
         </div>
         <label>Тип сообщества</label><div className="choice-row"><button type="button" className={add.kind === 'channel' ? 'chosen' : ''} onClick={() => setAdd({...add,kind:'channel'})}>Канал</button><button type="button" className={add.kind === 'group' ? 'chosen' : ''} onClick={() => setAdd({...add,kind:'group'})}>Группа / чат</button></div>
@@ -1154,6 +1160,7 @@ export default function App() {
             {fetchingTelegramInfo ? 'Загружаем' : 'Повторить'}
           </button>
         </div>
+        {privateCommunityChatId && <small className="telegram-info-success"><ShieldCheck size={13}/> Закрытая группа выбрана. Вставь её пригласительную ссылку t.me/+… — название и описание уже получены из Telegram.</small>}
         {fetchingTelegramInfo && <small className="telegram-info-success"><LoaderCircle className="spin" size={13}/> Ссылка распознана — автоматически загружаем данные Telegram…</small>}
         {telegramInfoLoaded && <small className="telegram-info-success"><Check size={13}/> Данные Telegram загружены автоматически — поля ниже можно редактировать.</small>}
         <label>Название</label><input required minLength={2} maxLength={80} value={add.title} onChange={(e) => setAdd({...add,title:e.target.value})} placeholder="Название канала или группы"/>
