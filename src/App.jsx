@@ -1395,7 +1395,7 @@ export default function App() {
           {!featured && !item.is_external_promotion && <span className="community-meta"><span><ThumbsUp size={13}/>{fmt(item.votes)}</span><span><Flame size={13}/>{fmt(item.growth)} за 7 дней</span></span>}
         </span>
       </button>
-      {featured && (item.username || item.link) && <button type="button" className="featured-visit-button" onClick={() => openTelegram(item.link || item.username)}><ExternalLink size={15}/> Открыть сообщество</button>}
+      {featured && (item.username || item.link) && <button type="button" className="featured-visit-button" onClick={() => openTelegram(item.link || item.username)}>Открыть сообщество</button>}
       {!featured && !item.is_external_promotion && <div className="community-actions">
         {voteNoticeIds.has(Number(item.id))
           ? <span className="vote-button vote-confirmed" role="status">Вы проголосовали</span>
