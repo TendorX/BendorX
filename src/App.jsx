@@ -1237,7 +1237,7 @@ export default function App() {
             {connectedCommunitiesLoading ? <div className="connected-communities-empty"><LoaderCircle className="spin" size={18}/> Проверяем подключённые сообщества…</div>
               : connectedCommunities.length ? <div className="connected-communities-list">
                 {connectedCommunities.map(item => <button type="button" key={String(item.chat_id)} className="connected-community-option" disabled={item.status !== 'ready'} onClick={()=>selectConnectedCommunity(item)}>
-                  <span className="connected-community-avatar">{(item.title || '?').slice(0,1).toUpperCase()}</span>
+                  <span className="connected-community-avatar">{item.avatar_url ? <img src={item.avatar_url} alt="" referrerPolicy="no-referrer"/> : (item.title || '?').slice(0,1).toUpperCase()}</span>
                   <span className="connected-community-copy"><b>{item.title || 'Без названия'}</b><small>{item.status === 'ready' ? (item.kind === 'channel' ? 'Канал' : 'Группа') + (item.username ? ' · @' + item.username : ' · Закрытое сообщество — нужна ссылка-приглашение') : item.status === 'bot_needs_admin' ? 'Нужно выдать боту права администратора' : 'Не удалось проверить права'}</small></span>
                   {item.status === 'ready' ? <Check size={17}/> : <ShieldCheck size={17}/>}
                 </button>)}
@@ -1576,7 +1576,7 @@ export default function App() {
             {promoPostLoading ? <div className="connected-communities-empty"><LoaderCircle className="spin" size={18}/> Загружаем список…</div>
               : promoPostChats.length ? <div className="connected-communities-list promo-post-chat-list">
                 {promoPostChats.map(chat=><button type="button" key={String(chat.chat_id)} className="connected-community-option" onClick={()=>choosePromoPostChat(chat)}>
-                  <span className="connected-community-avatar">{chat.kind === 'channel' ? 'К' : 'Г'}</span>
+                  <span className="connected-community-avatar">{chat.avatar_url ? <img src={chat.avatar_url} alt="" referrerPolicy="no-referrer"/> : (chat.title || (chat.kind === 'channel' ? 'К' : 'Г')).slice(0,1).toUpperCase()}</span>
                   <span className="connected-community-copy"><b>{chat.title}</b><small>{chat.kind === 'channel' ? 'Канал' : 'Группа'}{chat.username ? ' · @'+chat.username : ''}</small></span><ChevronRight size={17}/>
                 </button>)}
               </div> : <div className="connected-communities-empty">Подходящих сообществ пока нет. Добавь бота в свою группу или канал и выдай ему право публиковать сообщения.</div>}
