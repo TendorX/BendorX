@@ -1735,3 +1735,23 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
 .catalog-scroll-top{position:fixed;z-index:45;right:max(16px,calc((100vw - 680px)/2 + 16px));bottom:calc(82px + env(safe-area-inset-bottom));display:grid;place-items:center;width:46px;height:46px;border:1px solid rgba(180,164,255,.55);border-radius:15px;background:linear-gradient(145deg,#765be0,#5140a9);color:#fff;box-shadow:0 7px 22px rgba(0,0,0,.38),0 0 18px rgba(133,105,255,.2);cursor:pointer;animation:catalog-top-appear .18s ease-out}
 .catalog-scroll-top:active{transform:scale(.94)}
 @keyframes catalog-top-appear{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+
+/* Выбор ранее подключённых Telegram-сообществ */
+.connected-communities-picker{margin:0 0 18px}
+.connected-communities-trigger{width:100%;min-height:48px;display:flex;align-items:center;justify-content:center;gap:9px;padding:11px 14px;border:1px solid #287cff66;border-radius:13px;background:linear-gradient(110deg,#087bff20,#087bff09);color:#d9e8ff;font-size:13px;font-weight:750}
+.connected-communities-trigger:disabled{opacity:.65}
+.connected-communities-trigger svg:last-child{margin-left:auto}
+.connected-communities-panel{margin-top:10px;padding:12px;border:1px solid #ffffff18;border-radius:15px;background:#101722;box-shadow:0 12px 32px #0005}
+.connected-communities-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;color:#f3f6fb;font-size:13px}
+.connected-communities-head button{display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:9px;background:#ffffff0d;color:#aebbd0}
+.connected-communities-list{display:grid;gap:7px}
+.connected-community-option{width:100%;display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #ffffff12;border-radius:12px;background:#ffffff06;color:#f4f7fb;text-align:left}
+.connected-community-option:disabled{opacity:.72;cursor:default}
+.connected-community-avatar{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:11px;background:#087bff22;color:#9bc8ff;font-weight:800}
+.connected-community-copy{min-width:0;flex:1;display:grid;gap:3px}
+.connected-community-copy b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.connected-community-copy small{color:#9ba9bd;font-size:10px;line-height:1.35}
+.connected-community-option>svg{flex:none;color:#77d6a0}
+.connected-communities-empty{display:flex;align-items:flex-start;gap:8px;padding:12px 4px;color:#b7c3d5;font-size:11px;line-height:1.5}
+.connected-communities-note{display:block;margin-top:10px;color:#8291a7;font-size:10px;line-height:1.45}
