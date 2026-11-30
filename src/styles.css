@@ -1769,3 +1769,20 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
 .promo-post-textarea{display:block;width:100%;min-height:180px;margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:#111720;color:#f4f7fb;font:inherit;font-size:12px;line-height:1.55;resize:vertical}
 .promo-post-textarea:focus{outline:none;border-color:#287cff99}
 .promo-post-selected{color:#8f9db1;font-size:10px;line-height:1.4}
+
+
+/* Управление сообществами: отдельные вкладки и быстрый поиск */
+.admin-communities-section{margin-top:24px}
+.admin-community-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
+.admin-community-tabs button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;padding:11px 7px;border:1px solid var(--line);border-radius:12px;background:#171d28;color:#aebbd0;font-size:11px;font-weight:700}
+.admin-community-tabs button.active{border-color:#287cff88;background:#087bff1b;color:#eaf2ff}
+.admin-community-tabs button span{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:20px;background:#ffffff12;color:inherit;font-size:10px}
+.admin-community-search{display:flex;align-items:center;gap:9px;margin:10px 0 14px;padding:0 11px;border:1px solid var(--line);border-radius:12px;background:#111720;color:#8291a7}
+.admin-community-search input{min-width:0;flex:1;border:0!important;background:transparent!important;box-shadow:none!important;padding-left:0!important}
+.admin-community-search input:focus{outline:none}
+.admin-community-search .text-action{white-space:nowrap}
+.admin-community-info{min-width:0;flex:1;display:grid;gap:4px}
+.admin-community-info>b{overflow-wrap:anywhere}
+.admin-community-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
+.admin-community-actions .secondary-button,.admin-community-actions .approve-button{padding:8px 10px;font-size:10px}
+@media(max-width:420px){.admin-community-tabs{gap:5px}.admin-community-tabs button{gap:4px;padding:10px 4px;font-size:10px}.admin-community-row{align-items:flex-start;gap:8px}.admin-community-actions{max-width:116px}.admin-community-actions .secondary-button,.admin-community-actions .approve-button{padding:7px 8px}}
