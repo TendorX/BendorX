@@ -679,14 +679,15 @@ export default function App() {
   }, [api, initData, me?.role]);
 
   const createAdminPromotion = async () => {
-    if (!promotionAdminCommunityId) return notify("Выберите одобренное сообщество.");
+    if (!promotionAdminCommunityId) { notify("Выберите одобренное сообщество."); return false; }
     setPromotionAdminSaving(true);
     try {
       await api("promotion_admin_create", { community_id: Number(promotionAdminCommunityId), duration_days: Number(promotionAdminDuration) });
       setPromotionAdminCommunityId("");
       await Promise.all([loadPromotionAdmin(), loadPromotions()]);
       notify("Баннер добавлен на главную.");
-    } catch (err) { notify(err.message || "Не удалось добавить баннер."); }
+      return true;
+    } catch (err) { notify(err.message || "Не удалось добавить баннер."); return false; }
     finally { setPromotionAdminSaving(false); }
   };
 
@@ -2092,7 +2093,7 @@ export default function App() {
             </select>
             <div className="promotion-admin-composer-actions">
               <button type="button" className="secondary-button" onClick={()=>setPromotionAdminAddOpen(false)}>Отмена</button>
-              <button type="button" className="primary-button" disabled={promotionAdminSaving||!promotionAdminCommunityId||promotionAdminRows.filter(row=>row.status==="active").length>=5} onClick={async()=>{await createAdminPromotion();setPromotionAdminAddOpen(false);}}>{promotionAdminSaving?"Добавление…":"Добавить баннер"}</button>
+              <button type="button" className="primary-button" disabled={promotionAdminSaving||!promotionAdminCommunityId||promotionAdminRows.filter(row=>row.status==="active").length>=5} onClick={async()=>{if(await createAdminPromotion())setPromotionAdminAddOpen(false);}}>{promotionAdminSaving?"Добавление…":"Добавить баннер"}</button>
             </div>
           </div>}
           <div className="promotion-admin-slots">
