@@ -2347,13 +2347,13 @@ export default function App() {
           {filteredAdminItems.length ? filteredAdminItems.map(item=>{
             const isDeleted = Boolean(item.deleted_at) || item.status === 'deleted';
             const isFrozen = !isDeleted && item.status === 'frozen';
-            return <div className={`my-pub admin-community-row ${isFrozen || isDeleted ? 'admin-community-priority' : ''}`} key={item.id}>
-              <button type="button" className="admin-community-open" onClick={()=>openAdminCommunity(item)} aria-label={`Открыть панель сообщества: ${item.title}`}>
+            return <div className={`my-pub admin-community-row ${isFrozen || isDeleted ? 'admin-community-priority' : ''}`} key={item.id} role="group" tabIndex={0} aria-label={`Карточка сообщества: ${item.title}. Нажмите, чтобы открыть.`} onClick={()=>openAdminCommunity(item)} onKeyDown={e=>{if(e.target===e.currentTarget&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openAdminCommunity(item);}}}>
+              <div className="admin-community-open">
                 {avatarUrl(item) ? <img className="admin-community-avatar" src={avatarUrl(item)} alt=""/> : <span className="admin-community-avatar admin-community-avatar-fallback">{(item.title || '?').slice(0,1).toUpperCase()}</span>}
                 <span className="admin-community-info"><b>{item.title}</b><small>{item.username && !String(item.username).startsWith('priv_') ? '@' + item.username : 'Закрытое сообщество'} · <span className={`status status-${item.status}`}>{STATUS[item.status]?.[0] || item.status}</span>{item.owner_verified && <> · <span className="status status-approved">Подтверждено</span></>}</small>
                 {(item.admin_action_reason || item.admin_action_at) && <small className="admin-community-reason">{item.admin_action_reason ? `Причина: ${item.admin_action_reason}` : ''}{item.admin_action_at ? ` · ${new Date(item.admin_action_at).toLocaleString('ru-RU')}` : ''}</small>}</span>
-              </button>
-              <div className="admin-community-actions">
+              </div>
+              <div className="admin-community-actions" onClick={e=>e.stopPropagation()}>
                 {!isDeleted && !isFrozen && item.status === 'approved' && <button className="secondary-button" onClick={()=>adminFreeze(item)}>Заморозить</button>}
                 {(isFrozen || isDeleted) && <button className="approve-button" onClick={()=>adminRestore(item)}>Восстановить</button>}
                 {!isDeleted && <button className="icon-button danger" aria-label={`Переместить в архив: ${item.title}`} title="Переместить в удалённые" onClick={()=>adminDelete(item)}><Trash2 size={16}/></button>}
