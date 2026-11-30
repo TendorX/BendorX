@@ -231,6 +231,25 @@ export default function App() {
     }
   };
 
+  // После возвращения в Mini App сбрасываем подтверждение выхода и восстанавливаем стрелку Telegram.
+  useEffect(() => {
+    const restoreBackButton = () => {
+      if (document.visibilityState !== 'visible') return;
+      setHomeExitArmed(false);
+      try { tg?.BackButton?.show?.(); } catch {}
+    };
+    window.addEventListener('focus', restoreBackButton);
+    window.addEventListener('pageshow', restoreBackButton);
+    document.addEventListener('visibilitychange', restoreBackButton);
+    try { tg?.onEvent?.('activated', restoreBackButton); } catch {}
+    return () => {
+      window.removeEventListener('focus', restoreBackButton);
+      window.removeEventListener('pageshow', restoreBackButton);
+      document.removeEventListener('visibilitychange', restoreBackButton);
+      try { tg?.offEvent?.('activated', restoreBackButton); } catch {}
+    };
+  }, []);
+
   const notify = useCallback((message) => {
     setToast(message);
     window.clearTimeout(notify.timer);
