@@ -50,6 +50,7 @@ function parseTelegramLink(raw) {
 
 export default function App() {
   const [tab, setTab] = useState('home');
+  const [homeExitArmed, setHomeExitArmed] = useState(false);
   const [showCatalogTopButton, setShowCatalogTopButton] = useState(false);
   const publicRequestIdRef = useRef(0);
   useEffect(() => {
@@ -627,14 +628,25 @@ export default function App() {
         return;
       }
 
-      // At the top of home, Back does nothing; when scrolled, it smoothly returns to the top.
-      window.history.pushState({ ...(window.history.state || {}), bendorxBack: true }, '');
-      if (window.scrollY > 8) window.scrollTo({ top: 0, behavior: 'smooth' });
+      // First Back while scrolled returns to the top. At the top, arm Telegram exit confirmation.
+      if (window.scrollY > 8) {
+        window.history.pushState({ ...(window.history.state || {}), bendorxBack: true }, '');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      if (!homeExitArmed) {
+        window.history.pushState({ ...(window.history.state || {}), bendorxBack: true }, '');
+        setHomeExitArmed(true);
+        notify('Нажмите «Назад» ещё раз, чтобы выйти из Bendor-X.');
+        try { tg?.BackButton?.hide?.(); } catch {}
+        return;
+      }
+      // Second Back with Telegram's BackButton hidden is intentionally allowed to close the Mini App.
     };
     window.addEventListener('popstate', onPopState);
     try {
-      // Keep Telegram BackButton visible even on home so Android Back is routed to the app.
-      tg?.BackButton?.show?.();
+      if (canHandleAppBack || !homeExitArmed) tg?.BackButton?.show?.();
+      else tg?.BackButton?.hide?.();
       tg?.BackButton?.onClick?.(handleAppBack);
     } catch {}
     return () => {
@@ -647,7 +659,7 @@ export default function App() {
     promoPostOpen, editingPublication, editSubmitting, selectedQueueItem,
     selectedPublication, rejecting, reportActionItem, communityAction,
     communityActionSaving, connectedCommunitiesOpen, addCategoriesOpen,
-    showThemePicker, searchOpen, mobileMenu
+    showThemePicker, searchOpen, mobileMenu, homeExitArmed, notify
   ]);
 
   useEffect(() => {
