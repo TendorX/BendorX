@@ -2083,9 +2083,9 @@ export default function App() {
           </div>
         </section>
       </div>}
-      {supportAdminOpen && <div className="modal-backdrop support-center-backdrop" onClick={()=>setSupportAdminOpen(false)}>
+      {supportAdminOpen && <div className="modal-backdrop support-center-backdrop" onClick={()=>{setSupportAdminOpen(false);setSupportAdminSelectedId(null);setSupportAdminReplyDraft('');}}>
         <section className="support-center-modal" role="dialog" aria-modal="true" aria-label="Техподдержка" onClick={e=>e.stopPropagation()}>
-          <button type="button" className="modal-close" onClick={()=>setSupportAdminOpen(false)} aria-label="Закрыть"><X size={18}/></button>
+          <button type="button" className="modal-close" onClick={()=>{setSupportAdminOpen(false);setSupportAdminSelectedId(null);setSupportAdminReplyDraft('');}} aria-label="Закрыть"><X size={18}/></button>
           <div className="support-center-heading"><div><span className="support-ticket-number">РАБОТА С ОБРАЩЕНИЯМИ</span><h2><Headset size={20}/> Техподдержка {supportAdminUnread && <i className="support-unread-dot"/>}</h2><p>Новые обращения остаются в рабочей очереди, решённые — в архиве.</p></div><button type="button" className="text-action" onClick={()=>loadAdmin().catch(err=>notify(err.message))}><RefreshCw size={14}/> Обновить</button></div>
           <div className="support-admin-tabs">
             <button type="button" className={supportAdminView==='active'?'active':''} onClick={()=>setSupportAdminView('active')}>Активные <span>{supportAdminTickets.filter(t=>!['resolved','closed'].includes(t.status)).length}</span></button>
