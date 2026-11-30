@@ -1712,7 +1712,7 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
 .moderation-action-modal textarea{display:block;width:100%;min-height:82px;margin:8px 0 14px;padding:12px;border:1px solid var(--line);border-radius:11px;background:#13161c;color:#fff;font:inherit;font-size:12px;resize:vertical}
 .moderation-action-modal .queue-detail-actions{margin-top:18px}
 .moderation-action-modal .queue-detail-actions button{min-width:0}
-@media(max-width:560px){.admin-community-row{align-items:flex-start;flex-direction:column}.admin-community-actions{width:100%;justify-content:flex-start}.moderation-action-modal .queue-detail-actions{flex-direction:column}}
+@media(max-width:560px){.admin-community-row{align-items:stretch;flex-direction:column}.admin-community-actions{align-self:stretch;width:100%;max-width:none;justify-content:flex-end}.moderation-action-modal .queue-detail-actions{flex-direction:column}}
 
 
 /* Переработанный каталог категорий: компактный список вместо сетки плиток */
@@ -1792,13 +1792,13 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
 .admin-community-info>b{overflow-wrap:anywhere}
 .admin-community-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
 .admin-community-actions .secondary-button,.admin-community-actions .approve-button{padding:8px 10px;font-size:10px}
-@media(max-width:420px){.admin-community-tabs{gap:5px}.admin-community-tabs button{gap:4px;padding:10px 4px;font-size:10px}.admin-community-row{align-items:flex-start;gap:8px}.admin-community-actions{max-width:116px}.admin-community-actions .secondary-button,.admin-community-actions .approve-button{padding:7px 8px}}
+@media(max-width:420px){.admin-community-tabs{gap:5px}.admin-community-tabs button{gap:4px;padding:10px 4px;font-size:10px}.admin-community-row{align-items:stretch;gap:8px}.admin-community-actions{width:100%;max-width:none;justify-content:flex-end}.admin-community-actions .secondary-button,.admin-community-actions .approve-button{padding:7px 8px}}
 
 .admin-detail-status{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:18px 0 4px}
 .admin-detail-status small{color:var(--muted);font-size:12px;line-height:1.5}
 .admin-detail-actions{display:flex;flex-wrap:wrap;gap:8px}
 .admin-detail-actions button{flex:1 1 auto}
-@media(max-width:560px){.admin-community-row{gap:8px;padding:12px}.admin-community-avatar{width:46px;height:46px;border-radius:12px}.admin-community-open{gap:9px}.admin-community-actions{max-width:46%;gap:5px!important}.admin-community-actions .secondary-button,.admin-community-actions .approve-button{padding:7px 8px;font-size:9px}.admin-community-actions .icon-button{width:32px;height:32px}}
+@media(max-width:560px){.admin-community-row{gap:8px;padding:12px}.admin-community-avatar{width:46px;height:46px;border-radius:12px}.admin-community-open{gap:9px}.admin-community-actions{align-self:stretch;width:100%;max-width:none;justify-content:flex-end;gap:5px!important}.admin-community-actions .secondary-button,.admin-community-actions .approve-button{padding:7px 8px;font-size:9px}.admin-community-actions .icon-button{width:32px;height:32px}}
 
 
 /* Расширенная карточка управления сообществом */
