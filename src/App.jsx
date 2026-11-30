@@ -157,6 +157,9 @@ export default function App() {
   const surprisePopupRef = useRef(null);
   const [voteNoticeIds, setVoteNoticeIds] = useState(() => new Set());
   const [notesDeleting, setNotesDeleting] = useState(false);
+  const [adminInsights, setAdminInsights] = useState(null);
+  const [adminInsightsLoading, setAdminInsightsLoading] = useState(false);
+  const [adminEditReason, setAdminEditReason] = useState('');
 
   const initData = tg?.initData || '';
   const telegramUser = tg?.initDataUnsafe?.user || null;
@@ -541,8 +544,27 @@ export default function App() {
     setDetails(item);
   };
 
-  const openAdminCommunity = (item) => {
+  const openAdminCommunity = async (item) => {
     setDetails({ ...item, is_admin_preview: true });
+    setAdminInsights(null);
+    setAdminInsightsLoading(true);
+    try { setAdminInsights(await api('admin_community_insights', { id: item.id })); }
+    catch (err) { notify(err.message || 'Не удалось загрузить историю сообщества.'); }
+    finally { setAdminInsightsLoading(false); }
+  };
+
+  const openAdminEdit = (item) => {
+    setAdminEditReason('');
+    setEditingPublication({ ...item, is_admin_edit: true });
+    setEditDraft({
+      title: item.title || '',
+      description: item.description || '',
+      kind: item.kind === 'channel' ? 'channel' : 'group',
+      category_ids: (item.category_ids || (item.category_id ? [item.category_id] : [])).map(Number),
+      avatar_path: item.avatar_path || ''
+    });
+    setEditImageFile(null);
+    setEditImagePreview('');
   };
 
   const openPublication = async (item) => {
@@ -614,14 +636,27 @@ export default function App() {
     setEditSubmitting(true);
     try {
       const avatarPath = await uploadEditAvatar();
-      await api('submit_edit', {
-        id: editingPublication.id,
-        title: editDraft.title.trim(),
-        description: editDraft.description.trim(),
-        kind: editDraft.kind,
-        categories: editDraft.category_ids,
-        avatar_path: avatarPath
-      });
+      if (editingPublication.is_admin_edit) {
+        if (adminEditReason.trim().length < 3) return notify('Укажи причину административного изменения (минимум 3 символа).');
+        await api('admin_edit_community', {
+          id: editingPublication.id,
+          title: editDraft.title.trim(),
+          description: editDraft.description.trim(),
+          kind: editDraft.kind,
+          categories: editDraft.category_ids,
+          avatar_path: avatarPath,
+          reason: adminEditReason.trim()
+        });
+      } else {
+        await api('submit_edit', {
+          id: editingPublication.id,
+          title: editDraft.title.trim(),
+          description: editDraft.description.trim(),
+          kind: editDraft.kind,
+          categories: editDraft.category_ids,
+          avatar_path: avatarPath
+        });
+      }
       setEditingPublication(null);
       setEditDraft(null);
       setEditImageFile(null);
@@ -630,7 +665,13 @@ export default function App() {
       if (selectedPublication?.id === editingPublication.id) {
         setSelectedPublication((current) => current ? { ...current, edit_status: 'pending' } : current);
       }
-      notify('Изменения отправлены на модерацию. Текущий профиль пока остаётся опубликованным.');
+      if (editingPublication.is_admin_edit) {
+        setAdminEditReason('');
+        setDetails(null);
+        notify('Профиль сообщества обновлён. Отчёт отправлен в админскую группу.');
+      } else {
+        notify('Изменения отправлены на модерацию. Текущий профиль пока остаётся опубликованным.');
+      }
     } catch (err) {
       notify(err.message || 'Не удалось отправить изменения');
     } finally {
@@ -1643,7 +1684,7 @@ export default function App() {
           <button className="modal-close" type="button" onClick={()=>setEditingPublication(null)} aria-label="Закрыть"><X size={18}/></button>
           <div className="eyebrow">РЕДАКТИРОВАНИЕ СООБЩЕСТВА</div>
           <h2>Обновить профиль</h2>
-          <p className="edit-community-intro">Изменения сначала проверит модератор. До одобрения прежняя версия останется в каталоге, а голоса и рейтинг сохранятся.</p>
+          <p className="edit-community-intro">{editingPublication.is_admin_edit ? 'Администратор может обновить профиль напрямую. Изменения сразу появятся в каталоге, а действие попадёт в историю и отчётную группу.' : 'Изменения сначала проверит модератор. До одобрения прежняя версия останется в каталоге, а голоса и рейтинг сохранятся.'}</p>
           <form onSubmit={submitCommunityEdit}>
             <label>Название сообщества</label>
             <input required maxLength={80} value={editDraft.title} onChange={(e)=>setEditDraft((current)=>({...current,title:e.target.value}))}/>
@@ -1666,6 +1707,7 @@ export default function App() {
                 <span>{item.icon || '•'} {item.title}</span>
               </label>)}
             </div>
+            {editingPublication.is_admin_edit && <><label>Причина изменения (обязательно)</label><textarea rows={2} maxLength={500} value={adminEditReason} onChange={(e)=>setAdminEditReason(e.target.value)} placeholder="Например: исправление ошибочного описания"/></>}
             <label>Фотография сообщества</label>
             <div className="edit-avatar-row">
               <div className="edit-avatar-preview">{editImagePreview ? <img src={editImagePreview} alt="Предпросмотр"/> : avatarUrl(editingPublication) ? <img src={avatarUrl(editingPublication)} alt="Текущая фотография"/> : (editDraft.title || '?').slice(0,1).toUpperCase()}</div>
@@ -1673,7 +1715,7 @@ export default function App() {
             </div>
             <div className="edit-community-actions">
               <button type="button" className="secondary-button" disabled={editSubmitting} onClick={()=>setEditingPublication(null)}>Отмена</button>
-              <button type="submit" className="primary-button" disabled={editSubmitting}>{editSubmitting ? <><LoaderCircle className="spin" size={15}/> Отправляем…</> : <><Send size={15}/> Отправить на модерацию</>}</button>
+              <button type="submit" className="primary-button" disabled={editSubmitting || (editingPublication.is_admin_edit && adminEditReason.trim().length < 3)}>{editSubmitting ? <><LoaderCircle className="spin" size={15}/> Сохраняем…</> : editingPublication.is_admin_edit ? <><Check size={15}/> Сохранить изменения</> : <><Send size={15}/> Отправить на модерацию</>}</button>
             </div>
           </form>
         </section>
@@ -1769,7 +1811,22 @@ export default function App() {
       {details && <div className="modal-backdrop" onClick={()=>setDetails(null)}><section className={`detail-modal card-theme-${CARD_THEMES.some((theme) => theme.id === details.card_theme) ? details.card_theme : 'default'} ${avatarUrl(details) ? 'detail-modal-art' : ''}`} style={avatarUrl(details) ? {'--community-art': `url("${avatarUrl(details)}")`} : undefined} onClick={(e)=>e.stopPropagation()}><div className="detail-modal-top-actions">
           {!details.is_admin_preview && <button className="modal-report" type="button" onClick={()=>{setReportCategory('spam');setReportReason('');setReportOpen(true);}} aria-label="Пожаловаться на сообщество" title="Пожаловаться"><CircleAlert size={18}/></button>}
           <button className="modal-close" onClick={()=>setDetails(null)} aria-label="Закрыть"><X size={18}/></button>
-        </div><div className="detail-modal-scroll"><div className="detail-avatar">{avatarUrl(details)?<img src={avatarUrl(details)} alt=""/>:(details.title||'?').slice(0,1)}</div><div className="eyebrow">{details.category || categoryLabel(details.category_id)}</div><h2>{details.title}</h2><p className="detail-username">@{details.username}</p><p>{details.description || 'Описание не добавлено.'}</p><div className="detail-stats"><Metric icon={Trophy} value={fmt(details.rank)} label="Место"/><Metric icon={ThumbsUp} value={fmt(details.votes)} label="Голоса"/><Metric icon={Flame} value={`+${fmt(details.growth)}`} label="За неделю"/></div>{details.is_admin_preview ? <><div className="admin-detail-status"><span className={`status status-${details.status}`}>{STATUS[details.status]?.[0] || details.status}</span>{details.admin_action_reason && <small>Причина последнего действия: {details.admin_action_reason}</small>}</div><div className="detail-actions admin-detail-actions"><button className="primary-button" onClick={()=>openCommunityTelegram(details)}>Открыть в Telegram <ExternalLink size={15}/></button>{(details.status === 'frozen' || details.status === 'deleted' || details.deleted_at) && <button className="approve-button" onClick={()=>adminRestore(details)}>Восстановить</button>}{!details.deleted_at && details.status !== 'deleted' && details.status === 'approved' && <button className="secondary-button" onClick={()=>adminFreeze(details)}>Заморозить</button>}{!details.deleted_at && details.status !== 'deleted' && <button className="secondary-button" onClick={()=>adminDelete(details)}>В архив</button>}{(details.deleted_at || details.status === 'deleted') && <button className="reject-button" onClick={()=>adminPurge(details)}>Удалить окончательно</button>}</div></> : <div className="detail-actions"><button className={`secondary-button favorite-detail-button ${favoriteIds.has(Number(details.id)) ? 'favorite-selected' : ''}`} onClick={()=>changeFavorite(details.id)}><Bookmark size={16}/>{favoriteIds.has(Number(details.id))?'Убрать из избранного':'Добавить в избранное'}</button><button className="primary-button" onClick={()=>changeVote(details.id)}>{votedIds.has(Number(details.id))?'Отменить голос':'Проголосовать'}</button><button className="secondary-button" onClick={()=>openCommunityTelegram(details)}>Открыть в Telegram <ExternalLink size={15}/></button></div>}</div></section></div>}
+        </div><div className="detail-modal-scroll"><div className="detail-avatar">{avatarUrl(details)?<img src={avatarUrl(details)} alt=""/>:(details.title||'?').slice(0,1)}</div><div className="eyebrow">{details.category || categoryLabel(details.category_id)}</div><h2>{details.title}</h2><p className="detail-username">@{details.username}</p><p>{details.description || 'Описание не добавлено.'}</p><div className="detail-stats"><Metric icon={Trophy} value={fmt(details.rank)} label="Место"/><Metric icon={ThumbsUp} value={fmt(details.votes)} label="Голоса"/><Metric icon={Flame} value={`+${fmt(details.growth)}`} label="За неделю"/></div>{details.is_admin_preview ? <><div className="admin-detail-status"><span className={`status status-${details.status}`}>{STATUS[details.status]?.[0] || details.status}</span>{details.admin_action_reason && <small>Причина последнего действия: {details.admin_action_reason}</small>}</div>
+          <section className="admin-insights-panel">
+            <div className="admin-insights-heading"><b>Статистика и история</b><button type="button" className="text-action" onClick={()=>openAdminCommunity(details)}><RefreshCw size={13}/> Обновить</button></div>
+            {adminInsightsLoading ? <small className="admin-insights-muted">Загружаем данные…</small> : adminInsights ? <>
+              <div className="admin-insights-grid">
+                <div><b>{fmt(adminInsights.clicks_all)}</b><small>Переходы всего</small></div>
+                <div><b>{fmt(adminInsights.clicks_week)}</b><small>Переходы за 7 дней</small></div>
+                <div><b>{fmt(adminInsights.votes_all)}</b><small>Голоса</small></div>
+                <div><b>{fmt(adminInsights.reports_count)}</b><small>Жалобы</small></div>
+              </div>
+              <div className="admin-history-list"><b>Последние действия</b>
+                {adminInsights.history?.length ? adminInsights.history.map((entry)=><div className="admin-history-item" key={entry.id}><span>{entry.label}</span><small>{entry.at ? new Date(entry.at).toLocaleString('ru-RU') : 'Дата неизвестна'}{entry.actor ? ' · '+entry.actor : ''}</small>{entry.reason && <small>Причина: {entry.reason}</small>}</div>) : <small className="admin-insights-muted">История пока пустая.</small>}
+              </div>
+            </> : <small className="admin-insights-muted">Не удалось загрузить статистику.</small>}
+          </section>
+          <div className="detail-actions admin-detail-actions"><button className="primary-button" onClick={()=>openCommunityTelegram(details)}>Открыть в Telegram <ExternalLink size={15}/></button>{!details.deleted_at && details.status !== 'deleted' && <button className="secondary-button" onClick={()=>openAdminEdit(details)}><Pencil size={15}/> Редактировать</button>}{(details.status === 'frozen' || details.status === 'deleted' || details.deleted_at) && <button className="approve-button" onClick={()=>adminRestore(details)}>Восстановить</button>}{!details.deleted_at && details.status === 'approved' && <button className="secondary-button" onClick={()=>adminFreeze(details)}>Заморозить</button>}{!details.deleted_at && details.status !== 'deleted' && <button className="secondary-button" onClick={()=>adminDelete(details)}>В архив</button>}{(details.deleted_at || details.status === 'deleted') && <button className="reject-button" onClick={()=>adminPurge(details)}>Удалить окончательно</button>}</div></> : <div className="detail-actions"><button className={`secondary-button favorite-detail-button ${favoriteIds.has(Number(details.id)) ? 'favorite-selected' : ''}`} onClick={()=>changeFavorite(details.id)}><Bookmark size={16}/>{favoriteIds.has(Number(details.id))?'Убрать из избранного':'Добавить в избранное'}</button><button className="primary-button" onClick={()=>changeVote(details.id)}>{votedIds.has(Number(details.id))?'Отменить голос':'Проголосовать'}</button><button className="secondary-button" onClick={()=>openCommunityTelegram(details)}>Открыть в Telegram <ExternalLink size={15}/></button></div>}</div></section></div>}
       {reportOpen && details && <div className="modal-backdrop report-modal-backdrop" onClick={()=>!reportSubmitting && setReportOpen(false)}>
         <section className="report-modal" onClick={(e)=>e.stopPropagation()}>
           <button className="modal-close" type="button" onClick={()=>setReportOpen(false)} disabled={reportSubmitting} aria-label="Закрыть"><X size={18}/></button>
