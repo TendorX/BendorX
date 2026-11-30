@@ -1607,7 +1607,7 @@ export default function App() {
     const selected = supportTickets.find((ticket) => Number(ticket.id) === Number(supportSelectedTicketId));
     return (
       <>
-        <PageHeader eyebrow="ПОМОЩЬ И ПОДДЕРЖКА" title="Техподдержка" subtitle="Задай вопрос команде Bendor-X и следи за ответами здесь."/>
+        <PageHeader eyebrow="ПОМОЩЬ И ПОДДЕРЖКА" title="Техподдержка" subtitle="Задайте вопрос команде Bendor-X и следите за ответами здесь."/>
         {!initData ? <TelegramGate/> : <div className="support-page">
           {selected ? <>
             <button className="pub-back-link support-back-link" onClick={() => { setSupportSelectedTicketId(null); setSupportReplyDraft(''); }}><ArrowLeft size={16}/> Все обращения</button>
@@ -1621,13 +1621,13 @@ export default function App() {
                 <p>{message.body}</p>
               </article>)}
             </div>
-            {['resolved','closed'].includes(selected.status) && <div className="support-resolved-note">Обращение отмечено как решённое. Если вопрос остался, напиши новое сообщение — мы откроем его повторно.</div>}
+            {['resolved','closed'].includes(selected.status) && <div className="support-resolved-note">Обращение отмечено как решённое. Если вопрос остался, отправьте новое сообщение — мы откроем обращение повторно.</div>}
             <form className="support-reply-form" onSubmit={replySupportTicket}>
-              <textarea value={supportReplyDraft} onChange={(e)=>setSupportReplyDraft(e.target.value)} rows={3} maxLength={4000} placeholder="Напиши сообщение или уточнение…"/>
+              <textarea value={supportReplyDraft} onChange={(e)=>setSupportReplyDraft(e.target.value)} rows={3} maxLength={4000} placeholder="Напишите сообщение или уточнение…"/>
               <div><small>{supportReplyDraft.length}/4000</small><button className="primary-button" type="submit" disabled={supportSending || supportReplyDraft.trim().length < 2}>{supportSending ? <LoaderCircle className="spin" size={15}/> : <Send size={15}/>} Отправить</button></div>
             </form>
           </> : <>
-            <div className="support-intro-card"><span className="support-intro-icon"><Headset size={22}/></span><div><b>Мы на связи</b><p>Опиши проблему или задай вопрос. Ответ команды появится в этом разделе, а о новом ответе мы дополнительно уведомим тебя.</p></div></div>
+            <div className="support-intro-card"><span className="support-intro-icon"><Headset size={22}/></span><div><b>Мы на связи</b><p>Опишите проблему или задайте вопрос. Ответ команды появится в этом разделе, а о новом ответе мы дополнительно уведомим Вас.</p></div></div>
             <button className="support-new-button" onClick={()=>setSupportCreateOpen(!supportCreateOpen)}><Plus size={17}/>{supportCreateOpen ? 'Скрыть форму' : 'Создать обращение'}</button>
             {supportCreateOpen && <form className="support-create-form" onSubmit={createSupportTicket}>
               <label>Тема обращения</label>
