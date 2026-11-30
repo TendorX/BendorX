@@ -218,6 +218,8 @@ export default function App() {
     if (mobileMenu) { setMobileMenu(false); return; }
     if (profilePage !== 'main') { setProfilePage('main'); return; }
     if (tab !== 'home') { setTab('home'); return; }
+    // Keep Telegram's native BackButton active on home and refresh data instead of closing the Mini App.
+    refresh(true);
   };
 
   const notify = useCallback((message) => {
@@ -631,8 +633,8 @@ export default function App() {
     };
     window.addEventListener('popstate', onPopState);
     try {
-      if (canHandleAppBack) tg?.BackButton?.show?.();
-      else tg?.BackButton?.hide?.();
+      // Keep Telegram BackButton visible even on home so Android Back is routed to the app.
+      tg?.BackButton?.show?.();
       tg?.BackButton?.onClick?.(handleAppBack);
     } catch {}
     return () => {
