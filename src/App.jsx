@@ -2353,11 +2353,11 @@ export default function App() {
                 <span className="admin-community-info"><b>{item.title}</b><small>{item.username && !String(item.username).startsWith('priv_') ? '@' + item.username : 'Закрытое сообщество'} · <span className={`status status-${item.status}`}>{STATUS[item.status]?.[0] || item.status}</span>{item.owner_verified && <> · <span className="status status-approved">Подтверждено</span></>}</small>
                 {(item.admin_action_reason || item.admin_action_at) && <small className="admin-community-reason">{item.admin_action_reason ? `Причина: ${item.admin_action_reason}` : ''}{item.admin_action_at ? ` · ${new Date(item.admin_action_at).toLocaleString('ru-RU')}` : ''}</small>}</span>
               </button>
-              <div className="admin-community-actions" onClick={e=>e.stopPropagation()}>
-                {!isDeleted && !isFrozen && item.status === 'approved' && <button className="secondary-button" onClick={()=>adminFreeze(item)}>Заморозить</button>}
-                {(isFrozen || isDeleted) && <button className="approve-button" onClick={()=>adminRestore(item)}>Восстановить</button>}
-                {!isDeleted && <button className="icon-button danger" aria-label={`Переместить в архив: ${item.title}`} title="Переместить в удалённые" onClick={()=>adminDelete(item)}><Trash2 size={16}/></button>}
-                {isDeleted && <button className="icon-button danger" aria-label={`Удалить окончательно: ${item.title}`} title="Удалить окончательно" onClick={()=>adminPurge(item)}><Trash2 size={16}/></button>}
+              <div className="admin-community-actions">
+                {!isDeleted && !isFrozen && item.status === 'approved' && <button className="secondary-button" onClick={e=>{e.stopPropagation();adminFreeze(item);}}>Заморозить</button>}
+                {(isFrozen || isDeleted) && <button className="approve-button" onClick={e=>{e.stopPropagation();adminRestore(item);}}>Восстановить</button>}
+                {!isDeleted && <button className="icon-button danger" aria-label={`Переместить в архив: ${item.title}`} title="Переместить в удалённые" onClick={e=>{e.stopPropagation();adminDelete(item);}}><Trash2 size={16}/></button>}
+                {isDeleted && <button className="icon-button danger" aria-label={`Удалить окончательно: ${item.title}`} title="Удалить окончательно" onClick={e=>{e.stopPropagation();adminPurge(item);}}><Trash2 size={16}/></button>}
               </div>
             </div>;
           }) : <EmptyState text={adminCommunityQuery ? "Ничего не найдено." : adminCommunityTab==='deleted' ? "Архив удалённых сообществ пуст." : adminCommunityTab==='frozen' ? "Замороженных сообществ нет." : "Активных сообществ нет."}/>} 
