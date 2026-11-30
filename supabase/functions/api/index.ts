@@ -739,9 +739,7 @@ Deno.serve(async (req: Request) => {
               body: JSON.stringify({ chat_id: chat.chat_id, user_id: tid }),
             });
             const memberPayload = await memberResponse.json().catch(() => null);
-            if (!memberResponse.ok || memberPayload?.ok !== true) {
-              return { ...base, status: "verification_failed" };
-            }
+            if (!memberResponse.ok || memberPayload?.ok !== true) return null;
             const memberStatus = memberPayload.result?.status;
             if (!["creator", "administrator"].includes(String(memberStatus))) return null;
 
@@ -761,7 +759,7 @@ Deno.serve(async (req: Request) => {
               status: username ? "ready" : "private_link_required",
             };
           } catch {
-            return { ...base, status: "verification_failed" };
+            return null;
           }
         }));
 
