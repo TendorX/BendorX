@@ -1322,13 +1322,13 @@ export default function App() {
     setPromotionCarouselTransition(false);
     setPromotionCarouselIndex(promotionSlides.length > 1 ? 1 : 0);
     promotionCarouselMovingRef.current = false;
+    let secondFrame = 0;
     const firstFrame = window.requestAnimationFrame(() => {
-      const secondFrame = window.requestAnimationFrame(() => setPromotionCarouselTransition(true));
-      window.__promotionCarouselSecondFrame = secondFrame;
+      secondFrame = window.requestAnimationFrame(() => setPromotionCarouselTransition(true));
     });
     return () => {
       window.cancelAnimationFrame(firstFrame);
-      if (window.__promotionCarouselSecondFrame) window.cancelAnimationFrame(window.__promotionCarouselSecondFrame);
+      if (secondFrame) window.cancelAnimationFrame(secondFrame);
     };
   }, [promotionSlides.length]);
   useEffect(() => {
