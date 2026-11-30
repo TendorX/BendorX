@@ -897,6 +897,7 @@ Deno.serve(async (req: Request) => {
               title: cleanText(freshChat?.title || base.title, 120) || base.title,
               description: cleanText(freshChat?.description || "", 500),
               username,
+              invite_link: cleanText(freshChat?.invite_link || "", 300) || null,
               avatar_url: avatarUrl,
               status: "ready",
               is_private: !username,
@@ -1444,13 +1445,18 @@ Deno.serve(async (req: Request) => {
           const submittedUsername = cleanText(body.username, 40).replace(/^@/, "").toLowerCase();
           if (privateChatId) {
             if (actualUsername) throw new ApiError(400, "Выбранное сообщество не является закрытой группой.");
-          } else if (!actualUsername || actualUsername !== submittedUsername) {
-            throw new ApiError(403, "Ссылка не совпадает с сообществом, выбранным из списка Telegram.");
+            // Для закрытой группы подтверждаем владельца автоматически только если
+            // ссылка совпадает с invite_link, который Telegram вернул именно этому боту.
+            botVerifiedConnection = Boolean(freshChat.invite_link && String(freshChat.invite_link) === submittedLink);
+          } else {
+            if (!actualUsername || actualUsername !== submittedUsername) {
+              throw new ApiError(403, "Ссылка не совпадает с сообществом, выбранным из списка Telegram.");
+            }
+            botVerifiedConnection = true;
           }
           if (trackedChat.chat_type === "channel" && botMember.status !== "creator" && botMember.can_post_messages !== true) {
             throw new ApiError(403, "Боту нужно разрешить публикацию сообщений в канале.");
           }
-          botVerifiedConnection = true;
         }
         const tags = String(body.tags ?? "")
           .split(",")
