@@ -484,6 +484,10 @@ export default function App() {
     try {
       await api('support_admin_status', { ticket_id: ticketId, status });
       await loadAdmin();
+      if (status === 'resolved') {
+        setSupportAdminSelectedId(null);
+        setSupportAdminReplyDraft('');
+      }
       notify(status === 'resolved' ? 'Обращение отмечено решённым.' : 'Статус обращения обновлён.');
     } catch (err) { notify(err.message || 'Не удалось изменить статус.'); }
   };
@@ -1737,7 +1741,7 @@ export default function App() {
               <span className={'support-status support-status-' + ticket.status}>{supportStatusLabel(ticket.status)}</span>
             </button>)}</div>
             {supportAdminTickets.filter(ticket=>Number(ticket.id)===Number(supportAdminSelectedId)).map(ticket=><div className="support-admin-detail" key={ticket.id}>
-              <div className="support-admin-detail-head"><div><b>Обращение №{ticket.id}</b><small>{ticket.user_name}{ticket.user_username ? ' · @'+ticket.user_username : ''} · {supportCategoryLabel(ticket.category)}</small></div><span className={'support-status support-status-' + ticket.status}>{supportStatusLabel(ticket.status)}</span></div>
+              <div className="support-admin-detail-head"><div><b>Обращение №{ticket.id}</b><small>{ticket.user_name}{ticket.user_username ? ' · @'+ticket.user_username : ''} · {supportCategoryLabel(ticket.category)}</small></div><span className={'support-status support-status-' + ticket.status}>{supportStatusLabel(ticket.status)}</span><button type="button" className="text-action" onClick={()=>{setSupportAdminSelectedId(null);setSupportAdminReplyDraft('');}}>Свернуть</button></div>
               <div className="support-conversation support-admin-conversation">{(ticket.messages||[]).map(message=><article className={'support-message ' + (message.sender_role==='staff'?'support-message-staff':'support-message-user')} key={message.id}><div className="support-message-meta"><b>{message.sender_role==='staff'?'Техподдержка':ticket.user_name}</b><time>{new Date(message.created_at).toLocaleString('ru-RU')}</time></div><p>{message.body}</p></article>)}</div>
               {canManage ? <>
                 <form className="support-reply-form" onSubmit={replyAdminSupportTicket}><textarea rows={3} maxLength={4000} value={supportAdminReplyDraft} onChange={e=>setSupportAdminReplyDraft(e.target.value)} placeholder="Ответ пользователю…"/><div><small>{supportAdminReplyDraft.length}/4000</small><button className="primary-button" type="submit" disabled={supportAdminSending || supportAdminReplyDraft.trim().length<2}>{supportAdminSending?<LoaderCircle className="spin" size={15}/>:<Send size={15}/>} Ответить</button></div></form>
