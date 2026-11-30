@@ -978,7 +978,7 @@ export default function App() {
         <span className="community-copy">
           <strong>{item.title}</strong>
           {badge && <span className="community-card-badge">{badge}</span>}
-          <small>{item.username ? `@${item.username}` : ''} <i>·</i> {item.category || categoryLabel(item.category_id)}</small>
+          <small>{item.username && !String(item.username).startsWith('priv_') ? `@${item.username}` : 'Закрытое сообщество'} <i>·</i> {item.category || categoryLabel(item.category_id)}</small>
           {!compact && <span className="community-description">{item.description || 'Описание пока не добавлено.'}</span>}
           {!item.is_external_promotion && <span className="community-meta"><span><ThumbsUp size={13}/>{fmt(item.votes)}</span><span><Flame size={13}/>{fmt(item.growth)} за 7 дней</span></span>}
         </span>
@@ -1058,7 +1058,7 @@ export default function App() {
               {surpriseState.track.map((item, index) => <div ref={index === surpriseState.winnerIndex ? surpriseWinnerRef : undefined} className={"surprise-reel-item" + (index === surpriseState.winnerIndex ? " winner" : "")} key={index}>
                 {avatarUrl(item) ? <img src={avatarUrl(item)} alt=""/> : <span className="surprise-avatar-fallback">{(item.title || "?").slice(0,1).toUpperCase()}</span>}
                 <b>{item.title || "Сообщество"}</b>
-                <small>{item.username ? "@" + item.username : "Telegram"}</small>
+                <small>{item.username && !String(item.username).startsWith('priv_') ? '@' + item.username : 'Закрытое сообщество'}</small>
               </div>)}
             </div>
           </div>
@@ -1224,7 +1224,7 @@ export default function App() {
                 <td><span className={`leaderboard-place place-${index+1}`}>{index===0 && <Crown className="leaderboard-crown" size={17} strokeWidth={2.4}/>}<span>{index+1}</span></span></td>
                 <td><button className="leaderboard-channel" onClick={()=>openCommunity(item)}>
                   {avatarUrl(item)?<img src={avatarUrl(item)} alt=""/>:<span className="avatar fallback">{(item.title||'?').slice(0,1).toUpperCase()}</span>}
-                  <span><b>{item.title}</b><small>@{item.username||'telegram'} · {item.category||categoryLabel(item.category_id)}</small></span>
+                  <span><b>{item.title}</b><small>{item.username && !String(item.username).startsWith('priv_') ? '@' + item.username : 'Закрытое сообщество'} · {item.category||categoryLabel(item.category_id)}</small></span>
                 </button></td>
                 <td><strong className="leaderboard-score">{fmt(item.metric_value)}</strong></td>
               </tr>
@@ -1260,7 +1260,7 @@ export default function App() {
 
   const renderMyPublications = () => renderProfileSubpage(
     'publications', 'Мои публикации', 'Нажми на публикацию, чтобы открыть её статистику.',
-    <div className="my-pubs">{myCommunities.length ? myCommunities.map((item)=><button className="my-pub my-pub-button" key={item.id} onClick={()=>openPublication(item)}><div className="my-pub-main"><b>{item.title}</b><small>@{item.username || 'telegram'} · {fmt(item.votes)} голосов</small>{item.edit_status === 'pending' && <small className="edit-status-note">Изменения профиля на модерации</small>}{item.edit_status === 'rejected' && <small className="edit-status-note edit-status-rejected">Последняя редакция отклонена</small>}</div><span className={'status status-' + item.status}>{STATUS[item.status]?.[0] || item.status}</span><ChevronRight className="my-pub-chevron" size={17}/></button>) : <EmptyState text="У тебя пока нет публикаций."/>}</div>
+    <div className="my-pubs">{myCommunities.length ? myCommunities.map((item)=><button className="my-pub my-pub-button" key={item.id} onClick={()=>openPublication(item)}><div className="my-pub-main"><b>{item.title}</b><small>{item.username && !String(item.username).startsWith('priv_') ? '@' + item.username : 'Закрытое сообщество'} · {fmt(item.votes)} голосов</small>{item.edit_status === 'pending' && <small className="edit-status-note">Изменения профиля на модерации</small>}{item.edit_status === 'rejected' && <small className="edit-status-note edit-status-rejected">Последняя редакция отклонена</small>}</div><span className={'status status-' + item.status}>{STATUS[item.status]?.[0] || item.status}</span><ChevronRight className="my-pub-chevron" size={17}/></button>) : <EmptyState text="У тебя пока нет публикаций."/>}</div>
   );
 
   const renderPublicationDetail = () => {
@@ -1407,7 +1407,7 @@ export default function App() {
           {item.type !== 'report' && <div className="queue-actions">{canModerate && <><button className="approve-button" onClick={()=>item.type === 'edit' ? moderateEdit(item,'approved') : moderate(item,'approved')}><Check size={15}/> Одобрить</button><button className="reject-button" onClick={()=>{setSelectedQueueItem(null);setRejecting(item);setRejectReason('');}}><X size={15}/> Отклонить</button></>}</div>}
         </article>):<EmptyState text="Очередь модерации пуста."/>}
         <div className="section-head"><h3>Публикации</h3><button className="text-action" onClick={()=>loadAdmin().catch(e=>notify(e.message))}>Обновить</button></div>
-        {canManage && (adminItems.length ? adminItems.map(item=><div className={`my-pub admin-community-row ${item.status === 'frozen' || item.status === 'deleted' ? 'admin-community-priority' : ''}`} key={item.id}><div><b>{item.title}</b><small>@{item.username} · <span className={`status status-${item.status}`}>{STATUS[item.status]?.[0] || item.status}</span></small>{(item.admin_action_reason || item.admin_action_at) && <small className="admin-community-reason">{item.admin_action_reason ? `Причина: ${item.admin_action_reason}` : ''}{item.admin_action_at ? ` · ${new Date(item.admin_action_at).toLocaleString('ru-RU')}` : ''}</small>}</div><div className="admin-community-actions">{item.status === 'approved' && <button className="secondary-button" onClick={()=>adminFreeze(item)}>Заморозить</button>}{item.status === 'frozen' && <button className="approve-button" onClick={()=>adminRestore(item)}>Вернуть</button>}{item.status !== 'deleted' && <button className="icon-button danger" aria-label={`Удалить ${item.title}`} title="Удалить навсегда" onClick={()=>adminDelete(item)}><Trash2 size={16}/></button>}</div></div>) : <EmptyState text="Сообществ пока нет."/>)}
+        {canManage && (adminItems.length ? adminItems.map(item=><div className={`my-pub admin-community-row ${item.status === 'frozen' || item.status === 'deleted' ? 'admin-community-priority' : ''}`} key={item.id}><div><b>{item.title}</b><small>{item.username && !String(item.username).startsWith('priv_') ? '@' + item.username : 'Закрытое сообщество'} · <span className={`status status-${item.status}`}>{STATUS[item.status]?.[0] || item.status}</span></small>{(item.admin_action_reason || item.admin_action_at) && <small className="admin-community-reason">{item.admin_action_reason ? `Причина: ${item.admin_action_reason}` : ''}{item.admin_action_at ? ` · ${new Date(item.admin_action_at).toLocaleString('ru-RU')}` : ''}</small>}</div><div className="admin-community-actions">{item.status === 'approved' && <button className="secondary-button" onClick={()=>adminFreeze(item)}>Заморозить</button>}{item.status === 'frozen' && <button className="approve-button" onClick={()=>adminRestore(item)}>Вернуть</button>}{item.status !== 'deleted' && <button className="icon-button danger" aria-label={`Удалить ${item.title}`} title="Удалить навсегда" onClick={()=>adminDelete(item)}><Trash2 size={16}/></button>}</div></div>) : <EmptyState text="Сообществ пока нет."/>)}
       </div>}
     </>
   );
