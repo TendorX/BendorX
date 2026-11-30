@@ -1436,6 +1436,23 @@ export default function App() {
     } catch (err) { notify(err.message); }
   };
 
+  const startOwnerCommunityRequest = () => {
+    if (!details) return;
+    const communityTitle = String(details.title || 'Сообщество').trim();
+    const communityUsername = String(details.username || '').replace(/^@/, '').trim();
+    const communityLink = communityUsername ? `https://t.me/${communityUsername}` : 'Ссылка доступна в карточке сообщества Bendor-X';
+    setReportOpen(false);
+    setDetails(null);
+    setSupportSelectedTicketId(null);
+    setSupportCategory('community');
+    setSupportSubject('Я владелец сообщества — вопрос по размещению');
+    setSupportMessage(
+      `Здравствуйте! Я являюсь владельцем или администратором сообщества «${communityTitle}».\nСсылка на сообщество: ${communityLink}\nКонтактный Telegram-аккаунт для связи и подтверждения моих прав указан в описании сообщества. Прошу связаться со мной, чтобы подтвердить права управления и обсудить размещение в каталоге Bendor-X.`
+    );
+    setSupportCreateOpen(true);
+    setTab('support');
+  };
+
   const submitCommunityReport = async (event) => {
     event?.preventDefault?.();
     if (!details?.id || reportSubmitting) return;
@@ -2523,6 +2540,10 @@ export default function App() {
           <div className="eyebrow"><CircleAlert size={14}/> ЖАЛОБА НА СООБЩЕСТВО</div>
           <h2>Что не так с этим сообществом?</h2>
           <p className="report-intro">{details.title}</p>
+          <button type="button" className="secondary-button full" onClick={startOwnerCommunityRequest}>
+            <Headset size={16}/> Я владелец
+          </button>
+          <p className="report-footnote">Если Вы владелец или администратор сообщества и не согласны с его размещением, напишите нам. Мы свяжемся с Вами по контакту, указанному в описании сообщества, чтобы подтвердить Ваши права.</p>
           <form onSubmit={submitCommunityReport}>
             <label htmlFor="report-category">Причина жалобы</label>
             <select id="report-category" value={reportCategory} onChange={(e)=>setReportCategory(e.target.value)}>
