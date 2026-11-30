@@ -765,14 +765,17 @@ Deno.serve(async (req: Request) => {
       }
 
       case "promotion_invoice": {
-        const isMasterAdmin = Boolean(masterTid && String(tid) === masterTid);
-        if (!isMasterAdmin) {
+        const { data: promotionActor, error: promotionActorError } = await db.from("profiles")
+          .select("role").eq("tid", tid).maybeSingle();
+        if (promotionActorError) throw new ApiError(500, "Не удалось проверить права на размещение баннеров.");
+        const isPromotionAdmin = ["master_admin", "admin", "moderator"].includes(String(promotionActor?.role || "").toLowerCase());
+        if (!isPromotionAdmin) {
           await rpc("tx_rate_limit_consume", { p_action: "promotion_invoice", p_actor: tid, p_limit: 5, p_window_seconds: 3600 });
         }
         const durationDays = Number(body.duration_days);
         const prices: Record<number, number> = { 1: 50, 3: 120, 7: 250 };
 
-        if (isMasterAdmin) {
+        if (isPromotionAdmin) {
           if (![0, 1, 3, 7].includes(durationDays)) {
             throw new ApiError(400, "Выбери срок размещения: 1, 3, 7 дней или навсегда.");
           }
@@ -2222,8 +2225,11 @@ Deno.serve(async (req: Request) => {
       }
 
       case "promotion_remove": {
-        if (!masterTid || String(tid) !== masterTid) {
-          throw new ApiError(403, "Удалять размещения из баннера может только главный администратор.");
+        const { data: promotionActor, error: promotionActorError } = await db.from("profiles")
+          .select("role").eq("tid", tid).maybeSingle();
+        if (promotionActorError) throw new ApiError(500, "Не удалось проверить права администратора.");
+        if (!["master_admin", "admin", "moderator"].includes(String(promotionActor?.role || "").toLowerCase())) {
+          throw new ApiError(403, "Управлять главными баннерами могут только администраторы и модераторы.");
         }
         const promotionId = positiveInteger(body.id);
         const { data: target, error: targetError } = await db.from("promotions")
