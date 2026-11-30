@@ -1637,7 +1637,7 @@ Deno.serve(async (req: Request) => {
         if (finalCommunityError || !finalCommunity) {
           throw new ApiError(500, "Сообщество добавлено, но не удалось проверить его статус.");
         }
-        data = { id: communityId, status: finalCommunity.status };
+        data = { id: communityId, status: finalCommunity.status, owner_verified: botVerifiedConnection };
 
         break;
       }
