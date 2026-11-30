@@ -462,7 +462,14 @@ Deno.serve(async (req: Request) => {
       try {
         const fileId = String(chatPhoto?.big_file_id || chatPhoto?.small_file_id || "");
         const fileUniqueId = String(chatPhoto?.big_file_unique_id || chatPhoto?.small_file_unique_id || "");
-        if (!fileId || !fileUniqueId) return null;
+        if (!fileId || !fileUniqueId) {
+          console.info("Telegram group photo is not available in getChat", {
+            chatId,
+            hasPhoto: Boolean(chatPhoto),
+            photoFields: chatPhoto && typeof chatPhoto === "object" ? Object.keys(chatPhoto) : [],
+          });
+          return null;
+        }
 
         const safeChatId = chatId.replace(/[^0-9-]/g, "");
         const safeFileId = fileUniqueId.replace(/[^a-zA-Z0-9_-]/g, "");
@@ -484,16 +491,37 @@ Deno.serve(async (req: Request) => {
         const filePayload = await fileResponse.json().catch(() => null);
         const filePath = filePayload?.ok === true ? filePayload.result?.file_path : null;
         const fileSize = Number(filePayload?.result?.file_size || 0);
-        if (!filePath || (fileSize > 0 && fileSize > 2 * 1024 * 1024)) return null;
+        if (!filePath || (fileSize > 0 && fileSize > 8 * 1024 * 1024)) {
+          console.warn("Telegram group photo file lookup failed", {
+            chatId: safeChatId,
+            errorCode: filePayload?.error_code || null,
+            description: filePayload?.description || null,
+            hasFilePath: Boolean(filePath),
+            fileSize,
+          });
+          return null;
+        }
 
         const imageResponse = await fetch(
           `https://api.telegram.org/file/bot${verifiedBotToken}/${filePath}`,
           { signal: AbortSignal.timeout(15000) },
         );
-        const contentType = (imageResponse.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
-        if (!imageResponse.ok || contentType !== "image/jpeg") return null;
+        if (!imageResponse.ok) {
+          console.warn("Telegram group photo download failed", { chatId: safeChatId, status: imageResponse.status });
+          return null;
+        }
         const imageBytes = new Uint8Array(await imageResponse.arrayBuffer());
-        if (!imageBytes.length || imageBytes.length > 2 * 1024 * 1024) return null;
+        const isJpeg = imageBytes.length >= 3 &&
+          imageBytes[0] === 0xff && imageBytes[1] === 0xd8 && imageBytes[2] === 0xff;
+        if (!isJpeg || !imageBytes.length || imageBytes.length > 8 * 1024 * 1024) {
+          console.warn("Telegram group photo has an unexpected file format", {
+            chatId: safeChatId,
+            contentType: imageResponse.headers.get("content-type") || null,
+            size: imageBytes.length,
+            isJpeg,
+          });
+          return null;
+        }
 
         const { error: uploadError } = await db.storage.from("community-media").upload(
           storagePath,
@@ -829,6 +857,14 @@ Deno.serve(async (req: Request) => {
             });
             const chatPayload = await chatResponse.json().catch(() => null);
             const freshChat = chatPayload?.ok === true ? chatPayload.result : null;
+            if (!freshChat) {
+              console.warn("Telegram getChat failed for connected community", {
+                chatId: String(chat.chat_id),
+                status: chatResponse.status,
+                errorCode: chatPayload?.error_code || null,
+                description: chatPayload?.description || null,
+              });
+            }
             const username = cleanText(freshChat?.username || base.username || "", 32).replace(/^@/, "") || null;
             const avatarUrl = await cacheTelegramChatPhoto(String(chat.chat_id), freshChat?.photo);
             return {
