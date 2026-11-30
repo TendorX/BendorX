@@ -2205,14 +2205,30 @@ Deno.serve(async (req: Request) => {
         const { data: actor, error: actorError } = await db.from("profiles").select("role,banned").eq("tid", tid).maybeSingle();
         if (actorError || !actor || actor.banned || !["master_admin", "admin"].includes(actor.role)) throw new ApiError(403, "Редактировать баннеры могут только администраторы.");
         const promotionId = positiveInteger(body.id);
-        const durationDays = Number(body.duration_days);
-        if (![0, 1, 3, 7].includes(durationDays)) throw new ApiError(400, "Выберите срок 1, 3, 7 дней или навсегда.");
-        const { data: current, error: currentError } = await db.from("promotions").select("id,starts_at,status").eq("id", promotionId).maybeSingle();
+        const adjustDays = Number(body.adjust_days ?? 0);
+        const forever = body.forever === true;
+        const setDurationDays = Number(body.set_duration_days ?? 7);
+        if (!Number.isInteger(adjustDays) || adjustDays < -3650 || adjustDays > 3650) throw new ApiError(400, "Корректировка должна быть целым числом от −3650 до 3650 дней.");
+        if (!Number.isInteger(setDurationDays) || setDurationDays < 1 || setDurationDays > 3650) throw new ApiError(400, "Новый срок должен быть от 1 до 3650 дней.");
+        const { data: current, error: currentError } = await db.from("promotions")
+          .select("id,starts_at,ends_at,duration_days,status").eq("id", promotionId).maybeSingle();
         if (currentError || !current || current.status !== "active") throw new ApiError(404, "Активное размещение не найдено.");
-        const startsAt = current.starts_at || new Date().toISOString();
+        const now = new Date();
+        const startsAt = current.starts_at || now.toISOString();
+        let nextEndsAt: string | null = null;
+        let nextDurationDays = 0;
+        if (!forever) {
+          const baseEnd = current.ends_at ? new Date(current.ends_at).getTime() : now.getTime() + setDurationDays * 86400000;
+          const nextEnd = current.ends_at ? baseEnd + adjustDays * 86400000 : baseEnd;
+          if (!Number.isFinite(nextEnd) || nextEnd <= now.getTime()) {
+            throw new ApiError(400, "После вычитания дней срок размещения закончится. Уменьшите корректировку.");
+          }
+          nextEndsAt = new Date(nextEnd).toISOString();
+          nextDurationDays = Math.max(1, Math.ceil((nextEnd - new Date(startsAt).getTime()) / 86400000));
+        }
         const { error } = await db.from("promotions").update({
-          duration_days: durationDays,
-          ends_at: durationDays === 0 ? null : new Date(new Date(startsAt).getTime() + durationDays * 86400000).toISOString(),
+          duration_days: nextDurationDays,
+          ends_at: nextEndsAt,
         }).eq("id", promotionId).eq("status", "active");
         if (error) throw new ApiError(500, "Не удалось обновить срок баннера.");
         data = true;
