@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import {
-  Activity, ArrowLeft, ArrowRight, ArrowUp, Bell, Bookmark, Check, Headset,
-  ChevronDown, ChevronRight, CircleHelp, Clock3, Crown, ExternalLink, Eye, FileText,
+  Activity, ArrowLeft, ArrowRight, ArrowUp, Bell, Bookmark, Check, Headset, Flag,
+  ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3, Crown, ExternalLink, Eye, FileText,
   Filter, Flame, Grid2X2, Heart, Home, ImagePlus, LayoutDashboard, LoaderCircle,
   LogIn, List, Menu, MessageCircle, Plus, RefreshCw, Search, Send, ShieldCheck,
   SlidersHorizontal, Sparkles, Dices, Star, ThumbsUp, Trash2, Trophy, Users, X, Pencil, CircleAlert
