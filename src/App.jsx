@@ -320,6 +320,7 @@ export default function App() {
   const [connectedCommunitiesOpen, setConnectedCommunitiesOpen] = useState(false);
   const [connectedCommunitiesLoading, setConnectedCommunitiesLoading] = useState(false);
   const [privateCommunityChatId, setPrivateCommunityChatId] = useState('');
+  const [connectedCommunityChatId, setConnectedCommunityChatId] = useState('');
   const [addCategoriesOpen, setAddCategoriesOpen] = useState(false);
   const [showThemePicker, setShowThemePicker] = useState(false);
   const [imageFile, setImageFile] = useState(null);
@@ -342,6 +343,7 @@ export default function App() {
   const [selectedQueueItem, setSelectedQueueItem] = useState(null);
   const [stats, setStats] = useState(null);
   const [adminItems, setAdminItems] = useState([]);
+  const [ownerVerifiedSaving, setOwnerVerifiedSaving] = useState(false);
   const [adminCommunityTab, setAdminCommunityTab] = useState('active');
   const [adminCommunityQuery, setAdminCommunityQuery] = useState('');
   const [staffQuery, setStaffQuery] = useState('');
@@ -1078,6 +1080,26 @@ export default function App() {
     finally { setAdminInsightsLoading(false); }
   };
 
+  const setAdminOwnerVerified = async (item, verified) => {
+    if (!item?.id || ownerVerifiedSaving || !["master_admin", "admin"].includes(me?.role)) return;
+    setOwnerVerifiedSaving(true);
+    try {
+      const saved = await api("admin_set_owner_verified", { id: item.id, verified });
+      const nextValue = Boolean(saved?.owner_verified);
+      setDetails(current => current && Number(current.id) === Number(item.id)
+        ? { ...current, owner_verified: nextValue }
+        : current);
+      setAdminItems(current => current.map(row => Number(row.id) === Number(item.id)
+        ? { ...row, owner_verified: nextValue }
+        : row));
+      notify(nextValue ? "Владелец сообщества подтверждён." : "Подтверждение владельца отключено.");
+    } catch (err) {
+      notify(err.message || "Не удалось изменить подтверждение владельца.");
+    } finally {
+      setOwnerVerifiedSaving(false);
+    }
+  };
+
   const openAdminEdit = (item) => {
     setDetails(null);
     setAdminEditReason('');
@@ -1279,6 +1301,7 @@ export default function App() {
     if (item?.status !== 'ready') return;
     const isPrivate = !item.username;
     setPrivateCommunityChatId(isPrivate ? String(item.chat_id || '') : '');
+    setConnectedCommunityChatId(String(item.chat_id || ''));
     telegramPreviewRequestRef.current += 1;
     setFetchingTelegramInfo(false);
     setTelegramInfoLoaded(false);
@@ -1352,12 +1375,13 @@ export default function App() {
     try {
       const avatar = await uploadAvatar();
       const submission = await api('submit', {
-        username: submitUsername, link: add.link.trim(), private_chat_id: isPrivateInvite ? privateCommunityChatId : null, title: add.title.trim(), description: add.description.trim(),
+        username: submitUsername, link: add.link.trim(), private_chat_id: isPrivateInvite ? privateCommunityChatId : null, connected_chat_id: connectedCommunityChatId || (isPrivateInvite ? privateCommunityChatId : null), title: add.title.trim(), description: add.description.trim(),
         categories: add.category_ids.map(Number), kind: add.kind, card_theme: add.card_theme, card_emoji: null,
         tags: add.tags.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 5).join(','), avatar
       });
       setAdd({ title: '', link: '', description: '', category_ids: [], kind: 'channel', tags: '', card_theme: 'violet', card_emoji: null });
       setPrivateCommunityChatId('');
+      setConnectedCommunityChatId('');
       setAddCategoriesOpen(false);
       setImageFile(null); setImagePreview(''); setTelegramInfoLoaded(false); setTelegramAvatarLoaded(false);
       await reloadEverything(); setTab('profile-publications');
@@ -1839,6 +1863,7 @@ export default function App() {
             telegramPreviewRequestRef.current += 1;
             setFetchingTelegramInfo(false);
             setTelegramInfoLoaded(false);
+            if (!privateCommunityChatId) setConnectedCommunityChatId('');
             setAdd(current => ({...current,link:e.target.value,title:telegramInfoLoaded?'':current.title,description:telegramInfoLoaded?'':current.description}));
             if (telegramAvatarLoaded) { setImageFile(null); setImagePreview(''); setTelegramAvatarLoaded(false); }
           }} placeholder="https://t.me/your_channel или @username"/>
@@ -2534,7 +2559,22 @@ export default function App() {
           {!details.is_admin_preview && <button className="modal-report" type="button" onClick={()=>{setReportCategory('spam');setReportReason('');setReportOpen(true);}} aria-label="Пожаловаться на сообщество" title="Пожаловаться"><CircleAlert size={18}/></button>}
           <button className="modal-close" onClick={()=>setDetails(null)} aria-label="Закрыть"><X size={18}/></button>
         </div><div className="detail-modal-scroll"><div className="detail-avatar">{avatarUrl(details)?<img src={avatarUrl(details)} alt=""/>:(details.title||'?').slice(0,1)}</div><div className="eyebrow">{categoryNames(details)}</div><h2>{details.title}</h2><p className="detail-username">@{details.username}</p><p>{details.description || 'Описание не добавлено.'}</p><div className="detail-stats"><Metric icon={Trophy} value={fmt(details.rank)} label="Место"/><Metric icon={ThumbsUp} value={fmt(details.votes)} label="Голоса"/><Metric icon={Flame} value={`+${fmt(details.growth)}`} label="За неделю"/></div>{details.is_admin_preview ? <><div className="admin-detail-status"><span className={`status status-${details.status}`}>{STATUS[details.status]?.[0] || details.status}</span>{details.admin_action_reason && <small>Причина последнего действия: {details.admin_action_reason}</small>}</div>
-          <section className="admin-insights-panel">
+          <section className="admin-owner-verified-panel">
+          <div className="admin-owner-verified-copy">
+            <b>Владелец подтверждён</b>
+            <small>{details.owner_verified ? "Права владельца подтверждены" : "Подтверждение не пройдено"}</small>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={Boolean(details.owner_verified)}
+            aria-label="Владелец подтверждён"
+            className={`admin-owner-verified-switch ${details.owner_verified ? "is-active" : ""}`}
+            disabled={ownerVerifiedSaving || !["master_admin", "admin"].includes(me?.role)}
+            onClick={() => setAdminOwnerVerified(details, !details.owner_verified)}
+          ><span/></button>
+        </section>
+        <section className="admin-insights-panel">
             <div className="admin-insights-heading"><b>Статистика и история</b><button type="button" className="text-action" onClick={()=>openAdminCommunity(details)}><RefreshCw size={13}/> Обновить</button></div>
             {adminInsightsLoading ? <small className="admin-insights-muted">Загружаем данные…</small> : adminInsights ? <>
               <div className="admin-insights-grid">
