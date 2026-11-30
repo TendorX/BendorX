@@ -277,6 +277,11 @@ export default function App() {
   const [promotionAdminDuration, setPromotionAdminDuration] = useState('7');
   const [promotionAdminSaving, setPromotionAdminSaving] = useState(false);
   const [promotionAdminSelected, setPromotionAdminSelected] = useState(null);
+  const [promotionAdminDayDelta, setPromotionAdminDayDelta] = useState(0);
+  const [promotionAdminForeverDraft, setPromotionAdminForeverDraft] = useState(false);
+  const [promotionAdminFiniteDays, setPromotionAdminFiniteDays] = useState(7);
+  const [promotionAdminConfirm, setPromotionAdminConfirm] = useState(null);
+  const [promotionAdminConfirming, setPromotionAdminConfirming] = useState(false);
   const [promotionAdminOpen, setPromotionAdminOpen] = useState(false);
   const [promotionAdminAddOpen, setPromotionAdminAddOpen] = useState(false);
   const [media, setMedia] = useState({});
@@ -523,12 +528,12 @@ export default function App() {
   }, [api, initData]);
 
   const removePromotion = async (promotionId) => {
-    if (!window.confirm('Убрать это размещение из баннера? Сам Telegram-канал останется без изменений.')) return;
     try {
       await api('promotion_remove', { id: promotionId });
       await loadPromotions();
       if (["master_admin", "admin"].includes(me?.role)) await loadPromotionAdmin().catch(() => {});
       setPromotionAdminSelected(null);
+      setPromotionAdminConfirm(null);
       notify('Размещение удалено из баннера.');
     } catch (err) {
       notify(err.message || 'Не удалось убрать размещение.');
@@ -691,13 +696,44 @@ export default function App() {
     finally { setPromotionAdminSaving(false); }
   };
 
-  const updateAdminPromotion = async (row, durationDays) => {
+  const openPromotionAdminDetail = (row) => {
+    setPromotionAdminSelected(row);
+    setPromotionAdminDayDelta(0);
+    setPromotionAdminForeverDraft(Number(row.duration_days) === 0 || !row.ends_at);
+    setPromotionAdminFiniteDays(7);
+    setPromotionAdminConfirm(null);
+  };
+
+  const updateAdminPromotion = async (row, adjustDays, forever, finiteDays) => {
+    setPromotionAdminConfirming(true);
     try {
-      await api("promotion_admin_update", { id: row.id, duration_days: Number(durationDays) });
+      await api("promotion_admin_update", {
+        id: row.id,
+        adjust_days: Number(adjustDays),
+        forever: Boolean(forever),
+        set_duration_days: Number(finiteDays),
+      });
       await Promise.all([loadPromotionAdmin(), loadPromotions()]);
       setPromotionAdminSelected(null);
-      notify("Срок размещения обновлён.");
-    } catch (err) { notify(err.message || "Не удалось изменить баннер."); }
+      setPromotionAdminConfirm(null);
+      notify("Изменения размещения сохранены.");
+    } catch (err) {
+      notify(err.message || "Не удалось изменить баннер.");
+    } finally {
+      setPromotionAdminConfirming(false);
+    }
+  };
+
+  const confirmPromotionAdminAction = async () => {
+    if (!promotionAdminConfirm || promotionAdminConfirming) return;
+    const action = promotionAdminConfirm;
+    if (action.type === "save") {
+      await updateAdminPromotion(promotionAdminSelected, promotionAdminDayDelta, promotionAdminForeverDraft, promotionAdminFiniteDays);
+    } else if (action.type === "remove") {
+      setPromotionAdminConfirming(true);
+      try { await removePromotion(promotionAdminSelected.id); }
+      finally { setPromotionAdminConfirming(false); }
+    }
   };
 
   const loadAdmin = useCallback(async () => {
@@ -2107,7 +2143,7 @@ export default function App() {
               const title=row.community?.title||row.channel_title||"Сообщество";
               const end=row.ends_at?new Date(row.ends_at):null;
               const remaining=end?Math.max(0,end.getTime()-Date.now()):null;
-              return <button type="button" className="promotion-admin-slot promotion-admin-slot-filled" key={slot} onClick={()=>setPromotionAdminSelected(row)}>
+              return <button type="button" className="promotion-admin-slot promotion-admin-slot-filled" key={slot} onClick={()=>openPromotionAdminDetail(row)}>
                 <span className="promotion-admin-slot-image">{row.community?.avatar_path?<img src={avatarUrl(row.community)} alt=""/>:<b>{title.slice(0,1).toUpperCase()}</b>}</span>
                 <span className="promotion-admin-slot-number">МЕСТО {slot}</span>
                 <strong>{title}</strong>
@@ -2118,17 +2154,56 @@ export default function App() {
           </div>
           {promotionAdminRows.some(row=>row.status!=="active") && <div className="promotion-admin-history">
             <h3>Завершённые размещения</h3>
-            {promotionAdminRows.filter(row=>row.status!=="active").map(row=><button type="button" key={row.id} onClick={()=>setPromotionAdminSelected(row)}><span>{row.community?.title||row.channel_title||"Сообщество"}</span><small>{row.status==="expired"?"Завершено":"Снято"}</small></button>)}
+            {promotionAdminRows.filter(row=>row.status!=="active").map(row=><button type="button" key={row.id} onClick={()=>openPromotionAdminDetail(row)}><span>{row.community?.title||row.channel_title||"Сообщество"}</span><small>{row.status==="expired"?"Завершено":"Снято"}</small></button>)}
           </div>}
-          {promotionAdminSelected && <div className="modal-backdrop promotion-admin-detail-backdrop" onClick={()=>setPromotionAdminSelected(null)}><section className="promotion-modal" onClick={e=>e.stopPropagation()}>
-            <button className="modal-close" onClick={()=>setPromotionAdminSelected(null)}><X size={18}/></button>
+          {promotionAdminSelected && <div className="modal-backdrop promotion-admin-detail-backdrop" onClick={()=>{if(!promotionAdminConfirm&&!promotionAdminConfirming)setPromotionAdminSelected(null);}}><section className="promotion-modal promotion-admin-manage-modal" onClick={e=>e.stopPropagation()}>
+            <button className="modal-close" disabled={promotionAdminConfirming} onClick={()=>setPromotionAdminSelected(null)}><X size={18}/></button>
             <div className="eyebrow">УПРАВЛЕНИЕ РАЗМЕЩЕНИЕМ</div>
             <h2>{promotionAdminSelected.community?.title||promotionAdminSelected.channel_title||"Баннер"}</h2>
-            <p className="promotion-modal-copy">Статус: {promotionAdminSelected.status==="active"?"Активен":promotionAdminSelected.status==="expired"?"Завершён":"Снят"} · Переходы: {fmt(promotionAdminSelected.community?.clicks||0)}</p>
-            <p className="promotion-modal-copy">Начало: {promotionAdminSelected.starts_at?new Date(promotionAdminSelected.starts_at).toLocaleString("ru-RU"):"—"} · Окончание: {promotionAdminSelected.ends_at?new Date(promotionAdminSelected.ends_at).toLocaleString("ru-RU"):"Без срока"}</p>
-            <label>Изменить срок размещения</label>
-            <div className="promotion-duration-row">{[["1","1 день"],["3","3 дня"],["7","7 дней"],["0","Навсегда"]].map(([v,l])=><button type="button" key={v} onClick={()=>updateAdminPromotion(promotionAdminSelected,v)}><span>{l}</span><b>Сохранить</b></button>)}</div>
-            {promotionAdminSelected.status==="active" && <button className="secondary-button full" onClick={()=>removePromotion(promotionAdminSelected.id)}>Снять / удалить баннер</button>}
+            <div className="promotion-admin-summary">
+              <span className={promotionAdminSelected.status==="active"?"is-active":"is-inactive"}>{promotionAdminSelected.status==="active"?"Активен":promotionAdminSelected.status==="expired"?"Завершён":"Снят"}</span>
+              <span>Переходы: {fmt(promotionAdminSelected.community?.clicks||0)}</span>
+            </div>
+            <div className="promotion-admin-dates">
+              <div><small>Начало размещения</small><b>{promotionAdminSelected.starts_at?new Date(promotionAdminSelected.starts_at).toLocaleString("ru-RU"):"—"}</b></div>
+              <div><small>Текущая дата окончания</small><b>{promotionAdminSelected.ends_at?new Date(promotionAdminSelected.ends_at).toLocaleString("ru-RU"):"Без срока"}</b></div>
+              {promotionAdminSelected.status==="active" && promotionAdminSelected.ends_at && <div><small>Осталось сейчас</small><b>{Math.max(0,Math.ceil((new Date(promotionAdminSelected.ends_at).getTime()-Date.now())/86400000))} дн.</b></div>}
+            </div>
+            {promotionAdminSelected.status==="active" && <>
+              <label>Корректировка срока</label>
+              <div className="promotion-admin-adjust">
+                <button type="button" aria-label="Убавить один день" disabled={promotionAdminForeverDraft} onClick={()=>setPromotionAdminDayDelta(v=>v-1)}>−1</button>
+                <div><b>{promotionAdminDayDelta>0?"+":""}{promotionAdminDayDelta} дн.</b><small>Изменение к текущей дате окончания</small></div>
+                <button type="button" aria-label="Добавить один день" disabled={promotionAdminForeverDraft} onClick={()=>setPromotionAdminDayDelta(v=>v+1)}>+1</button>
+              </div>
+              <div className="promotion-admin-quick-adjust">
+                <button type="button" disabled={promotionAdminForeverDraft} onClick={()=>setPromotionAdminDayDelta(v=>v-7)}>−7 дней</button>
+                <button type="button" disabled={promotionAdminForeverDraft} onClick={()=>setPromotionAdminDayDelta(v=>v-3)}>−3 дня</button>
+                <button type="button" disabled={promotionAdminForeverDraft} onClick={()=>setPromotionAdminDayDelta(v=>v+3)}>+3 дня</button>
+                <button type="button" disabled={promotionAdminForeverDraft} onClick={()=>setPromotionAdminDayDelta(v=>v+7)}>+7 дней</button>
+              </div>
+              <label htmlFor="promotion-admin-custom-days">Своя корректировка, дней</label>
+              <input id="promotion-admin-custom-days" className="promotion-select" type="number" min="-3650" max="3650" step="1" disabled={promotionAdminForeverDraft} value={promotionAdminDayDelta} onChange={e=>setPromotionAdminDayDelta(Math.max(-3650,Math.min(3650,Number(e.target.value)||0)))}/>
+              {promotionAdminForeverDraft ? <div className="promotion-admin-forever-box">
+                <b>Размещение без срока окончания</b>
+                <small>Чтобы вернуть ограниченный срок, выключите этот режим и задайте количество дней.</small>
+                <label>Новый срок после отключения «Навсегда»</label>
+                <input className="promotion-select" type="number" min="1" max="3650" value={promotionAdminFiniteDays} onChange={e=>setPromotionAdminFiniteDays(Math.max(1,Math.min(3650,Number(e.target.value)||1)))}/>
+              </div> : <div className="promotion-admin-preview">
+                <small>Новая дата окончания</small>
+                <b>{new Date((promotionAdminSelected.ends_at?new Date(promotionAdminSelected.ends_at).getTime():Date.now())+promotionAdminDayDelta*86400000).toLocaleString("ru-RU")}</b>
+                <small>После изменения останется: {Math.max(0,Math.ceil(((promotionAdminSelected.ends_at?new Date(promotionAdminSelected.ends_at).getTime():Date.now())+promotionAdminDayDelta*86400000-Date.now())/86400000))} дн.</small>
+              </div>}
+              <button type="button" className={promotionAdminForeverDraft?"secondary-button full":"text-action promotion-admin-forever-toggle"} onClick={()=>{setPromotionAdminForeverDraft(v=>!v);setPromotionAdminDayDelta(0);}}>{promotionAdminForeverDraft?"Вернуть ограниченный срок":"Сделать навсегда"}</button>
+              <button type="button" className="primary-button full promotion-admin-save" disabled={promotionAdminConfirming||(!promotionAdminForeverDraft&&promotionAdminDayDelta===0)||(promotionAdminForeverDraft&&Number(promotionAdminSelected.duration_days)===0&&!promotionAdminSelected.ends_at)} onClick={()=>setPromotionAdminConfirm({type:"save",title:"Сохранить изменения срока?",detail:promotionAdminForeverDraft?"Размещение станет бессрочным.":"Дата окончания изменится на "+new Date((promotionAdminSelected.ends_at?new Date(promotionAdminSelected.ends_at).getTime():Date.now())+promotionAdminDayDelta*86400000).toLocaleString("ru-RU")+"."})}>Сохранить изменения</button>
+              <button type="button" className="secondary-button full promotion-admin-remove" onClick={()=>setPromotionAdminConfirm({type:"remove",title:"Снять баннер с главной?",detail:"Баннер исчезнет из карусели, рекламное место освободится, а запись размещения будет удалена."})}>Снять с главной и удалить</button>
+            </>}
+            {promotionAdminConfirm && <div className="promotion-admin-confirm-backdrop"><div className="promotion-admin-confirm">
+              <div className="eyebrow">ПОДТВЕРЖДЕНИЕ ДЕЙСТВИЯ</div>
+              <h3>{promotionAdminConfirm.title}</h3>
+              <p>{promotionAdminConfirm.detail}</p>
+              <div><button type="button" className="secondary-button" disabled={promotionAdminConfirming} onClick={()=>setPromotionAdminConfirm(null)}>Отмена</button><button type="button" className="primary-button" disabled={promotionAdminConfirming} onClick={confirmPromotionAdminAction}>{promotionAdminConfirming?"Выполняем…":promotionAdminConfirm.type==="remove"?"Да, снять и удалить":"Подтвердить"}</button></div>
+            </div></div>}
           </section></div>}
         </div>}
         {me?.role === 'master_admin' && <section className="staff-management">
