@@ -198,7 +198,7 @@ async function handleSuccessfulPayment(token: string, message: any) {
           `Окончание: ${moscowDate(endsAt)}`,
           "",
           "Статус: оплата подтверждена, реклама активирована.",
-        ].join("\\n"),
+        ].join("\n"),
         disable_web_page_preview: true,
       });
     } catch (error) {
