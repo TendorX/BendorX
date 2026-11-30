@@ -320,11 +320,25 @@ export default function App() {
         setPromotionOpen(false);
         return;
       }
+      const expectedCommunityId = Number(promotionCommunityId);
       tg.openInvoice(result.invoice_url, async (status) => {
         if (status === 'paid') {
-          notify('Оплата получена. Размещение активируется автоматически.');
-          window.setTimeout(() => loadPromotions().catch(() => {}), 1200);
+          notify('Оплата получена. Проверяем активацию рекламы…');
           setPromotionOpen(false);
+          let activated = false;
+          for (let attempt = 0; attempt < 7; attempt += 1) {
+            if (attempt > 0) await new Promise(resolve => window.setTimeout(resolve, 1200));
+            try {
+              const rows = await api('active_promotions');
+              setActivePromotions(rows || []);
+              if ((rows || []).some(item => Number(item.community_id) === expectedCommunityId)) {
+                activated = true;
+                break;
+              }
+            } catch {}
+          }
+          if (activated) notify('Реклама активирована и уже отображается на главной странице.');
+          else notify('Оплата прошла. Активация ещё обрабатывается — постер обновится автоматически.');
         } else if (status === 'failed') {
           notify('Не удалось провести оплату. Попробуй ещё раз.');
         } else if (status === 'cancelled') {
@@ -566,6 +580,21 @@ export default function App() {
     try { tg?.ready?.(); tg?.expand?.(); tg?.setHeaderColor?.('#111318'); tg?.setBackgroundColor?.('#111318'); } catch {}
     refresh();
   }, []);
+
+  useEffect(() => {
+    if (!initData) return;
+    const refreshVisiblePromotion = () => {
+      if (document.visibilityState === 'visible') loadPromotions().catch(() => {});
+    };
+    const timer = window.setInterval(refreshVisiblePromotion, 15000);
+    window.addEventListener('focus', refreshVisiblePromotion);
+    document.addEventListener('visibilitychange', refreshVisiblePromotion);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refreshVisiblePromotion);
+      document.removeEventListener('visibilitychange', refreshVisiblePromotion);
+    };
+  }, [initData, loadPromotions]);
 
   useEffect(() => {
     if (!initData) return;
