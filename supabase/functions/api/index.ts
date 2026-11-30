@@ -895,7 +895,7 @@ Deno.serve(async (req: Request) => {
               });
             }
             const username = cleanText(freshChat?.username || base.username || "", 32).replace(/^@/, "") || null;
-            const avatarUrl = await cacheTelegramChatPhoto(String(chat.chat_id), freshChat?.photo);
+            const avatarUrl = freshChat ? await cacheTelegramChatPhoto(String(chat.chat_id), freshChat.photo) : null;
             return {
               ...base,
               title: cleanText(freshChat?.title || base.title, 120) || base.title,
