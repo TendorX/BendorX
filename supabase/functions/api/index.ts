@@ -106,7 +106,7 @@ async function ensureWelcomeWebhook(botToken: string) {
     encoder.encode(`${botToken}:bendorx-welcome-webhook-v1`),
   );
   const secretToken = toHex(new Uint8Array(digest));
-  const requiredUpdates = ["message", "pre_checkout_query"];
+  const requiredUpdates = ["message", "pre_checkout_query", "my_chat_member"];
 
   const infoResponse = await fetch(`https://api.telegram.org/bot${botToken}/getWebhookInfo`);
   const info = await infoResponse.json().catch(() => null);
@@ -704,6 +704,72 @@ Deno.serve(async (req: Request) => {
           throw new ApiError(502, "Telegram не смог создать счёт. Попробуй ещё раз.");
         }
         data = { invoice_url: invoiceResult.result, stars: starsAmount, duration_days: durationDays };
+        break;
+      }
+
+      case "my_connected_communities": {
+        try { await ensureWelcomeWebhook(verifiedBotToken); }
+        catch (webhookError) {
+          console.error("Community picker webhook setup failed:", webhookError instanceof Error ? webhookError.message : "unknown");
+          throw new ApiError(503, "Не удалось подготовить проверку сообществ. Попробуй ещё раз позже.");
+        }
+
+        const { data: connected, error: connectedError } = await db
+          .from("bot_connected_chats")
+          .select("chat_id,title,username,chat_type,bot_status")
+          .in("bot_status", ["administrator", "member"])
+          .order("updated_at", { ascending: false })
+          .limit(50);
+        if (connectedError) {
+          console.error("Connected Telegram chats lookup failed:", connectedError.code);
+          throw new ApiError(500, "Не удалось загрузить подключённые сообщества.");
+        }
+
+        const candidates = await Promise.all((connected || []).map(async (chat: any) => {
+          const base = {
+            chat_id: String(chat.chat_id),
+            title: cleanText(chat.title, 120) || "Без названия",
+            username: cleanText(chat.username, 32).replace(/^@/, "") || null,
+            kind: chat.chat_type === "channel" ? "channel" : "group",
+          };
+          if (chat.bot_status !== "administrator") {
+            return { ...base, status: "bot_needs_admin" };
+          }
+
+          try {
+            const memberResponse = await fetch("https://api.telegram.org/bot" + verifiedBotToken + "/getChatMember", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ chat_id: chat.chat_id, user_id: tid }),
+            });
+            const memberPayload = await memberResponse.json().catch(() => null);
+            if (!memberResponse.ok || memberPayload?.ok !== true) {
+              return { ...base, status: "verification_failed" };
+            }
+            const memberStatus = memberPayload.result?.status;
+            if (!["creator", "administrator"].includes(String(memberStatus))) return null;
+
+            const chatResponse = await fetch("https://api.telegram.org/bot" + verifiedBotToken + "/getChat", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ chat_id: chat.chat_id }),
+            });
+            const chatPayload = await chatResponse.json().catch(() => null);
+            const freshChat = chatPayload?.ok === true ? chatPayload.result : null;
+            const username = cleanText(freshChat?.username || base.username || "", 32).replace(/^@/, "") || null;
+            return {
+              ...base,
+              title: cleanText(freshChat?.title || base.title, 120) || base.title,
+              description: cleanText(freshChat?.description || "", 500),
+              username,
+              status: username ? "ready" : "private_link_required",
+            };
+          } catch {
+            return { ...base, status: "verification_failed" };
+          }
+        }));
+
+        data = candidates.filter(Boolean);
         break;
       }
 
