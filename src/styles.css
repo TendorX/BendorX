@@ -1802,6 +1802,15 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
 
 
 /* Расширенная карточка управления сообществом */
+.admin-owner-verified-panel{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:16px 0 10px;padding:13px 14px;border:1px solid rgba(132,151,190,.2);border-radius:14px;background:rgba(20,26,37,.88)}
+.admin-owner-verified-copy{display:grid;gap:4px;min-width:0}
+.admin-owner-verified-copy b{color:#e8edf7;font-size:12px}
+.admin-owner-verified-copy small{color:#929bad;font-size:10px;line-height:1.4}
+.admin-owner-verified-switch{position:relative;flex:0 0 48px;width:48px;height:28px;padding:3px;border:1px solid rgba(255,255,255,.16);border-radius:20px;background:#3b4555;transition:background .18s,border-color .18s;cursor:pointer}
+.admin-owner-verified-switch span{display:block;width:20px;height:20px;border-radius:50%;background:#f4f7fc;box-shadow:0 1px 4px #0006;transition:transform .18s}
+.admin-owner-verified-switch.is-active{border-color:#168bff;background:#087bff}
+.admin-owner-verified-switch.is-active span{transform:translateX(20px)}
+.admin-owner-verified-switch:disabled{opacity:.55;cursor:not-allowed}
 .admin-insights-panel{margin:16px 0;padding:14px;border:1px solid rgba(132,151,190,.2);border-radius:16px;background:linear-gradient(145deg,rgba(27,35,49,.92),rgba(20,24,33,.94))}
 .admin-insights-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;color:#e8edf7;font-size:12px}
 .admin-insights-heading .text-action{display:inline-flex;align-items:center;gap:5px;font-size:10px}
