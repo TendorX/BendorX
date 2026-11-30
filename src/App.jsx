@@ -1451,10 +1451,6 @@ export default function App() {
   const renderHome = () => (
     <>
       <section className="active-promotion-section">
-        <div className="section-head promotion-carousel-heading">
-          <div><h2>Главные баннеры</h2><p>Сообщества, которые сейчас в центре внимания</p></div>
-          {canManage && <button type="button" className="secondary-button promotion-admin-add" onClick={()=>setPromotionOpen(true)}><Plus size={15}/> Добавить баннер</button>}
-        </div>
         <div className="promotion-carousel">
           <div className="promotion-carousel-viewport">
             <div className="promotion-carousel-track" style={{ transform: `translateX(-${promotionCarouselIndex * 100}%)` }}>
