@@ -365,9 +365,9 @@ export default function App() {
 
   const startPromotionPurchase = async () => {
     const isPromotionAdmin = canManage;
-    if (isPromotionAdmin && !promotionPreview) return notify('Сначала вставь ссылку и нажми «Загрузить».');
-    if (!isPromotionAdmin && !promotionCommunityId) return notify('Сначала выбери опубликованный канал.');
-    if (!isPromotionAdmin && !tg?.openInvoice) return notify('Открой Bendor-X в актуальной версии Telegram, чтобы оплатить Stars.');
+    if (isPromotionAdmin && !promotionPreview) return notify('Сначала укажите ссылку и нажмите «Загрузить».');
+    if (!isPromotionAdmin && !promotionCommunityId) return notify('Сначала выберите опубликованное сообщество.');
+    if (!isPromotionAdmin && !tg?.openInvoice) return notify('Откройте Bendor-X в актуальной версии Telegram, чтобы оплатить Stars.');
     setPromotionPurchasing(true);
     try {
       const result = await api('promotion_invoice', isPromotionAdmin ? {
@@ -379,7 +379,7 @@ export default function App() {
         duration_days: Number(promotionDuration)
       });
       if (result?.free && isPromotionAdmin) {
-        notify('Канал бесплатно размещён в банере!');
+        notify('Баннер бесплатно размещён на главной странице!');
         await loadPromotions().catch(() => {});
         setPromotionOpen(false);
         return;
@@ -404,7 +404,7 @@ export default function App() {
           if (activated) notify('Реклама активирована и уже отображается на главной странице.');
           else notify('Оплата прошла. Активация ещё обрабатывается — постер обновится автоматически.');
         } else if (status === 'failed') {
-          notify('Не удалось провести оплату. Попробуй ещё раз.');
+          notify('Не удалось провести оплату. Попробуйте ещё раз.');
         } else if (status === 'cancelled') {
           notify('Оплата отменена.');
         }
@@ -2026,7 +2026,7 @@ export default function App() {
           <button className="modal-close" onClick={()=>setPromotionOpen(false)} aria-label="Закрыть"><X size={18}/></button>
           <div className="eyebrow"><Star size={13}/> ПРОДВИЖЕНИЕ ЗА TELEGRAM STARS</div>
           <h2>Разместить баннер на главной</h2>
-          <p className="promotion-modal-copy">{canManage ? 'Добавьте Telegram-сообщество в один из пяти главных баннеров. Можно выбрать срок или закрепить его навсегда.' : 'Выбери своё опубликованное сообщество и срок продвижения.'}</p>
+          <p className="promotion-modal-copy">{canManage ? 'Добавьте Telegram-сообщество в один из пяти главных баннеров. Можно выбрать срок или закрепить его навсегда.' : 'Выберите своё опубликованное сообщество и срок продвижения.'}</p>
           {!initData ? <TelegramGate/> : <>
             {canManage ? <>
               <label>Ссылка на Telegram-канал</label>
