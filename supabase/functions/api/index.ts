@@ -1038,6 +1038,23 @@ Deno.serve(async (req: Request) => {
         break;
       }
 
+      case "community_owner_status": {
+        const communityId = positiveInteger(body.id);
+        const { data: community, error: communityError } = await db.from("communities")
+          .select("id,owner_verified,status,deleted_at")
+          .eq("id", communityId)
+          .maybeSingle();
+        if (communityError) {
+          console.error("Community owner status lookup failed", communityError.code);
+          throw new ApiError(500, "Не удалось проверить статус владельца сообщества.");
+        }
+        if (!community || community.status !== "approved" || community.deleted_at) {
+          throw new ApiError(404, "Сообщество больше недоступно.");
+        }
+        data = { id: community.id, owner_verified: Boolean(community.owner_verified) };
+        break;
+      }
+
       case "click": {
         const communityId = positiveInteger(body.id);
 
