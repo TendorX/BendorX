@@ -364,13 +364,13 @@ export default function App() {
   };
 
   const startPromotionPurchase = async () => {
-    const isMasterAdmin = me?.role === 'master_admin';
-    if (isMasterAdmin && !promotionPreview) return notify('Сначала вставь ссылку и нажми «Загрузить».');
-    if (!isMasterAdmin && !promotionCommunityId) return notify('Сначала выбери опубликованный канал.');
-    if (!isMasterAdmin && !tg?.openInvoice) return notify('Открой Bendor-X в актуальной версии Telegram, чтобы оплатить Stars.');
+    const isPromotionAdmin = canManage;
+    if (isPromotionAdmin && !promotionPreview) return notify('Сначала вставь ссылку и нажми «Загрузить».');
+    if (!isPromotionAdmin && !promotionCommunityId) return notify('Сначала выбери опубликованный канал.');
+    if (!isPromotionAdmin && !tg?.openInvoice) return notify('Открой Bendor-X в актуальной версии Telegram, чтобы оплатить Stars.');
     setPromotionPurchasing(true);
     try {
-      const result = await api('promotion_invoice', isMasterAdmin ? {
+      const result = await api('promotion_invoice', isPromotionAdmin ? {
         username: promotionPreview.username,
         avatar_path: promotionAvatarPath,
         duration_days: Number(promotionDuration)
@@ -378,7 +378,7 @@ export default function App() {
         community_id: Number(promotionCommunityId),
         duration_days: Number(promotionDuration)
       });
-      if (result?.free && isMasterAdmin) {
+      if (result?.free && isPromotionAdmin) {
         notify('Канал бесплатно размещён в банере!');
         await loadPromotions().catch(() => {});
         setPromotionOpen(false);
@@ -1454,7 +1454,7 @@ export default function App() {
       <section className="active-promotion-section">
         <div className="section-head promotion-carousel-heading">
           <div><h2>Главные баннеры</h2><p>Сообщества, которые сейчас в центре внимания</p></div>
-          {me?.role === 'master_admin' && <button type="button" className="secondary-button promotion-admin-add" onClick={()=>setPromotionOpen(true)}><Plus size={15}/> Добавить баннер</button>}
+          {canManage && <button type="button" className="secondary-button promotion-admin-add" onClick={()=>setPromotionOpen(true)}><Plus size={15}/> Добавить баннер</button>}
         </div>
         <div className="promotion-carousel">
           <div className="promotion-carousel-viewport"
@@ -1478,7 +1478,7 @@ export default function App() {
                 <div className="promotion-carousel-slide" key={item.promotion_id}>
                   <div className="promotion-admin-item promotion-featured-card">
                     <CommunityCard item={item} featured/>
-                    {me?.role === 'master_admin' && <button type="button" className="promotion-remove-button" title="Убрать из баннера" aria-label={`Убрать ${item.title} из баннера`} onClick={()=>removePromotion(item.promotion_id)}><X size={15}/></button>}
+                    {canManage && <button type="button" className="promotion-remove-button" title="Убрать из баннера" aria-label={`Убрать ${item.title} из баннера`} onClick={()=>removePromotion(item.promotion_id)}><X size={15}/></button>}
                   </div>
                 </div>
               ))}
@@ -2025,10 +2025,10 @@ export default function App() {
         <section className="promotion-modal" onClick={(e)=>e.stopPropagation()}>
           <button className="modal-close" onClick={()=>setPromotionOpen(false)} aria-label="Закрыть"><X size={18}/></button>
           <div className="eyebrow"><Star size={13}/> ПРОДВИЖЕНИЕ ЗА TELEGRAM STARS</div>
-          <h2>Выставить канал на продвижение</h2>
-          <p className="promotion-modal-copy">{me?.role === 'master_admin' ? 'Вставь публичную ссылку Telegram. Размещение доступно даже если канала ещё нет в каталоге.' : 'Выбери своё опубликованное сообщество и срок продвижения.'}</p>
+          <h2>Разместить баннер на главной</h2>
+          <p className="promotion-modal-copy">{canManage ? 'Добавьте Telegram-сообщество в один из пяти главных баннеров. Можно выбрать срок или закрепить его навсегда.' : 'Выбери своё опубликованное сообщество и срок продвижения.'}</p>
           {!initData ? <TelegramGate/> : <>
-            {me?.role === 'master_admin' ? <>
+            {canManage ? <>
               <label>Ссылка на Telegram-канал</label>
               <div className="telegram-link-loader promotion-telegram-loader">
                 <input value={promotionTelegramLink} onChange={(e)=>{setPromotionTelegramLink(e.target.value);setPromotionPreview(null);setPromotionAvatarPath('');setPromotionCommunityId('');setPromotionPreviewMessage('');}} placeholder="https://t.me/your_channel или @username"/>
@@ -2050,9 +2050,9 @@ export default function App() {
               </select>
             </>}
             <label>Срок размещения</label>
-            <div className="promotion-duration-row">{[['1','1 день','50'],['3','3 дня','120'],['7','7 дней','250'],...(me?.role === 'master_admin' ? [['0','Навсегда','0']] : [])].map(([value,label,price])=><button type="button" key={value} className={promotionDuration===value?'active':''} onClick={()=>setPromotionDuration(value)}><span>{label}</span><b>{me?.role === 'master_admin' ? 'Бесплатно' : `${price} ⭐`}</b></button>)}</div>
-            {me?.role !== 'master_admin' && !myCommunities.some(item=>item.status==='approved') && <p className="promotion-modal-copy">Сначала добавьте сообщество и дождитесь одобрения модератора. После этого оно появится здесь.</p>}
-            <button className="primary-button full" onClick={startPromotionPurchase} disabled={promotionPurchasing || (me?.role === 'master_admin' ? !promotionPreview : (!promotionCommunityId || !myCommunities.some(item=>Number(item.id)===Number(promotionCommunityId) && item.status==='approved')))}>{promotionPurchasing ? (me?.role === 'master_admin' ? 'Размещаем…' : 'Создаём счёт…') : (me?.role === 'master_admin' ? <>Разместить бесплатно <Star size={15} fill="currentColor"/></> : <>Оплатить {({1:50,3:120,7:250})[Number(promotionDuration)]} <Star size={15} fill="currentColor"/></>)}</button>
+            <div className="promotion-duration-row">{[['1','1 день','50'],['3','3 дня','120'],['7','7 дней','250'],...(canManage ? [['0','Навсегда','0']] : [])].map(([value,label,price])=><button type="button" key={value} className={promotionDuration===value?'active':''} onClick={()=>setPromotionDuration(value)}><span>{label}</span><b>{canManage ? 'Бесплатно' : `${price} ⭐`}</b></button>)}</div>
+            {!canManage && !myCommunities.some(item=>item.status==='approved') && <p className="promotion-modal-copy">Сначала добавьте сообщество и дождитесь одобрения модератора. После этого оно появится здесь.</p>}
+            <button className="primary-button full" onClick={startPromotionPurchase} disabled={promotionPurchasing || (canManage ? !promotionPreview : (!promotionCommunityId || !myCommunities.some(item=>Number(item.id)===Number(promotionCommunityId) && item.status==='approved')))}>{promotionPurchasing ? (canManage ? 'Размещаем…' : 'Создаём счёт…') : (canManage ? <>Разместить бесплатно <Star size={15} fill="currentColor"/></> : <>Оплатить {({1:50,3:120,7:250})[Number(promotionDuration)]} <Star size={15} fill="currentColor"/></>)}</button>
           </>}
         </section>
       </div>}
