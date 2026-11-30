@@ -554,6 +554,7 @@ export default function App() {
   };
 
   const openAdminEdit = (item) => {
+    setDetails(null);
     setAdminEditReason('');
     setEditingPublication({ ...item, is_admin_edit: true });
     setEditDraft({
