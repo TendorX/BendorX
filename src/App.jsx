@@ -896,7 +896,7 @@ export default function App() {
       setReportReviewComment('');
       setReportActionReason('');
       await reloadEverything();
-      const actionText = action === 'freeze' ? 'Сообщество заморожено.' : action === 'delete' ? 'Сообщество удалено.' : '';
+      const actionText = action === 'freeze' ? 'Сообщество заморожено.' : action === 'delete' ? 'Сообщество перемещено в архив.' : '';
       notify(status === 'resolved' ? (actionText || 'Жалоба принята. Сообщество не изменено.') : 'Жалоба отклонена.');
     } catch (err) {
       notify(err.message || 'Не удалось обновить жалобу.');
