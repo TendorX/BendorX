@@ -777,13 +777,6 @@ Deno.serve(async (req: Request) => {
           .eq("status", "active").not("ends_at", "is", null).lte("ends_at", nowForSlots);
         await db.from("promotions").update({ status: "failed" })
           .eq("status", "pending").lte("expires_at", nowForSlots);
-        const { count: occupiedCount, error: occupiedError } = await db.from("promotions")
-          .select("id", { count: "exact", head: true }).in("status", ["active", "pending"]);
-        if (occupiedError) throw new ApiError(500, "Не удалось проверить свободные рекламные места.");
-        if ((occupiedCount || 0) >= 5) {
-          throw new ApiError(409, "Все пять рекламных мест заняты. Попробуйте позже, когда одно освободится.");
-        }
-
         const communityId = positiveInteger(body.community_id);
         const { data: community, error: communityError } = await db.from("communities")
           .select("id,title,owner_tid,status").eq("id", communityId).eq("status", "approved")
@@ -2170,8 +2163,9 @@ Deno.serve(async (req: Request) => {
         if (actorError || !actor || actor.banned || !["master_admin", "admin"].includes(actor.role)) throw new ApiError(403, "Доступно только администраторам.");
         const now = new Date().toISOString();
         await db.from("promotions").update({ status: "expired" }).eq("status", "active").not("ends_at", "is", null).lte("ends_at", now);
+        await db.from("promotions").update({ status: "failed" }).eq("status", "pending").lte("expires_at", now);
         const { data: rows, error } = await db.from("promotions")
-          .select("id,community_id,telegram_user_id,duration_days,stars_amount,status,created_at,paid_at,starts_at,ends_at,slot_number,channel_title,channel_username,channel_link,community:communities(id,title,username,link,description,kind,avatar_path,clicks,status,deleted_at)")
+          .select("id,community_id,telegram_user_id,duration_days,stars_amount,status,created_at,paid_at,starts_at,ends_at,slot_number,channel_title,channel_username,channel_link,allow_paid_replacement,preempted_by_promotion_id,return_slot_number,preempted_at,community:communities(id,title,username,link,description,kind,avatar_path,card_theme,card_emoji,card_frame,clicks,status,deleted_at)")
           .order("created_at", { ascending: false }).limit(100);
         if (error) throw new ApiError(500, "Не удалось загрузить управление баннерами.");
         data = rows ?? [];
@@ -2191,6 +2185,7 @@ Deno.serve(async (req: Request) => {
         const { data: created, error } = await db.from("promotions").insert({
           community_id: communityId, telegram_user_id: tid, duration_days: durationDays, stars_amount: 0,
           invoice_payload: "bendorx_admin_manual_" + crypto.randomUUID(), status: "active",
+          allow_paid_replacement: body.allow_paid_replacement === true,
           paid_at: now.toISOString(), starts_at: now.toISOString(),
           ends_at: durationDays === 0 ? null : new Date(now.getTime() + durationDays * 86400000).toISOString(),
         }).select("id,slot_number").single();
