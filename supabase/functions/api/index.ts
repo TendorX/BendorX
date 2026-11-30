@@ -936,6 +936,13 @@ Deno.serve(async (req: Request) => {
           }
         };
 
+        if (!avatarData && chat.public_image) {
+          avatarData = await toDataUrl(
+            chat.public_image,
+            /^(?:cdn\\d*\\.)?(?:telesco\\.pe|cdn-telegram\\.org|telegram\\.org)$/i,
+          );
+        }
+
         const photoFileId = chat.photo?.big_file_id || chat.photo?.small_file_id;
         if (photoFileId) {
           try {
