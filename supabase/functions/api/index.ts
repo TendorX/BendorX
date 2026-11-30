@@ -2190,7 +2190,9 @@ Deno.serve(async (req: Request) => {
           ends_at: durationDays === 0 ? null : new Date(now.getTime() + durationDays * 86400000).toISOString(),
         }).select("id,slot_number").single();
         if (error || !created) {
-          if (error?.code === "23505" || String(error?.message || "").includes("PROMOTION_SLOTS_FULL")) throw new ApiError(409, "Все пять рекламных мест заняты.");
+          const message = String(error?.message || "");
+          if (message.includes("PROMOTION_ADMIN_SLOT_OCCUPIED")) throw new ApiError(409, "Четвёртая позиция уже занята рекламой. Освободите её, чтобы добавить админский баннер.");
+          if (error?.code === "23505" || message.includes("PROMOTION_SLOTS_FULL")) throw new ApiError(409, "Все пять рекламных мест заняты.");
           throw new ApiError(500, "Не удалось добавить баннер.");
         }
         data = created;
