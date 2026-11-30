@@ -767,70 +767,9 @@ Deno.serve(async (req: Request) => {
       }
 
       case "promotion_invoice": {
-        const { data: promotionActor, error: promotionActorError } = await db.from("profiles")
-          .select("role").eq("tid", tid).maybeSingle();
-        if (promotionActorError) throw new ApiError(500, "Не удалось проверить права на размещение баннеров.");
-        const isPromotionAdmin = ["master_admin", "admin", "moderator"].includes(String(promotionActor?.role || "").toLowerCase());
-        if (!isPromotionAdmin) {
-          await rpc("tx_rate_limit_consume", { p_action: "promotion_invoice", p_actor: tid, p_limit: 5, p_window_seconds: 3600 });
-        }
+        await rpc("tx_rate_limit_consume", { p_action: "promotion_invoice", p_actor: tid, p_limit: 5, p_window_seconds: 3600 });
         const durationDays = Number(body.duration_days);
         const prices: Record<number, number> = { 1: 50, 3: 120, 7: 250 };
-
-        if (isPromotionAdmin) {
-          if (![0, 1, 3, 7].includes(durationDays)) {
-            throw new ApiError(400, "Выберите срок размещения: 1, 3, 7 дней или навсегда.");
-          }
-          const username = cleanText(body.username, 32).replace(/^@/, "").toLowerCase();
-          if (!/^[a-z0-9_]{4,32}$/.test(username)) {
-            throw new ApiError(400, "Укажи корректную публичную ссылку Telegram.");
-          }
-          const avatarPath = typeof body.avatar_path === "string" ? body.avatar_path : "";
-          const avatarPrefix = "a/" + tid + "/";
-          if (avatarPath && (!avatarPath.startsWith(avatarPrefix) ||
-              !/^[0-9a-f-]{36}\.jpg$/.test(avatarPath.slice(avatarPrefix.length)))) {
-            throw new ApiError(400, "Некорректная фотография канала.");
-          }
-          const chatResponse = await fetch(
-            "https://api.telegram.org/bot" + verifiedBotToken + "/getChat?chat_id=" + encodeURIComponent("@" + username),
-          );
-          const chatPayload = await chatResponse.json().catch(() => null);
-          if (!chatResponse.ok || chatPayload?.ok !== true || !chatPayload?.result ||
-              !["channel", "group", "supergroup"].includes(String(chatPayload.result.type))) {
-            throw new ApiError(422, "Не удалось проверить канал Telegram. Проверьте публичную ссылку.");
-          }
-          const chat = chatPayload.result;
-          const title = cleanText(chat.title || "", 80);
-          if (title.length < 2) throw new ApiError(422, "У Telegram-сообщества некорректное название.");
-          const now = new Date();
-          const endsAt = durationDays === 0 ? null : new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000).toISOString();
-          const { data: freeOrder, error: freeError } = await db.from("promotions").insert({
-            community_id: null,
-            telegram_user_id: tid,
-            duration_days: durationDays,
-            stars_amount: 0,
-            invoice_payload: "bendorx_admin_free_" + crypto.randomUUID(),
-            status: "active",
-            paid_at: now.toISOString(),
-            starts_at: now.toISOString(),
-            ends_at: endsAt,
-            channel_title: title,
-            channel_username: cleanText(chat.username || username, 32),
-            channel_link: "https://t.me/" + username,
-            channel_description: cleanText(chat.description || "", 500),
-            channel_kind: chat.type === "channel" ? "channel" : "group",
-            channel_avatar_path: avatarPath || null,
-          }).select("id,slot_number").single();
-          if (freeError || !freeOrder) {
-            console.error("Free admin promotion insert failed:", freeError?.code, freeError?.message);
-            if (String(freeError?.message || "").includes("PROMOTION_SLOTS_FULL") || freeError?.code === "23505") {
-              throw new ApiError(409, "Все пять рекламных мест заняты. Сначала освободите одно место.");
-            }
-            throw new ApiError(500, "Не удалось бесплатно разместить канал.");
-          }
-          data = { free: true, stars: 0, duration_days: durationDays, promotion_id: freeOrder.id, slot_number: freeOrder.slot_number };
-          break;
-        }
 
         if (![1, 3, 7].includes(durationDays)) throw new ApiError(400, "Выберите доступный срок размещения.");
         const nowForSlots = new Date().toISOString();
@@ -2230,8 +2169,8 @@ Deno.serve(async (req: Request) => {
         const { data: promotionActor, error: promotionActorError } = await db.from("profiles")
           .select("role").eq("tid", tid).maybeSingle();
         if (promotionActorError) throw new ApiError(500, "Не удалось проверить права администратора.");
-        if (!["master_admin", "admin", "moderator"].includes(String(promotionActor?.role || "").toLowerCase())) {
-          throw new ApiError(403, "Управлять главными баннерами могут только администраторы и модераторы.");
+        if (!["master_admin", "admin"].includes(String(promotionActor?.role || "").toLowerCase())) {
+          throw new ApiError(403, "Управлять главными баннерами могут только администраторы.");
         }
         const promotionId = positiveInteger(body.id);
         const { data: target, error: targetError } = await db.from("promotions")
