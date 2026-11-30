@@ -173,6 +173,8 @@ export default function App() {
   const [supportSending, setSupportSending] = useState(false);
   const [supportAdminTickets, setSupportAdminTickets] = useState([]);
   const [supportAdminSelectedId, setSupportAdminSelectedId] = useState(null);
+  const [supportAdminOpen, setSupportAdminOpen] = useState(false);
+  const [supportAdminView, setSupportAdminView] = useState('active');
   const [supportAdminReplyDraft, setSupportAdminReplyDraft] = useState('');
   const [supportAdminSending, setSupportAdminSending] = useState(false);
 
@@ -484,11 +486,10 @@ export default function App() {
     try {
       await api('support_admin_status', { ticket_id: ticketId, status });
       await loadAdmin();
-      if (status === 'resolved') {
-        setSupportAdminSelectedId(null);
-        setSupportAdminReplyDraft('');
-      }
-      notify(status === 'resolved' ? 'Обращение отмечено решённым.' : 'Статус обращения обновлён.');
+      setSupportAdminSelectedId(null);
+      setSupportAdminReplyDraft('');
+      if (status === 'in_progress') setSupportAdminView('active');
+      notify(status === 'resolved' ? 'Обращение перемещено в архив.' : status === 'in_progress' ? 'Обращение возвращено в работу.' : 'Статус обращения обновлён.');
     } catch (err) { notify(err.message || 'Не удалось изменить статус.'); }
   };
 
@@ -1712,6 +1713,12 @@ export default function App() {
       <PageHeader eyebrow="УПРАВЛЕНИЕ ПЛАТФОРМОЙ" title="Панель управления" subtitle="Управление платформой, персоналом, публикациями и заявками." action={<button className="icon-button" onClick={()=>loadAdmin().catch(e=>notify(e.message))}><RefreshCw size={17}/></button>}/>
       {!initData ? <TelegramGate/> : !isStaff ? <EmptyState text="У этой учётной записи нет доступа к панели управления."/> : <div className="admin-page">
         <div className="metric-grid admin-metrics">{[['Пользователи',stats?.users],['Онлайн 24 ч.',stats?.active24h],['На модерации',stats?.pending],['Голосов',stats?.votes]].map(([label,value])=><div className="admin-stat" key={label}><b>{fmt(value)}</b><small>{label}</small></div>)}</div>
+        <button type="button" className="admin-support-launch" onClick={()=>{setSupportAdminOpen(true);loadAdmin().catch(err=>notify(err.message));}}>
+          <span className="admin-support-launch-icon"><Headset size={20}/></span>
+          <span><b>Техподдержка</b><small>Обращения пользователей и история переписок</small></span>
+          {supportAdminUnread && <i className="support-unread-dot" aria-label="Есть непрочитанные сообщения"/>}
+          <ChevronRight size={18}/>
+        </button>
         {me?.role === 'master_admin' && <section className="staff-management">
           <div className="section-head"><div><h3>Управление персоналом</h3><p className="staff-caption">Назначай администраторов и модераторов по Telegram ID или username.</p></div><button className="text-action" onClick={()=>loadStaff().catch(e=>notify(e.message))}>Обновить</button></div>
           <div className="staff-search-row">
@@ -1733,23 +1740,6 @@ export default function App() {
           </div>) : <div className="staff-empty">Пока нет назначенных сотрудников.</div>}
           <p className="staff-footnote">Поиск работает среди пользователей, которые хотя бы раз открывали Bendor-X. Главный администратор защищён от изменения роли.</p>
         </section>}
-        <section className="support-admin-section">
-          <div className="section-head"><div><h3><Headset size={17}/> Техподдержка {supportAdminUnread && <i className="support-unread-dot" aria-label="Есть непрочитанные сообщения"/>}</h3><p className="staff-caption">Обращения пользователей и переписка с ними.</p></div><button className="text-action" onClick={()=>loadAdmin().catch(err=>notify(err.message))}><RefreshCw size={14}/> Обновить</button></div>
-          {supportAdminTickets.length ? <>
-            <div className="support-admin-list">{supportAdminTickets.map((ticket)=><button type="button" key={ticket.id} className={'support-admin-row ' + (Number(supportAdminSelectedId)===Number(ticket.id)?'active':'')} onClick={()=>openAdminSupportTicket(ticket.id)}>
-              <span><b>{ticket.subject}</b><small>№{ticket.id} · {ticket.user_name}{ticket.user_username ? ' · @'+ticket.user_username : ''}</small></span>
-              <span className={'support-status support-status-' + ticket.status}>{supportStatusLabel(ticket.status)}</span>
-            </button>)}</div>
-            {supportAdminTickets.filter(ticket=>Number(ticket.id)===Number(supportAdminSelectedId)).map(ticket=><div className="support-admin-detail" key={ticket.id}>
-              <div className="support-admin-detail-head"><div><b>Обращение №{ticket.id}</b><small>{ticket.user_name}{ticket.user_username ? ' · @'+ticket.user_username : ''} · {supportCategoryLabel(ticket.category)}</small></div><span className={'support-status support-status-' + ticket.status}>{supportStatusLabel(ticket.status)}</span><button type="button" className="text-action" onClick={()=>{setSupportAdminSelectedId(null);setSupportAdminReplyDraft('');}}>Свернуть</button></div>
-              <div className="support-conversation support-admin-conversation">{(ticket.messages||[]).map(message=><article className={'support-message ' + (message.sender_role==='staff'?'support-message-staff':'support-message-user')} key={message.id}><div className="support-message-meta"><b>{message.sender_role==='staff'?'Техподдержка':ticket.user_name}</b><time>{new Date(message.created_at).toLocaleString('ru-RU')}</time></div><p>{message.body}</p></article>)}</div>
-              {canManage ? <>
-                <form className="support-reply-form" onSubmit={replyAdminSupportTicket}><textarea rows={3} maxLength={4000} value={supportAdminReplyDraft} onChange={e=>setSupportAdminReplyDraft(e.target.value)} placeholder="Ответ пользователю…"/><div><small>{supportAdminReplyDraft.length}/4000</small><button className="primary-button" type="submit" disabled={supportAdminSending || supportAdminReplyDraft.trim().length<2}>{supportAdminSending?<LoaderCircle className="spin" size={15}/>:<Send size={15}/>} Ответить</button></div></form>
-                <div className="support-admin-actions"><button className="secondary-button" onClick={()=>setAdminSupportStatus(ticket.id,'in_progress')}>В работу</button><button className="approve-button" onClick={()=>setAdminSupportStatus(ticket.id,'resolved')}><Check size={15}/> Решено</button></div>
-              </> : <small className="staff-footnote">Просмотр обращений доступен в режиме чтения.</small>}
-            </div>)}
-          </> : <EmptyState text="Обращений пока нет."/>}
-        </section>
         <div className="section-head"><h3>Очередь модерации</h3><button className="text-action" onClick={()=>loadAdmin()}>Обновить</button></div>
         {queue.length?queue.map(item=><article className={`queue-item ${item.type === 'report' ? 'queue-item-report' : ''}`} key={item.type + '-' + item.id}>
           <button className="queue-item-open" onClick={()=>{setReportReviewComment('');setSelectedQueueItem(item);}}>
@@ -2093,6 +2083,33 @@ export default function App() {
           </div>
         </section>
       </div>}
+      {supportAdminOpen && <div className="modal-backdrop support-center-backdrop" onClick={()=>setSupportAdminOpen(false)}>
+        <section className="support-center-modal" role="dialog" aria-modal="true" aria-label="Техподдержка" onClick={e=>e.stopPropagation()}>
+          <button type="button" className="modal-close" onClick={()=>setSupportAdminOpen(false)} aria-label="Закрыть"><X size={18}/></button>
+          <div className="support-center-heading"><div><span className="support-ticket-number">РАБОТА С ОБРАЩЕНИЯМИ</span><h2><Headset size={20}/> Техподдержка {supportAdminUnread && <i className="support-unread-dot"/>}</h2><p>Новые обращения остаются в рабочей очереди, решённые — в архиве.</p></div><button type="button" className="text-action" onClick={()=>loadAdmin().catch(err=>notify(err.message))}><RefreshCw size={14}/> Обновить</button></div>
+          <div className="support-admin-tabs">
+            <button type="button" className={supportAdminView==='active'?'active':''} onClick={()=>setSupportAdminView('active')}>Активные <span>{supportAdminTickets.filter(t=>!['resolved','closed'].includes(t.status)).length}</span></button>
+            <button type="button" className={supportAdminView==='archive'?'active':''} onClick={()=>setSupportAdminView('archive')}>Архив <span>{supportAdminTickets.filter(t=>['resolved','closed'].includes(t.status)).length}</span></button>
+          </div>
+          {supportAdminTickets.filter(ticket=>supportAdminView==='archive'?['resolved','closed'].includes(ticket.status):!['resolved','closed'].includes(ticket.status)).length ? <div className="support-admin-list support-center-list">
+            {supportAdminTickets.filter(ticket=>supportAdminView==='archive'?['resolved','closed'].includes(ticket.status):!['resolved','closed'].includes(ticket.status)).map(ticket=><button type="button" key={ticket.id} className="support-admin-row" onClick={()=>openAdminSupportTicket(ticket.id)}>
+              <span><b>{ticket.subject}</b><small>№{ticket.id} · {ticket.user_name}{ticket.user_username?' · @'+ticket.user_username:''} · {new Date(ticket.updated_at||ticket.created_at).toLocaleDateString('ru-RU')}</small></span>
+              <span className={'support-status support-status-'+ticket.status}>{supportStatusLabel(ticket.status)}</span><ChevronRight size={17}/>
+            </button>)}
+          </div> : <EmptyState text={supportAdminView==='archive'?'В архиве пока нет обращений.':'Активных обращений нет.'}/>}
+        </section>
+      </div>}
+      {supportAdminOpen && supportAdminSelectedId && supportAdminTickets.filter(ticket=>Number(ticket.id)===Number(supportAdminSelectedId)).map(ticket=><div className="modal-backdrop support-ticket-modal-backdrop" key={ticket.id} onClick={()=>{setSupportAdminSelectedId(null);setSupportAdminReplyDraft('');}}>
+        <section className="support-ticket-dialog" role="dialog" aria-modal="true" aria-label={'Обращение '+ticket.id} onClick={e=>e.stopPropagation()}>
+          <button type="button" className="modal-close" onClick={()=>{setSupportAdminSelectedId(null);setSupportAdminReplyDraft('');}} aria-label="Закрыть"><X size={18}/></button>
+          <div className="support-admin-detail-head"><div><span className="support-ticket-number">ОБРАЩЕНИЕ №{ticket.id}</span><h2>{ticket.subject}</h2><small>{ticket.user_name}{ticket.user_username?' · @'+ticket.user_username:''} · {supportCategoryLabel(ticket.category)}</small></div><span className={'support-status support-status-'+ticket.status}>{supportStatusLabel(ticket.status)}</span></div>
+          <div className="support-conversation support-admin-conversation">{(ticket.messages||[]).map(message=><article className={'support-message '+(message.sender_role==='staff'?'support-message-staff':'support-message-user')} key={message.id}><div className="support-message-meta"><b>{message.sender_role==='staff'?'Техподдержка':ticket.user_name}</b><time>{new Date(message.created_at).toLocaleString('ru-RU')}</time></div><p>{message.body}</p></article>)}</div>
+          {canManage ? <>
+            <form className="support-reply-form" onSubmit={replyAdminSupportTicket}><textarea rows={3} maxLength={4000} value={supportAdminReplyDraft} onChange={e=>setSupportAdminReplyDraft(e.target.value)} placeholder="Ответ пользователю…"/><div><small>{supportAdminReplyDraft.length}/4000</small><button className="primary-button" type="submit" disabled={supportAdminSending||supportAdminReplyDraft.trim().length<2}>{supportAdminSending?<LoaderCircle className="spin" size={15}/>:<Send size={15}/>} Ответить</button></div></form>
+            <div className="support-admin-actions">{['resolved','closed'].includes(ticket.status) ? <button className="approve-button" onClick={()=>setAdminSupportStatus(ticket.id,'in_progress')}><RefreshCw size={15}/> Вернуть в работу</button> : <><button className="secondary-button" onClick={()=>setAdminSupportStatus(ticket.id,'in_progress')}>В работу</button><button className="approve-button" onClick={()=>setAdminSupportStatus(ticket.id,'resolved')}><Check size={15}/> Решено</button></>}</div>
+          </> : <small className="staff-footnote">Просмотр обращений доступен в режиме чтения.</small>}
+        </section>
+      </div>)}
       <footer className="footer-note">Bendor-X · Каталог Telegram-сообществ</footer>
     </div>
   );
