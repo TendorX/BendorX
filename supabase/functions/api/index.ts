@@ -457,31 +457,59 @@ Deno.serve(async (req: Request) => {
       }
     };
 
-    // Сохраняем фотографии Telegram-групп в Storage, чтобы список мог показывать их без раскрытия токена бота.
+    // Удаляем устаревшие копии аватара этого чата после успешной синхронизации.
+    const removeStaleTelegramChatPhotos = async (chatId: string, keepFileName: string | null = null) => {
+      try {
+        const safeChatId = chatId.replace(/[^0-9-]/g, "");
+        if (!safeChatId) return;
+        const { data: files, error: listError } = await db.storage.from("community-media")
+          .list("telegram-chats", { limit: 1000, search: safeChatId });
+        if (listError) {
+          console.warn("Telegram group photo cleanup listing failed", listError.message);
+          return;
+        }
+        const stalePaths = (files || [])
+          .filter((file: any) => file.name.startsWith(`${safeChatId}-`) && file.name !== keepFileName)
+          .map((file: any) => `telegram-chats/${file.name}`);
+        if (!stalePaths.length) return;
+        const { error: removeError } = await db.storage.from("community-media").remove(stalePaths);
+        if (removeError) console.warn("Telegram group photo cleanup failed", removeError.message);
+      } catch (cleanupError) {
+        console.warn("Telegram group photo cleanup failed", cleanupError);
+      }
+    };
+
+    // При каждом открытии списка сверяем текущий file_unique_id Telegram с сохранённым.
+    // Новый ID означает новую фотографию и автоматически создаёт новый URL для приложения.
     const cacheTelegramChatPhoto = async (chatId: string, chatPhoto: any): Promise<string | null> => {
       try {
+        const safeChatId = chatId.replace(/[^0-9-]/g, "");
+        if (!safeChatId) return null;
         const fileId = String(chatPhoto?.big_file_id || chatPhoto?.small_file_id || "");
         const fileUniqueId = String(chatPhoto?.big_file_unique_id || chatPhoto?.small_file_unique_id || "");
         if (!fileId || !fileUniqueId) {
           console.info("Telegram group photo is not available in getChat", {
-            chatId,
+            chatId: safeChatId,
             hasPhoto: Boolean(chatPhoto),
             photoFields: chatPhoto && typeof chatPhoto === "object" ? Object.keys(chatPhoto) : [],
           });
+          await removeStaleTelegramChatPhotos(safeChatId);
           return null;
         }
 
-        const safeChatId = chatId.replace(/[^0-9-]/g, "");
         const safeFileId = fileUniqueId.replace(/[^a-zA-Z0-9_-]/g, "");
-        if (!safeChatId || !safeFileId) return null;
+        if (!safeFileId) return null;
         const fileName = `${safeChatId}-${safeFileId}.jpg`;
         const storagePath = `telegram-chats/${fileName}`;
 
-        const { data: existingFiles } = await db.storage.from("community-media")
+        const { data: existingFiles, error: existingFilesError } = await db.storage.from("community-media")
           .list("telegram-chats", { search: fileName });
-        if (existingFiles?.some((file: any) => file.name === fileName)) {
+        if (!existingFilesError && existingFiles?.some((file: any) => file.name === fileName)) {
           const { data: existingUrl } = db.storage.from("community-media").getPublicUrl(storagePath);
-          if (existingUrl?.publicUrl) return existingUrl.publicUrl;
+          if (existingUrl?.publicUrl) {
+            await removeStaleTelegramChatPhotos(safeChatId, fileName);
+            return existingUrl.publicUrl;
+          }
         }
 
         const fileResponse = await fetch(
@@ -532,6 +560,7 @@ Deno.serve(async (req: Request) => {
           console.warn("Telegram group photo storage failed", uploadError.message);
           return null;
         }
+        await removeStaleTelegramChatPhotos(safeChatId, fileName);
         const { data: publicUrl } = db.storage.from("community-media").getPublicUrl(storagePath);
         return publicUrl?.publicUrl || null;
       } catch (photoError) {
