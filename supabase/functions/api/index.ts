@@ -2292,7 +2292,7 @@ Deno.serve(async (req: Request) => {
       }
       case "support_list": {
         const { data: tickets, error: ticketsError } = await db.from("support_tickets")
-          .select("id,subject,category,status,created_at,updated_at,closed_at")
+          .select("id,user_tid,subject,category,status,created_at,updated_at,closed_at")
           .eq("user_tid", tid).order("updated_at", { ascending: false }).limit(50);
         if (ticketsError) {
           console.error("Support ticket list failed", ticketsError.code);
@@ -2300,14 +2300,19 @@ Deno.serve(async (req: Request) => {
         }
         const ticketIds = (tickets ?? []).map((ticket: any) => Number(ticket.id));
         if (!ticketIds.length) { data = []; break; }
-        const [{ data: messages, error: messagesError }, { data: profiles, error: profilesError }] = await Promise.all([
-          db.from("support_messages").select("id,ticket_id,sender_tid,sender_role,body,created_at")
-            .in("ticket_id", ticketIds).order("created_at", { ascending: true }),
-          db.from("profiles").select("tid,name,username").in("tid", [...new Set((tickets ?? []).map((ticket: any) => Number(ticket.user_tid)).concat((messages ?? []).map((message: any) => Number(message.sender_tid))))]),
-        ]);
+        const { data: messages, error: messagesError } = await db.from("support_messages")
+          .select("id,ticket_id,sender_tid,sender_role,body,created_at")
+          .in("ticket_id", ticketIds).order("created_at", { ascending: true });
         if (messagesError) {
           console.error("Support messages lookup failed", messagesError.code);
           throw new ApiError(500, "Не удалось загрузить переписку.");
+        }
+        const senderIds = [...new Set([tid, ...(messages ?? []).map((message: any) => Number(message.sender_tid))])];
+        const { data: profiles, error: profilesError } = await db.from("profiles")
+          .select("tid,name,username").in("tid", senderIds);
+        if (profilesError) {
+          console.error("Support sender profile lookup failed", profilesError.code);
+          throw new ApiError(500, "Не удалось загрузить данные переписки.");
         }
         const profileMap = new Map((profiles ?? []).map((profile: any) => [Number(profile.tid), profile]));
         data = (tickets ?? []).map((ticket: any) => ({
@@ -2398,7 +2403,7 @@ Deno.serve(async (req: Request) => {
 
       case "support_admin_list": {
         const { data: actor, error: actorError } = await db.from("profiles").select("role,banned").eq("tid", tid).maybeSingle();
-        if (actorError || !actor || actor.banned || !["master_admin", "admin", "moderator"].includes(actor.role)) {
+        if (actorError || !actor || actor.banned || !["master_admin", "admin", "moderator", "analyst"].includes(actor.role)) {
           throw new ApiError(403, "Недостаточно прав.");
         }
         const { data: tickets, error: ticketsError } = await db.from("support_tickets")
