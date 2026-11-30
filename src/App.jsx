@@ -77,7 +77,8 @@ export default function App() {
   const [promotionDuration, setPromotionDuration] = useState('3');
   const [promotionPurchasing, setPromotionPurchasing] = useState(false);
   const [activePromotions, setActivePromotions] = useState([]);
-  const [promotionCarouselIndex, setPromotionCarouselIndex] = useState(0);
+  const [promotionCarouselIndex, setPromotionCarouselIndex] = useState(1);
+  const [promotionCarouselTransition, setPromotionCarouselTransition] = useState(true);
   const promotionTouchStartRef = useRef(0);
   const [media, setMedia] = useState({});
   const [me, setMe] = useState(null);
@@ -1313,14 +1314,29 @@ export default function App() {
     if (slides.length < 5) slides.push({ id: 'promotion-ad-placeholder', isAdPlaceholder: true });
     return slides;
   }, [activePromotedCommunities]);
+  const promotionLoopSlides = useMemo(() => promotionSlides.length > 1 ? [promotionSlides[promotionSlides.length - 1], ...promotionSlides, promotionSlides[0]] : promotionSlides, [promotionSlides]);
   useEffect(() => {
-    setPromotionCarouselIndex((current) => current >= promotionSlides.length ? 0 : current);
+    setPromotionCarouselTransition(false);
+    setPromotionCarouselIndex(promotionSlides.length > 1 ? 1 : 0);
+    const frame = window.requestAnimationFrame(() => setPromotionCarouselTransition(true));
+    return () => window.cancelAnimationFrame(frame);
+  }, [promotionSlides]);
+  useEffect(() => {
     if (promotionSlides.length <= 1) return undefined;
     const timer = window.setInterval(() => {
-      setPromotionCarouselIndex((current) => (current + 1) % promotionSlides.length);
+      setPromotionCarouselIndex((current) => current + 1);
     }, 6500);
     return () => window.clearInterval(timer);
   }, [promotionSlides.length]);
+  const handlePromotionCarouselTransitionEnd = (event) => {
+    if (event.target !== event.currentTarget || promotionSlides.length <= 1) return;
+    if (promotionCarouselIndex === promotionSlides.length + 1 || promotionCarouselIndex === 0) {
+      const nextIndex = promotionCarouselIndex === 0 ? promotionSlides.length : 1;
+      setPromotionCarouselTransition(false);
+      setPromotionCarouselIndex(nextIndex);
+      window.requestAnimationFrame(() => setPromotionCarouselTransition(true));
+    }
+  };
 
   const filtered = communities;
   const filteredCategories = categories;
@@ -1455,10 +1471,10 @@ export default function App() {
         <div className="promotion-carousel">
           <div className="promotion-carousel-viewport"
             onTouchStart={(event)=>{promotionTouchStartRef.current=event.touches[0]?.clientX || 0;}}
-            onTouchEnd={(event)=>{const endX=event.changedTouches[0]?.clientX || promotionTouchStartRef.current;const delta=promotionTouchStartRef.current-endX;if(Math.abs(delta)>45)setPromotionCarouselIndex((current)=>(current+(delta>0?1:-1)+promotionSlides.length)%promotionSlides.length);}}>
-            <div className="promotion-carousel-track" style={{ transform: `translateX(-${promotionCarouselIndex * 100}%)` }}>
-              {promotionSlides.map((item) => item.isAdPlaceholder ? (
-                <div className="promotion-carousel-slide" key={item.id}>
+            onTouchEnd={(event)=>{const endX=event.changedTouches[0]?.clientX || promotionTouchStartRef.current;const delta=promotionTouchStartRef.current-endX;if(Math.abs(delta)>45)setPromotionCarouselIndex((current)=>current+(delta>0?1:-1));}}>
+            <div className="promotion-carousel-track" onTransitionEnd={handlePromotionCarouselTransitionEnd} style={{ transform: `translateX(-${promotionCarouselIndex * 100}%)`, transition: promotionCarouselTransition ? undefined : "none" }}>
+              {promotionLoopSlides.map((item, slideIndex) => item.isAdPlaceholder ? (
+                <div className="promotion-carousel-slide" key={`${item.id}-loop-${slideIndex}`}>
                   <div className="promotion-admin-item promotion-featured-card">
                     <div className="featured-promotion-card promotion-ad-placeholder">
                       <div className="promotion-ad-copy">
@@ -1471,7 +1487,7 @@ export default function App() {
                   </div>
                 </div>
               ) : (
-                <div className="promotion-carousel-slide" key={item.promotion_id}>
+                <div className="promotion-carousel-slide" key={`${item.promotion_id}-loop-${slideIndex}`}>
                   <div className="promotion-admin-item promotion-featured-card">
                     <CommunityCard item={item} featured/>
                    </div>
