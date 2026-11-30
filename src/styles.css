@@ -2225,3 +2225,51 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
  .promotion-admin-confirm-backdrop{border-radius:18px}
  .promotion-admin-confirm{padding:17px}
 }
+
+
+/* Админская карточка сообщества: рамка как у обычной карточки и единая прокрутка */
+.admin-community-detail-modal{
+  box-sizing:border-box!important;
+  border:1px solid rgba(255,255,255,.12)!important;
+  border-radius:22px!important;
+  background-clip:padding-box!important;
+  isolation:isolate;
+}
+.admin-community-detail-modal.card-theme-violet{border-color:#895cff80!important}
+.admin-community-detail-modal.card-theme-ocean{border-color:#18b9d080!important}
+.admin-community-detail-modal.card-theme-sunset{border-color:#f0785080!important}
+.admin-community-detail-modal.card-theme-emerald{border-color:#29c58a80!important}
+.admin-community-detail-modal.card-theme-ruby{border-color:#ed4d7880!important}
+.admin-community-detail-modal.card-theme-gold{border-color:#e0a52b80!important}
+.admin-community-detail-modal.card-theme-blue{border-color:#548cff80!important}
+.admin-community-detail-modal.card-theme-midnight{border-color:#6879a880!important}
+.admin-community-detail-modal .detail-modal-scroll{
+  flex:1 1 auto!important;
+  width:100%;
+  min-width:0;
+  min-height:0!important;
+  max-height:none!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
+  scrollbar-width:none;
+}
+.admin-community-detail-modal .detail-modal-scroll::-webkit-scrollbar{display:none}
+.admin-community-detail-modal .admin-insights-panel,
+.admin-community-detail-modal .detail-actions{min-width:0}
+.admin-community-detail-modal .admin-insights-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:560px){
+  .admin-community-detail-modal{
+    width:100%!important;
+    max-height:calc(100dvh - 24px - env(safe-area-inset-bottom))!important;
+    border-radius:19px!important;
+  }
+  .admin-community-detail-modal .detail-modal-scroll{
+    max-height:none!important;
+    padding-bottom:4px;
+  }
+  .admin-community-detail-modal .admin-insights-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .admin-community-detail-modal .admin-detail-actions{gap:8px}
+}
