@@ -2690,6 +2690,8 @@ Deno.serve(async (req: Request) => {
           community_edit_submit: "Отправлено изменение профиля",
           community_edit_approved: "Изменения профиля одобрены",
           community_edit_rejected: "Изменения профиля отклонены",
+          community_owner_verified: "Владелец сообщества подтверждён",
+          community_owner_unverified: "Подтверждение владельца отключено",
         };
         data = {
           clicks_all: Number(clicksAll ?? community.clicks ?? 0),
