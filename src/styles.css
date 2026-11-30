@@ -1894,3 +1894,40 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
 .support-unread-dot{display:inline-block;flex:0 0 9px;width:9px;height:9px;min-width:9px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.14);vertical-align:middle;margin:0 4px;}
 .profile-menu>button .support-unread-dot{margin-left:auto;margin-right:8px;}
 .support-admin-section .section-head h3{display:flex;align-items:center;gap:8px;}
+
+
+/* Отдельный рабочий раздел техподдержки и индивидуальные окна обращений */
+.admin-support-launch{width:100%;display:flex;align-items:center;gap:12px;margin:16px 0 24px;padding:15px 16px;border:1px solid rgba(73,145,255,.24);border-radius:16px;background:linear-gradient(135deg,#17263a,#151b27);color:#fff;text-align:left;cursor:pointer}
+.admin-support-launch>span:nth-child(2){display:grid;gap:4px;flex:1;min-width:0}
+.admin-support-launch b{font-size:14px}
+.admin-support-launch small{font-size:11px;color:#9eacbf}
+.admin-support-launch-icon{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:#087bff24;color:#83baff}
+.support-center-backdrop{z-index:1200;align-items:center;padding:18px}
+.support-center-modal{position:relative;width:min(680px,100%);max-height:min(82vh,760px);overflow:auto;padding:22px;border:1px solid rgba(115,165,235,.22);border-radius:22px;background:#121923;box-shadow:0 28px 90px #0009}
+.support-center-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding-right:34px}
+.support-center-heading h2{display:flex;align-items:center;gap:9px;margin:8px 0;font-size:22px}
+.support-center-heading h2 svg{color:#83baff}
+.support-center-heading p{margin:0;color:#9eacbf;font-size:12px;line-height:1.5}
+.support-admin-tabs{display:flex;gap:8px;margin:20px 0 14px;padding:4px;border-radius:12px;background:#0b111a}
+.support-admin-tabs button{flex:1;display:flex;justify-content:center;align-items:center;gap:8px;padding:10px;border:1px solid transparent;border-radius:9px;background:transparent;color:#9eacbf;font-size:12px;font-weight:700}
+.support-admin-tabs button.active{border-color:#398fff55;background:#087bff20;color:#fff}
+.support-admin-tabs button span{min-width:20px;padding:2px 6px;border-radius:20px;background:#ffffff12;font-size:10px}
+.support-center-list{max-height:55vh;overflow:auto}
+.support-ticket-modal-backdrop{z-index:1210;align-items:center;padding:14px}
+.support-ticket-dialog{position:relative;width:min(620px,100%);max-height:88vh;overflow:auto;padding:20px;border:1px solid rgba(115,165,235,.24);border-radius:20px;background:#111923;box-shadow:0 28px 90px #000b}
+.support-ticket-dialog>.support-admin-detail-head{padding:2px 38px 14px 0;border-bottom:1px solid #ffffff12}
+.support-ticket-dialog .support-admin-detail-head h2{margin:7px 0;font-size:19px;line-height:1.3}
+.support-ticket-dialog .support-admin-detail-head small{font-size:11px;color:#9eacbf;line-height:1.5}
+.support-ticket-dialog .support-admin-conversation{max-height:42vh;margin:14px 0;padding:0 4px 0 0}
+.support-ticket-dialog .support-reply-form{margin-top:12px}
+.support-ticket-dialog .support-admin-actions{padding-top:10px;border-top:1px solid #ffffff12}
+.support-ticket-dialog .modal-close,.support-center-modal .modal-close{position:absolute;top:14px;right:14px;z-index:2}
+@media(max-width:560px){
+ .support-center-backdrop{padding:8px}
+ .support-center-modal{max-height:88vh;padding:17px;border-radius:18px}
+ .support-center-heading{flex-direction:column}
+ .support-ticket-modal-backdrop{padding:8px}
+ .support-ticket-dialog{max-height:92vh;padding:16px;border-radius:17px}
+ .support-ticket-dialog>.support-admin-detail-head{flex-direction:column;align-items:flex-start}
+ .support-ticket-dialog .support-admin-conversation{max-height:38vh}
+}
