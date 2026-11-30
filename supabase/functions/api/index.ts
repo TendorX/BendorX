@@ -749,6 +749,14 @@ Deno.serve(async (req: Request) => {
           console.error("Active promotions lookup failed:", activeError.code);
           throw new ApiError(500, "Не удалось загрузить рекламные размещения");
         }
+        const invalidPromotions = (active || []).filter((row: any) =>
+          row.community && (row.community.status !== "approved" || Boolean(row.community.deleted_at))
+        );
+        if (invalidPromotions.length) {
+          const { error: invalidPromotionError } = await db.from("promotions")
+            .update({ status: "expired" }).in("id", invalidPromotions.map((row: any) => row.id)).eq("status", "active");
+          if (invalidPromotionError) console.error("Invalid community promotions cleanup failed:", invalidPromotionError.code);
+        }
         const visible = (active || []).filter((row: any) =>
           !row.community || (row.community.status === "approved" && !row.community.deleted_at)
         );
