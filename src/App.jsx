@@ -274,6 +274,7 @@ export default function App() {
   const [activePromotions, setActivePromotions] = useState([]);
   const [promotionAdminRows, setPromotionAdminRows] = useState([]);
   const [promotionAdminCommunityId, setPromotionAdminCommunityId] = useState('');
+  const [promotionAdminCommunityQuery, setPromotionAdminCommunityQuery] = useState('');
   const [promotionAdminDuration, setPromotionAdminDuration] = useState('7');
   const [promotionAdminAllowReplacement, setPromotionAdminAllowReplacement] = useState(false);
   const [promotionAdminSaving, setPromotionAdminSaving] = useState(false);
@@ -2142,10 +2143,24 @@ export default function App() {
           </div>
           {promotionAdminAddOpen && <div className="promotion-admin-composer">
             <div><b>Добавить рекламу</b><small>Выберите одобренное сообщество и срок размещения</small></div>
-            <select className="promotion-select" value={promotionAdminCommunityId} onChange={e=>setPromotionAdminCommunityId(e.target.value)}>
-              <option value="">Выберите сообщество</option>
-              {adminItems.filter(item=>item.status==="approved"&&!item.deleted_at).map(item=><option key={item.id} value={item.id}>{item.title}</option>)}
-            </select>
+            <div className="promotion-admin-community-picker">
+              <input className="promotion-select" type="search" value={promotionAdminCommunityQuery} onChange={e=>setPromotionAdminCommunityQuery(e.target.value)} placeholder="Поиск по названию или @username…" aria-label="Поиск сообщества для баннера"/>
+              <div className="promotion-admin-community-results">
+                {adminItems.filter(item=>{
+                  if(item.status!=="approved"||item.deleted_at) return false;
+                  const needle=promotionAdminCommunityQuery.trim().toLocaleLowerCase('ru').replace(/^@/,'');
+                  return !needle || [item.title,item.username,item.link].some(value=>String(value||'').toLocaleLowerCase('ru').includes(needle));
+                }).slice(0,100).map(item=><button type="button" key={item.id} className={String(promotionAdminCommunityId)===String(item.id)?"selected":""} onClick={()=>setPromotionAdminCommunityId(String(item.id))}>
+                  <span>{item.title}</span><small>{item.username ? '@'+item.username : 'Без username'}</small>{String(promotionAdminCommunityId)===String(item.id) && <Check size={15}/>}
+                </button>)}
+                {!adminItems.some(item=>{
+                  if(item.status!=="approved"||item.deleted_at) return false;
+                  const needle=promotionAdminCommunityQuery.trim().toLocaleLowerCase('ru').replace(/^@/,'');
+                  return !needle || [item.title,item.username,item.link].some(value=>String(value||'').toLocaleLowerCase('ru').includes(needle));
+                }) && <p className="promotion-admin-community-empty">Сообщества не найдены.</p>}
+              </div>
+              {promotionAdminCommunityId && <small className="promotion-admin-community-selected">Выбрано: {adminItems.find(item=>String(item.id)===String(promotionAdminCommunityId))?.title || 'Сообщество'}</small>}
+            </div>
             <select className="promotion-select" value={promotionAdminDuration} onChange={e=>setPromotionAdminDuration(e.target.value)}>
               <option value="1">1 день</option><option value="3">3 дня</option><option value="7">7 дней</option><option value="0">Навсегда</option>
             </select>
@@ -2163,7 +2178,7 @@ export default function App() {
               const slot=index+1;
               const activeRows=promotionAdminRows.filter(row=>["active","pending"].includes(row.status)).sort((a,b)=>(Number(a.slot_number)||999)-(Number(b.slot_number)||999));
               const row=activeRows.find(item=>Number(item.slot_number)===slot)||(!activeRows.some(item=>Number(item.slot_number)>0)&&activeRows[index])||null;
-              if(!row) return <button type="button" className="promotion-admin-slot promotion-admin-slot-empty" key={slot} onClick={()=>{setPromotionAdminAddOpen(true);setPromotionAdminCommunityId("");}}>
+              if(!row) return <button type="button" className="promotion-admin-slot promotion-admin-slot-empty" key={slot} onClick={()=>{setPromotionAdminAddOpen(true);setPromotionAdminCommunityId("");setPromotionAdminCommunityQuery("");}}>
                 <span className="promotion-admin-slot-plus"><Plus size={27}/></span><b>Место {slot}</b><small>Добавить рекламу</small>
               </button>;
               const title=row.community?.title||row.channel_title||"Сообщество";
