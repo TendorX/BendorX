@@ -213,7 +213,7 @@ async function handleSuccessfulPayment(token: string, message: any) {
   try {
     await telegram(token, "sendMessage", {
       chat_id: message.chat.id,
-      text: `⭐ Оплата получена! Сообщество «${channelTitle}» размещено на главной странице Bendor-X на ${durationDays} дн.${endsAt ? " Размещение завершится " + moscowDate(endsAt) + "." : ""}`,
+      text: `⭐ Оплата получена! Сообщество «${channelTitle}» размещено на главной странице Bendor-X ${durationDays > 0 ? "на " + durationDays + " дн." : "навсегда"}${endsAt ? " Размещение завершится " + moscowDate(endsAt) + "." : ""}`,
       disable_web_page_preview: true,
     });
   } catch (error) {
