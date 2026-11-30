@@ -756,7 +756,8 @@ Deno.serve(async (req: Request) => {
               title: cleanText(freshChat?.title || base.title, 120) || base.title,
               description: cleanText(freshChat?.description || "", 500),
               username,
-              status: username ? "ready" : "private_link_required",
+              status: "ready",
+              is_private: !username,
             };
           } catch {
             return null;
@@ -1035,6 +1036,24 @@ Deno.serve(async (req: Request) => {
       }
 
       case "submit": {
+        const submittedLink = cleanText(body.link, 300);
+        const privateChatId = body.private_chat_id ? String(body.private_chat_id) : "";
+        if (privateChatId) {
+          if (!/^-?\d{5,20}$/.test(privateChatId) || !/^https?:\/\/(?:www\.)?(?:t\.me|telegram\.me)\/(?:\+[a-zA-Z0-9_-]+|joinchat\/[a-zA-Z0-9_-]+)\/?$/i.test(submittedLink)) {
+            throw new ApiError(400, "Для закрытого сообщества укажи корректную пригласительную ссылку Telegram.");
+          }
+          const { data: trackedChat, error: trackedChatError } = await db.from("bot_connected_chats")
+            .select("chat_id").eq("chat_id", privateChatId).eq("bot_status", "administrator").maybeSingle();
+          if (trackedChatError || !trackedChat) throw new ApiError(403, "Бот больше не подключён к этой группе как администратор. Обнови список сообществ.");
+          const memberCheck = await fetch("https://api.telegram.org/bot" + verifiedBotToken + "/getChatMember", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ chat_id: privateChatId, user_id: tid }),
+          });
+          const memberCheckPayload = await memberCheck.json().catch(() => null);
+          if (!memberCheck.ok || memberCheckPayload?.ok !== true || !["creator", "administrator"].includes(String(memberCheckPayload.result?.status))) {
+            throw new ApiError(403, "Telegram не подтвердил, что ты администратор этого сообщества.");
+          }
+        }
         const tags = String(body.tags ?? "")
           .split(",")
           .map((tag: string) => cleanText(tag, 24))
@@ -1088,6 +1107,15 @@ Deno.serve(async (req: Request) => {
             throw new ApiError(500, "Заявка создана, но не удалось найти её для сохранения оформления.");
           }
           communityId = Number(submittedCommunity.id);
+        }
+
+        if (privateChatId) {
+          const { error: privateLinkError } = await db.from("communities")
+            .update({ link: submittedLink }).eq("id", communityId).eq("owner_tid", tid);
+          if (privateLinkError) {
+            console.error("Private community invite link save failed:", privateLinkError.code);
+            throw new ApiError(500, "Заявка создана, но не удалось сохранить пригласительную ссылку.");
+          }
         }
 
         // Сохраняем выбранный тип напрямую, даже если RPC tx_submit не записал p_kind.
