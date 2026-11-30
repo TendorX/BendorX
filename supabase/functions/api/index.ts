@@ -1641,10 +1641,8 @@ Deno.serve(async (req: Request) => {
           p_action_comment: actionComment || null,
         }) as Record<string, any>;
 
-        if (status === "resolved" && action === "delete" && resolved.avatar_path) {
-          const { error: mediaError } = await db.storage.from("community-media").remove([resolved.avatar_path]);
-          if (mediaError) console.error("Reported community avatar cleanup failed", mediaError.message);
-        }
+        // Жалоба с действием «Удалить» перемещает сообщество в архив.
+        // Фотографию сохраняем для возможного восстановления администратором.
 
         const categoryLabels: Record<string, string> = {
           spam: "Спам и навязчивая реклама",
