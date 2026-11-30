@@ -15,6 +15,12 @@ const HEADERS = {
 };
 
 const encoder = new TextEncoder();
+
+// Кэш публичных превью Telegram на время жизни Edge Function instance.
+// Это снижает повторные обращения к Telegram; TTL ограничен 10 минутами.
+const telegramPreviewCache = new Map<string, { expiresAt: number; data: Record<string, unknown> }>();
+const TELEGRAM_PREVIEW_CACHE_TTL_MS = 10 * 60 * 1000;
+const TELEGRAM_PREVIEW_CACHE_MAX_ENTRIES = 200;
 const ALLOWED_CARD_THEMES = new Set(['violet','ocean','sunset','emerald','ruby','gold','blue','midnight','crimson','coral','pink','lavender','ice','turquoise','lime','forest','amber','copper','graphite','plum','mint','sand','aurora','galaxy','tropical','default']);
 const ALLOWED_CARD_FRAMES = new Set(['none','claws','thorns','chain','royal']);
 const ALLOWED_CARD_EMOJIS = new Set(['✨','🔥','⚡','🚀','💎','🎮','👑','🌸','⭐','🦋','🐼','🎯','💫','🌙','🍀','🎧','🧩','❤️','☀️','🪐']);
@@ -824,17 +830,25 @@ Deno.serve(async (req: Request) => {
       }
 
       case "telegram_preview": {
-        await rpc("tx_rate_limit_consume", {
-          p_action: "telegram_preview",
-          p_actor: tid,
-          p_limit: 10,
-          p_window_seconds: 3600,
-        });
-
         const username = cleanText(body.username, 32).replace(/^@/, "").toLowerCase();
         if (!/^[a-z0-9_]{4,32}$/.test(username)) {
           throw new ApiError(400, "Укажи корректный публичный username Telegram.");
         }
+
+        // Повторное открытие недавно определённого сообщества не расходует лимит.
+        const cachedPreview = telegramPreviewCache.get(username);
+        if (cachedPreview && cachedPreview.expiresAt > Date.now()) {
+          data = cachedPreview.data;
+          break;
+        }
+        if (cachedPreview) telegramPreviewCache.delete(username);
+
+        await rpc("tx_rate_limit_consume", {
+          p_action: "telegram_preview",
+          p_actor: tid,
+          p_limit: 30,
+          p_window_seconds: 3600,
+        });
 
         const chatResponse = await fetch(
           `https://api.telegram.org/bot${verifiedBotToken}/getChat?chat_id=${encodeURIComponent("@" + username)}`,
@@ -998,6 +1012,25 @@ Deno.serve(async (req: Request) => {
           kind: chat.type === "channel" ? "channel" : "group",
           avatar_data: avatarData,
         };
+
+        // Ограничиваем размер кэша и не храним крупные base64-аватары в памяти.
+        for (const [key, entry] of telegramPreviewCache) {
+          if (entry.expiresAt <= Date.now()) telegramPreviewCache.delete(key);
+        }
+        if (telegramPreviewCache.size >= TELEGRAM_PREVIEW_CACHE_MAX_ENTRIES) {
+          const oldestKey = telegramPreviewCache.keys().next().value;
+          if (oldestKey) telegramPreviewCache.delete(oldestKey);
+        }
+        const cacheData = {
+          ...data,
+          avatar_data: typeof avatarData === "string" && avatarData.length <= 350_000
+            ? avatarData
+            : null,
+        };
+        telegramPreviewCache.set(username, {
+          expiresAt: Date.now() + TELEGRAM_PREVIEW_CACHE_TTL_MS,
+          data: cacheData,
+        });
         break;
       }
 
