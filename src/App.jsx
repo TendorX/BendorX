@@ -1310,13 +1310,15 @@ export default function App() {
     setImagePreview('');
     setAdd(current => ({
       ...current,
-      link: item.username ? 'https://t.me/' + item.username : '',
+      link: item.username ? 'https://t.me/' + item.username : (item.invite_link || ''),
       title: item.title || current.title,
       description: item.description || '',
       kind: item.kind === 'channel' ? 'channel' : 'group',
     }));
     setConnectedCommunitiesOpen(false);
-    notify(isPrivate ? 'Группа выбрана. Вставь пригласительную ссылку в поле ниже.' : 'Сообщество выбрано. Данные Telegram загрузятся автоматически.');
+    notify(isPrivate
+      ? (item.invite_link ? 'Группа выбрана. Ссылка-приглашение загружена из Telegram.' : 'Группа выбрана. Вставь её пригласительную ссылку.')
+      : 'Сообщество выбрано. Данные Telegram загрузятся автоматически.');
   };
 
   const fetchTelegramInfo = async (rawLink = add.link) => {
@@ -1872,7 +1874,7 @@ export default function App() {
             {fetchingTelegramInfo ? 'Загружаем' : 'Повторить'}
           </button>
         </div>
-        {privateCommunityChatId && <small className="telegram-info-success"><ShieldCheck size={13}/> Закрытая группа выбрана. Вставь её пригласительную ссылку t.me/+… — название и описание уже получены из Telegram.</small>}
+        {privateCommunityChatId && <small className="telegram-info-success"><ShieldCheck size={13}/> Закрытая группа выбрана. Убедись, что указана её действующая пригласительная ссылка.</small>}
         {fetchingTelegramInfo && <small className="telegram-info-success"><LoaderCircle className="spin" size={13}/> Ссылка распознана — автоматически загружаем данные Telegram…</small>}
         {telegramInfoLoaded && <small className="telegram-info-success"><Check size={13}/> Данные Telegram загружены автоматически — поля ниже можно редактировать.</small>}
         <label>Название</label><input required minLength={2} maxLength={80} value={add.title} onChange={(e) => setAdd({...add,title:e.target.value})} placeholder="Название канала или группы"/>
