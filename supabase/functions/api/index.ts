@@ -684,6 +684,51 @@ Deno.serve(async (req: Request) => {
 
     let data: unknown;
 
+    // Единая отправка отчётов в закрытый чат администраторов.
+    // Ошибка Telegram не отменяет уже выполненное действие в Bendor-X.
+    const sendAdminReport = async (eventName: string, message: string): Promise<void> => {
+      const adminChatId = (Deno.env.get("BENDORX_ADMIN_CHAT_ID") || "").trim();
+      if (!adminChatId) {
+        console.error("[ADMIN REPORT NOT SENT] BENDORX_ADMIN_CHAT_ID is missing", { event: eventName });
+        return;
+      }
+      try {
+        const telegramResponse = await fetch(`https://api.telegram.org/bot${verifiedBotToken}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: adminChatId,
+            text: message,
+            disable_web_page_preview: true,
+          }),
+        });
+        const telegramResult = await telegramResponse.json().catch(() => null);
+        if (!telegramResponse.ok || telegramResult?.ok !== true) {
+          console.error("[ADMIN REPORT DELIVERY FAILED]", {
+            event: eventName,
+            status: telegramResponse.status,
+            errorCode: telegramResult?.error_code ?? null,
+            description: telegramResult?.description ?? null,
+          });
+        } else {
+          console.info("[ADMIN REPORT SENT]", { event: eventName, messageId: telegramResult.result?.message_id ?? null });
+        }
+      } catch (reportError) {
+        console.error("[ADMIN REPORT DELIVERY FAILED]", { event: eventName, error: reportError });
+      }
+    };
+
+    const getAdminActorLabel = async (): Promise<{ role: string; label: string }> => {
+      const { data: actorProfile, error: actorProfileError } = await db
+        .from("profiles").select("role").eq("tid", tid).maybeSingle();
+      if (actorProfileError) console.warn("Admin report actor role lookup failed", actorProfileError.code);
+      const actorRole = String(actorProfile?.role || "").toLowerCase();
+      const role = actorRole === "master_admin" ? "главный администратор"
+        : ["admin", "administrator"].includes(actorRole) ? "администратор" : "модератор";
+      const actorName = [displayName, user.username ? `@${cleanText(user.username, 32)}` : ""].filter(Boolean).join(" ");
+      return { role, label: actorName || "Сотрудник Bendor-X" };
+    };
+
     switch (body.action) {
       case "check_subscription": {
         data = { subscribed, channel: "@BendorX" };
@@ -1324,7 +1369,7 @@ Deno.serve(async (req: Request) => {
           try {
             const { data: community, error: communityError } = await db
               .from("communities")
-              .select("id,title,username,link,kind,owner_tid")
+              .select("id,title,description,username,link,kind,owner_tid")
               .eq("id", communityId)
               .eq("owner_tid", tid)
               .maybeSingle();
@@ -2236,6 +2281,28 @@ Deno.serve(async (req: Request) => {
         const frozen = await rpc("tx_admin_freeze_with_reason", {
           p_actor: tid, p_id: communityId, p_reason: reason,
         }) as Record<string, any>;
+        const [{ data: community }, actor] = await Promise.all([
+          db.from("communities").select("id,title,username,link,kind").eq("id", communityId).maybeSingle(),
+          getAdminActorLabel(),
+        ]);
+        const communityTitle = cleanText(frozen?.title || community?.title, 100) || "Сообщество";
+        const username = cleanText(community?.username, 40).replace(/^@/, "");
+        const communityLink = username ? "https://t.me/" + username : cleanText(community?.link, 200);
+        const kindLabel = community?.kind === "channel" ? "Канал" : community?.kind === "supergroup" ? "Супергруппа" : "Группа / чат";
+        await sendAdminReport("community_frozen", [
+          "🧊 Сообщество заморожено",
+          "",
+          "Сообщество: " + communityTitle,
+          "Тип: " + kindLabel,
+          ...(communityLink ? ["Ссылка: " + communityLink] : []),
+          "ID сообщества: " + communityId,
+          "",
+          "Кто выполнил: " + actor.role + " " + actor.label,
+          "Telegram ID: " + tid,
+          "Причина: " + reason,
+          "Дата: " + new Date().toLocaleString("ru-RU", { timeZone: "Europe/Moscow" }) + " МСК",
+          "Статус: заморожено и скрыто из каталога",
+        ].join("\n"));
         data = true;
         break;
       }
@@ -2243,11 +2310,31 @@ Deno.serve(async (req: Request) => {
         const communityId = positiveInteger(body.id);
         const reason = cleanText(body.reason, 500);
         if (reason.length < 3) throw new ApiError(400, "Укажи причину удаления (минимум 3 символа).");
+        const { data: communityBeforeDelete } = await db.from("communities")
+          .select("id,title,username,link,kind").eq("id", communityId).maybeSingle();
         const deleted = await rpc("tx_admin_delete_with_reason", {
           p_actor: tid, p_id: communityId, p_reason: reason,
         }) as Record<string, any>;
-        // Удаление в панели — архивирование. Медиа сохраняем, чтобы восстановление
-        // возвращало сообщество полностью, включая фотографию.
+        const actor = await getAdminActorLabel();
+        const communityTitle = cleanText(deleted?.title || communityBeforeDelete?.title, 100) || "Сообщество";
+        const username = cleanText(communityBeforeDelete?.username, 40).replace(/^@/, "");
+        const communityLink = username ? "https://t.me/" + username : cleanText(communityBeforeDelete?.link, 200);
+        const kindLabel = communityBeforeDelete?.kind === "channel" ? "Канал" : communityBeforeDelete?.kind === "supergroup" ? "Супергруппа" : "Группа / чат";
+        await sendAdminReport("community_archived", [
+          "🗑 Сообщество перемещено в архив",
+          "",
+          "Сообщество: " + communityTitle,
+          "Тип: " + kindLabel,
+          ...(communityLink ? ["Ссылка: " + communityLink] : []),
+          "ID сообщества: " + communityId,
+          "",
+          "Кто выполнил: " + actor.role + " " + actor.label,
+          "Telegram ID: " + tid,
+          "Причина: " + reason,
+          "Дата: " + new Date().toLocaleString("ru-RU", { timeZone: "Europe/Moscow" }) + " МСК",
+          "Статус: архивировано; доступно для восстановления",
+        ].join("\n"));
+        // Архивирование сохраняет медиа для возможного восстановления.
         data = true;
         break;
       }
@@ -2262,6 +2349,23 @@ Deno.serve(async (req: Request) => {
           const { error: mediaError } = await db.storage.from("community-media").remove([purged.avatar_path]);
           if (mediaError) console.error("Community avatar cleanup after permanent purge failed:", mediaError.message);
         }
+        const actor = await getAdminActorLabel();
+        const communityTitle = cleanText(purged?.title, 100) || "Сообщество";
+        const username = cleanText(purged?.username, 40).replace(/^@/, "");
+        const communityLink = username ? "https://t.me/" + username : "";
+        await sendAdminReport("community_permanently_purged", [
+          "❌ Сообщество удалено окончательно",
+          "",
+          "Сообщество: " + communityTitle,
+          ...(communityLink ? ["Ссылка: " + communityLink] : []),
+          "ID сообщества: " + communityId,
+          "",
+          "Кто выполнил: " + actor.role + " " + actor.label,
+          "Telegram ID: " + tid,
+          "Причина: " + reason,
+          "Дата: " + new Date().toLocaleString("ru-RU", { timeZone: "Europe/Moscow" }) + " МСК",
+          "Статус: удалено без возможности восстановления",
+        ].join("\n"));
         data = true;
         break;
       }
@@ -2440,6 +2544,24 @@ Deno.serve(async (req: Request) => {
           details: { from: target.role, to: nextRole, username: target.username ?? null }
         });
         if (auditError) console.error("Staff role audit write failed:", auditError.code);
+        const roleLabels: Record<string, string> = {
+          user: "пользователь",
+          moderator: "модератор",
+          admin: "администратор",
+        };
+        await sendAdminReport("staff_role_change", [
+          "👤 Изменена роль сотрудника",
+          "",
+          "Пользователь: " + cleanText(target.name || "Пользователь", 80),
+          ...(target.username ? ["Username: @" + cleanText(target.username, 32)] : []),
+          "Telegram ID: " + targetTid,
+          "Прежняя роль: " + (roleLabels[target.role] || target.role),
+          "Новая роль: " + (roleLabels[nextRole] || nextRole),
+          "",
+          "Кто изменил: главный администратор " + displayName,
+          "Telegram ID администратора: " + tid,
+          "Дата: " + new Date().toLocaleString("ru-RU", { timeZone: "Europe/Moscow" }) + " МСК",
+        ].join("\n"));
         data = { tid: targetTid, role: nextRole };
         break;
       }
