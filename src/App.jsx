@@ -218,8 +218,8 @@ export default function App() {
     if (mobileMenu) { setMobileMenu(false); return; }
     if (profilePage !== 'main') { setProfilePage('main'); return; }
     if (tab !== 'home') { setTab('home'); return; }
-    // Keep Telegram's native BackButton active on home and refresh data instead of closing the Mini App.
-    refresh(true);
+    // On the home screen, Back only returns the page to the top when it is scrolled.
+    if (window.scrollY > 8) window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const notify = useCallback((message) => {
@@ -627,9 +627,9 @@ export default function App() {
         return;
       }
 
-      // At the home screen, use system Back to refresh app data instead of exiting the Mini App.
+      // At the top of home, Back does nothing; when scrolled, it smoothly returns to the top.
       window.history.pushState({ ...(window.history.state || {}), bendorxBack: true }, '');
-      refresh(true);
+      if (window.scrollY > 8) window.scrollTo({ top: 0, behavior: 'smooth' });
     };
     window.addEventListener('popstate', onPopState);
     try {
@@ -647,7 +647,7 @@ export default function App() {
     promoPostOpen, editingPublication, editSubmitting, selectedQueueItem,
     selectedPublication, rejecting, reportActionItem, communityAction,
     communityActionSaving, connectedCommunitiesOpen, addCategoriesOpen,
-    showThemePicker, searchOpen, mobileMenu, refresh
+    showThemePicker, searchOpen, mobileMenu
   ]);
 
   useEffect(() => {
