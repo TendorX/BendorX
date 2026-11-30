@@ -188,6 +188,8 @@ export default function App() {
   const unreadNotes = me?.notes || [];
   const unreadNoteCount = unreadNotes.filter((note) => !note.read_at).length;
 
+  const lastHomeBackAt = useRef(0);
+
   const canHandleAppBack = Boolean(
     supportAdminSelectedId || supportAdminOpen || supportSelectedTicketId || supportCreateOpen ||
     reportOpen || details || promotionOpen || promoPostOpen || editingPublication ||
@@ -622,7 +624,19 @@ export default function App() {
       if (canHandleAppBack) {
         handleAppBack();
         window.history.pushState({ ...(window.history.state || {}), bendorxBack: true }, '');
+        lastHomeBackAt.current = 0;
+        return;
       }
+
+      // On the home screen, require a second Back press within 2 seconds to exit.
+      const now = Date.now();
+      if (now - lastHomeBackAt.current <= 2000) {
+        lastHomeBackAt.current = 0;
+        return;
+      }
+      lastHomeBackAt.current = now;
+      window.history.pushState({ ...(window.history.state || {}), bendorxBack: true }, '');
+      notify('Чтобы выйти из Bendor-X, нажмите «Назад» ещё раз.');
     };
     window.addEventListener('popstate', onPopState);
     try {
