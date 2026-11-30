@@ -2126,9 +2126,21 @@ Deno.serve(async (req: Request) => {
         const deleted = await rpc("tx_admin_delete_with_reason", {
           p_actor: tid, p_id: communityId, p_reason: reason,
         }) as Record<string, any>;
-        if (deleted?.avatar_path) {
-          const { error: mediaError } = await db.storage.from("community-media").remove([deleted.avatar_path]);
-          if (mediaError) console.error("Community avatar cleanup failed:", mediaError.message);
+        // Удаление в панели — архивирование. Медиа сохраняем, чтобы восстановление
+        // возвращало сообщество полностью, включая фотографию.
+        data = true;
+        break;
+      }
+      case "admin_purge": {
+        const communityId = positiveInteger(body.id);
+        const reason = cleanText(body.reason, 500);
+        if (reason.length < 3) throw new ApiError(400, "Укажи причину окончательного удаления (минимум 3 символа).");
+        const purged = await rpc("tx_admin_purge_with_reason", {
+          p_actor: tid, p_id: communityId, p_reason: reason,
+        }) as Record<string, any>;
+        if (purged?.avatar_path) {
+          const { error: mediaError } = await db.storage.from("community-media").remove([purged.avatar_path]);
+          if (mediaError) console.error("Community avatar cleanup after permanent purge failed:", mediaError.message);
         }
         data = true;
         break;
