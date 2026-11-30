@@ -2350,7 +2350,7 @@ export default function App() {
             return <div className={`my-pub admin-community-row ${isFrozen || isDeleted ? 'admin-community-priority' : ''}`} key={item.id}>
               <button type="button" className="admin-community-open" onClick={()=>openAdminCommunity(item)} aria-label={`Открыть панель сообщества: ${item.title}`}>
                 {avatarUrl(item) ? <img className="admin-community-avatar" src={avatarUrl(item)} alt=""/> : <span className="admin-community-avatar admin-community-avatar-fallback">{(item.title || '?').slice(0,1).toUpperCase()}</span>}
-                <span className="admin-community-info"><b>{item.title}</b><small>{item.username && !String(item.username).startsWith('priv_') ? '@' + item.username : 'Закрытое сообщество'} · <span className={`status status-${item.status}`}>{STATUS[item.status]?.[0] || item.status}</span></small>
+                <span className="admin-community-info"><b>{item.title}</b><small>{item.username && !String(item.username).startsWith('priv_') ? '@' + item.username : 'Закрытое сообщество'} · <span className={`status status-${item.status}`}>{STATUS[item.status]?.[0] || item.status}</span>{item.owner_verified && <> · <span className="status status-approved">Подтверждено</span></>}</small>
                 {(item.admin_action_reason || item.admin_action_at) && <small className="admin-community-reason">{item.admin_action_reason ? `Причина: ${item.admin_action_reason}` : ''}{item.admin_action_at ? ` · ${new Date(item.admin_action_at).toLocaleString('ru-RU')}` : ''}</small>}</span>
               </button>
               <div className="admin-community-actions">
