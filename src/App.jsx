@@ -839,11 +839,7 @@ export default function App() {
 
   const choosePromoPostChat = (chat) => {
     setPromoPostChatId(String(chat.chat_id));
-    setPromoPostText(`📣 Поддержи наше сообщество в Bendor-X!
-
-Мы добавили «${promoPostCommunity?.title || 'наше сообщество'}» в каталог Bendor-X — платформу для поиска интересных Telegram-сообществ.
-
-Открой Bendor-X, найди наше сообщество и поддержи его голосом. Каждый голос помогает ему подняться в рейтинге и стать заметнее для новых участников! 🚀`);
+    setPromoPostText(`📣 Наше сообщество теперь в каталоге Bendor-X!\n\n«${promoPostCommunity?.title || 'Наше сообщество'}» опубликовано на Bendor-X — платформе, где можно находить интересные сообщества в Telegram.\n\nПоддержи нас: открой каталог Bendor-X, найди наше сообщество и проголосуй за него. Твой голос поможет нам подняться в рейтинге и стать заметнее для новых участников! 🚀`);
     setPromoPostStep('preview');
   };
 
