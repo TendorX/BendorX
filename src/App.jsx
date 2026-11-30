@@ -634,9 +634,10 @@ export default function App() {
   };
 
   const openCommunityTelegram = async (item) => {
-    if (!item?.username) return notify('У сообщества нет публичной ссылки Telegram.');
+    const target = item?.link || item?.username;
+    if (!target) return notify('У сообщества нет доступной ссылки Telegram.');
     try { if (initData) await api('click', { id: item.id }); } catch {}
-    openTelegram(item.username);
+    openTelegram(target);
   };
 
   const openTelegramUser = (username, userId) => {
@@ -982,7 +983,7 @@ export default function App() {
           {!item.is_external_promotion && <span className="community-meta"><span><ThumbsUp size={13}/>{fmt(item.votes)}</span><span><Flame size={13}/>{fmt(item.growth)} за 7 дней</span></span>}
         </span>
       </button>
-      {featured && item.username && <button type="button" className="featured-visit-button" onClick={() => openTelegram(item.username)}>Заглянуть</button>}
+      {featured && item.username && <button type="button" className="featured-visit-button" onClick={() => openTelegram(item.link || item.username)}>Заглянуть</button>}
       {!item.is_external_promotion && <div className="community-actions">
         {voteNoticeIds.has(Number(item.id))
           ? <span className="vote-button vote-confirmed" role="status">Вы проголосовали</span>
