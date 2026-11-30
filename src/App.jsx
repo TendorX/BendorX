@@ -78,6 +78,7 @@ export default function App() {
   const [promotionPurchasing, setPromotionPurchasing] = useState(false);
   const [activePromotions, setActivePromotions] = useState([]);
   const [promotionCarouselIndex, setPromotionCarouselIndex] = useState(0);
+  const promotionTouchStartRef = useRef(0);
   const [media, setMedia] = useState({});
   const [me, setMe] = useState(null);
   const [subscription, setSubscription] = useState(null);
@@ -1456,7 +1457,9 @@ export default function App() {
           {me?.role === 'master_admin' && <button type="button" className="secondary-button promotion-admin-add" onClick={()=>setPromotionOpen(true)}><Plus size={15}/> Добавить баннер</button>}
         </div>
         <div className="promotion-carousel">
-          <div className="promotion-carousel-viewport">
+          <div className="promotion-carousel-viewport"
+            onTouchStart={(event)=>{promotionTouchStartRef.current=event.touches[0]?.clientX || 0;}}
+            onTouchEnd={(event)=>{const endX=event.changedTouches[0]?.clientX || promotionTouchStartRef.current;const delta=promotionTouchStartRef.current-endX;if(Math.abs(delta)>45)setPromotionCarouselIndex((current)=>(current+(delta>0?1:-1)+promotionSlides.length)%promotionSlides.length);}}>
             <div className="promotion-carousel-track" style={{ transform: `translateX(-${promotionCarouselIndex * 100}%)` }}>
               {promotionSlides.map((item) => item.isAdPlaceholder ? (
                 <div className="promotion-carousel-slide" key={item.id}>
