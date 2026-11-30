@@ -82,6 +82,8 @@ export default function App() {
   const [promotionAutoplayKey, setPromotionAutoplayKey] = useState(0);
   const promotionCarouselTrackRef = useRef(null);
   const promotionCarouselMovingRef = useRef(false);
+  const promotionDragFrameRef = useRef(0);
+  const promotionPendingDeltaRef = useRef(0);
   const promotionDragRef = useRef({ pointerId: null, startX: 0, startY: 0, lastX: 0, startTime: 0, lastTime: 0, axis: null, dragging: false });
   const [media, setMedia] = useState({});
   const [me, setMe] = useState(null);
@@ -1357,8 +1359,12 @@ export default function App() {
     if (drag.axis === 'vertical') {
       drag.dragging = false;
       promotionCarouselMovingRef.current = false;
+      if (promotionDragFrameRef.current) {
+        window.cancelAnimationFrame(promotionDragFrameRef.current);
+        promotionDragFrameRef.current = 0;
+      }
       promotionCarouselTrackRef.current.style.transition = '';
-      promotionCarouselTrackRef.current.style.transform = `translateX(-${promotionCarouselIndex * 100}%)`;
+      promotionCarouselTrackRef.current.style.transform = `translate3d(-${promotionCarouselIndex * 100}%, 0, 0)`;
       setPromotionAutoplayKey((current) => current + 1);
       return;
     }
@@ -1366,7 +1372,15 @@ export default function App() {
     const now = performance.now();
     drag.lastX = event.clientX;
     drag.lastTime = now;
-    promotionCarouselTrackRef.current.style.transform = `translateX(calc(-${promotionCarouselIndex * 100}% + ${delta}px))`;
+    promotionPendingDeltaRef.current = delta;
+    if (!promotionDragFrameRef.current) {
+      promotionDragFrameRef.current = window.requestAnimationFrame(() => {
+        promotionDragFrameRef.current = 0;
+        const track = promotionCarouselTrackRef.current;
+        if (!track || !promotionDragRef.current.dragging) return;
+        track.style.transform = `translate3d(calc(-${promotionCarouselIndex * 100}% + ${promotionPendingDeltaRef.current}px), 0, 0)`;
+      });
+    }
   };
   const finishPromotionPointer = (event, cancelled = false) => {
     const drag = promotionDragRef.current;
@@ -1377,8 +1391,15 @@ export default function App() {
     const width = event.currentTarget.clientWidth || 1;
     const shouldChange = !cancelled && drag.axis === 'horizontal' && (Math.abs(delta) > Math.max(42, width * 0.16) || (Math.abs(delta) > 14 && velocity > 0.48));
     promotionDragRef.current = { pointerId: null, startX: 0, startY: 0, lastX: 0, startTime: 0, lastTime: 0, axis: null, dragging: false };
+    if (promotionDragFrameRef.current) {
+      window.cancelAnimationFrame(promotionDragFrameRef.current);
+      promotionDragFrameRef.current = 0;
+    }
     const track = promotionCarouselTrackRef.current;
-    if (track) track.style.transition = '';
+    if (track) {
+      track.style.transform = `translate3d(calc(-${promotionCarouselIndex * 100}% + ${delta}px), 0, 0)`;
+      track.style.transition = '';
+    }
     if (shouldChange) {
       setPromotionCarouselIndex((current) => current + (delta < 0 ? 1 : -1));
     } else {
