@@ -2273,3 +2273,69 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
   .admin-community-detail-modal .admin-insights-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .admin-community-detail-modal .admin-detail-actions{gap:8px}
 }
+
+
+/* Карточка сообщества в управлении баннерами повторяет модальное окно главной */
+.promotion-admin-manage-modal{
+  box-sizing:border-box!important;
+  display:flex!important;
+  flex-direction:column!important;
+  gap:0!important;
+  max-height:calc(100dvh - 36px)!important;
+  overflow:hidden!important;
+  border:1px solid var(--card-border,rgba(255,255,255,.14))!important;
+  border-radius:22px!important;
+}
+.promotion-admin-manage-modal.detail-modal-art{
+  background:transparent!important;
+}
+.promotion-admin-manage-scroll{
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  min-height:0;
+  max-height:calc(100dvh - 96px)!important;
+  flex:1 1 auto;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+  padding:26px;
+  scrollbar-width:none;
+}
+.promotion-admin-manage-scroll::-webkit-scrollbar{display:none}
+.promotion-admin-manage-modal .modal-close{
+  position:absolute;
+  z-index:6;
+}
+.promotion-admin-manage-modal .promotion-admin-summary,
+.promotion-admin-manage-modal .promotion-admin-dates,
+.promotion-admin-manage-modal .promotion-admin-adjust,
+.promotion-admin-manage-modal .promotion-admin-quick-adjust,
+.promotion-admin-manage-modal .promotion-admin-preview,
+.promotion-admin-manage-modal .promotion-admin-forever-box,
+.promotion-admin-manage-modal .promotion-admin-save,
+.promotion-admin-manage-modal .promotion-admin-remove,
+.promotion-admin-manage-modal .promotion-admin-forever-toggle{
+  position:relative;
+  z-index:1;
+}
+.promotion-admin-manage-modal .promotion-admin-confirm-backdrop{
+  position:absolute;
+  z-index:8;
+  inset:0;
+}
+@media(max-width:560px){
+  .promotion-admin-manage-modal{
+    width:100%!important;
+    max-height:calc(100dvh - 24px - env(safe-area-inset-bottom))!important;
+    border-radius:19px!important;
+  }
+  .promotion-admin-manage-scroll{
+    max-height:calc(100dvh - 72px - env(safe-area-inset-bottom))!important;
+    padding:22px 17px 18px;
+  }
+  .promotion-admin-manage-modal .detail-stats{gap:7px}
+  .promotion-admin-manage-modal .detail-stats>*{min-width:0}
+}
