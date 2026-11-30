@@ -132,6 +132,8 @@ export default function App() {
   const [selectedQueueItem, setSelectedQueueItem] = useState(null);
   const [stats, setStats] = useState(null);
   const [adminItems, setAdminItems] = useState([]);
+  const [adminCommunityTab, setAdminCommunityTab] = useState('active');
+  const [adminCommunityQuery, setAdminCommunityQuery] = useState('');
   const [staffQuery, setStaffQuery] = useState('');
   const [staffResult, setStaffResult] = useState(null);
   const [staffMembers, setStaffMembers] = useState([]);
@@ -918,26 +920,47 @@ export default function App() {
   const adminDelete = (item) => openCommunityAction(item, 'delete');
   const adminFreeze = (item) => openCommunityAction(item, 'freeze');
   const adminRestore = (item) => openCommunityAction(item, 'restore');
+  const adminPurge = (item) => openCommunityAction(item, 'purge');
 
   const submitCommunityAction = async () => {
     if (!communityAction || communityActionReason.trim().length < 3) return;
     const { item, type } = communityAction;
-    const actionLabels = { freeze: 'Заморозить', restore: 'Восстановить', delete: 'Удалить навсегда' };
+    if (type === 'purge' && !window.confirm(`Окончательно удалить «${item.title}»? Будут удалены связанные голоса, избранное и история сообщества. Это действие нельзя отменить.`)) return;
     setCommunityActionSaving(true);
     try {
-      await api(type === 'freeze' ? 'admin_freeze' : type === 'restore' ? 'admin_restore' : 'admin_delete', {
+      await api(type === 'freeze' ? 'admin_freeze' : type === 'restore' ? 'admin_restore' : type === 'purge' ? 'admin_purge' : 'admin_delete', {
         id: item.id, reason: communityActionReason.trim(),
       });
       setCommunityAction(null);
       setCommunityActionReason('');
       await reloadEverything();
-      notify(type === 'freeze' ? 'Сообщество заморожено.' : type === 'restore' ? 'Сообщество восстановлено в каталоге.' : 'Сообщество удалено.');
+      notify(type === 'freeze' ? 'Сообщество заморожено.' : type === 'restore' ? 'Сообщество восстановлено в каталоге.' : type === 'purge' ? 'Сообщество окончательно удалено.' : 'Сообщество перемещено в архив.');
     } catch (err) {
       notify(err.message || 'Не удалось выполнить действие.');
     } finally {
       setCommunityActionSaving(false);
     }
   };
+
+  const filteredAdminItems = useMemo(() => {
+    const needle = adminCommunityQuery.trim().toLocaleLowerCase('ru');
+    return (adminItems || []).filter((item) => {
+      const isDeleted = Boolean(item.deleted_at) || item.status === 'deleted';
+      const isFrozen = !isDeleted && item.status === 'frozen';
+      const inTab = adminCommunityTab === 'deleted' ? isDeleted
+        : adminCommunityTab === 'frozen' ? isFrozen : !isDeleted && !isFrozen;
+      if (!inTab) return false;
+      if (!needle) return true;
+      return [item.title, item.username, item.link].some((value) => String(value || '').toLocaleLowerCase('ru').includes(needle));
+    });
+  }, [adminItems, adminCommunityTab, adminCommunityQuery]);
+
+  const adminCommunityCounts = useMemo(() => (adminItems || []).reduce((counts, item) => {
+    if (Boolean(item.deleted_at) || item.status === 'deleted') counts.deleted += 1;
+    else if (item.status === 'frozen') counts.frozen += 1;
+    else counts.active += 1;
+    return counts;
+  }, { active: 0, frozen: 0, deleted: 0 }), [adminItems]);
 
   const homeCommunities = useMemo(() => [...communities].sort((a, b) => Number(b.votes || 0) - Number(a.votes || 0)), [communities]);
   const activePromotedCommunities = useMemo(() => (activePromotions || []).map((promotion) => {
@@ -1470,8 +1493,31 @@ export default function App() {
           </button>
           {item.type !== 'report' && <div className="queue-actions">{canModerate && <><button className="approve-button" onClick={()=>item.type === 'edit' ? moderateEdit(item,'approved') : moderate(item,'approved')}><Check size={15}/> Одобрить</button><button className="reject-button" onClick={()=>{setSelectedQueueItem(null);setRejecting(item);setRejectReason('');}}><X size={15}/> Отклонить</button></>}</div>}
         </article>):<EmptyState text="Очередь модерации пуста."/>}
-        <div className="section-head"><h3>Публикации</h3><button className="text-action" onClick={()=>loadAdmin().catch(e=>notify(e.message))}>Обновить</button></div>
-        {canManage && (adminItems.length ? adminItems.map(item=><div className={`my-pub admin-community-row ${item.status === 'frozen' || item.status === 'deleted' ? 'admin-community-priority' : ''}`} key={item.id}><div><b>{item.title}</b><small>{item.username && !String(item.username).startsWith('priv_') ? '@' + item.username : 'Закрытое сообщество'} · <span className={`status status-${item.status}`}>{STATUS[item.status]?.[0] || item.status}</span></small>{(item.admin_action_reason || item.admin_action_at) && <small className="admin-community-reason">{item.admin_action_reason ? `Причина: ${item.admin_action_reason}` : ''}{item.admin_action_at ? ` · ${new Date(item.admin_action_at).toLocaleString('ru-RU')}` : ''}</small>}</div><div className="admin-community-actions">{item.status === 'approved' && <button className="secondary-button" onClick={()=>adminFreeze(item)}>Заморозить</button>}{item.status === 'frozen' && <button className="approve-button" onClick={()=>adminRestore(item)}>Вернуть</button>}{item.status !== 'deleted' && <button className="icon-button danger" aria-label={`Удалить ${item.title}`} title="Удалить навсегда" onClick={()=>adminDelete(item)}><Trash2 size={16}/></button>}</div></div>) : <EmptyState text="Сообществ пока нет."/>)}
+        {canManage && <section className="admin-communities-section">
+          <div className="section-head"><div><h3>Сообщества</h3><p className="staff-caption">Управление публикациями, заморозкой и архивом.</p></div><button className="text-action" onClick={()=>loadAdmin().catch(e=>notify(e.message))}>Обновить</button></div>
+          <div className="admin-community-tabs">
+            {[
+              ['active','Активные',adminCommunityCounts.active],
+              ['frozen','Замороженные',adminCommunityCounts.frozen],
+              ['deleted','Удалённые',adminCommunityCounts.deleted],
+            ].map(([id,label,count])=><button key={id} className={adminCommunityTab===id?'active':''} onClick={()=>setAdminCommunityTab(id)}>{label}<span>{count}</span></button>)}
+          </div>
+          <div className="staff-search-row admin-community-search"><Search size={17}/><input value={adminCommunityQuery} onChange={e=>setAdminCommunityQuery(e.target.value)} placeholder="Найти по названию или @username…"/>{adminCommunityQuery && <button className="text-action" onClick={()=>setAdminCommunityQuery('')}>Сбросить</button>}</div>
+          {filteredAdminItems.length ? filteredAdminItems.map(item=>{
+            const isDeleted = Boolean(item.deleted_at) || item.status === 'deleted';
+            const isFrozen = !isDeleted && item.status === 'frozen';
+            return <div className={`my-pub admin-community-row ${isFrozen || isDeleted ? 'admin-community-priority' : ''}`} key={item.id}>
+              <div className="admin-community-info"><b>{item.title}</b><small>{item.username && !String(item.username).startsWith('priv_') ? '@' + item.username : 'Закрытое сообщество'} · <span className={`status status-${item.status}`}>{STATUS[item.status]?.[0] || item.status}</span></small>
+              {(item.admin_action_reason || item.admin_action_at) && <small className="admin-community-reason">{item.admin_action_reason ? `Причина: ${item.admin_action_reason}` : ''}{item.admin_action_at ? ` · ${new Date(item.admin_action_at).toLocaleString('ru-RU')}` : ''}</small>}</div>
+              <div className="admin-community-actions">
+                {!isDeleted && !isFrozen && item.status === 'approved' && <button className="secondary-button" onClick={()=>adminFreeze(item)}>Заморозить</button>}
+                {(isFrozen || isDeleted) && <button className="approve-button" onClick={()=>adminRestore(item)}>Восстановить</button>}
+                {!isDeleted && <button className="icon-button danger" aria-label={`Переместить в архив: ${item.title}`} title="Переместить в удалённые" onClick={()=>adminDelete(item)}><Trash2 size={16}/></button>}
+                {isDeleted && <button className="icon-button danger" aria-label={`Удалить окончательно: ${item.title}`} title="Удалить окончательно" onClick={()=>adminPurge(item)}><Trash2 size={16}/></button>}
+              </div>
+            </div>;
+          }) : <EmptyState text={adminCommunityQuery ? "Ничего не найдено." : adminCommunityTab==='deleted' ? "Архив удалённых сообществ пуст." : adminCommunityTab==='frozen' ? "Замороженных сообществ нет." : "Активных сообществ нет."}/>}
+        </section>}
       </div>}
     </>
   );
@@ -1736,28 +1782,28 @@ export default function App() {
           <div className="report-action-options">
             <label><input type="radio" name="report-action" checked={reportActionChoice==='none'} onChange={()=>setReportActionChoice('none')}/> Ничего не делать — оставить сообщество как есть</label>
             <label><input type="radio" name="report-action" checked={reportActionChoice==='freeze'} onChange={()=>setReportActionChoice('freeze')}/> Заморозить — временно скрыть из каталога</label>
-            <label><input type="radio" name="report-action" checked={reportActionChoice==='delete'} onChange={()=>setReportActionChoice('delete')}/> Удалить навсегда — удалить сообщество и связанные голоса</label>
+            <label><input type="radio" name="report-action" checked={reportActionChoice==='delete'} onChange={()=>setReportActionChoice('delete')}/> Удалить — переместить сообщество в архив. Его можно будет восстановить</label>
           </div>
           {reportActionChoice !== 'none' && <>
-            <label>{reportActionChoice === 'freeze' ? 'Причина заморозки (обязательно)' : 'Причина окончательного удаления (обязательно)'}</label>
+            <label>{reportActionChoice === 'freeze' ? 'Причина заморозки (обязательно)' : 'Причина удаления в архив (обязательно)'}</label>
             <textarea rows={3} maxLength={500} value={reportActionReason} onChange={(e)=>setReportActionReason(e.target.value)} placeholder="Обоснуй принятое решение (минимум 3 символа)"/>
           </>}
           <div className="queue-detail-actions">
             <button className="secondary-button" onClick={()=>setReportActionItem(null)}>Отмена</button>
-            <button className={reportActionChoice==='delete'?'reject-button':'approve-button'} disabled={reportActionChoice!=='none' && reportActionReason.trim().length<3} onClick={()=>resolveCommunityReport(reportActionItem,'resolved',reportActionChoice,reportActionReason)}>{reportActionChoice==='delete'?'Подтвердить удаление':reportActionChoice==='freeze'?'Подтвердить заморозку':'Принять без изменений'}</button>
+            <button className={reportActionChoice==='delete'?'reject-button':'approve-button'} disabled={reportActionChoice!=='none' && reportActionReason.trim().length<3} onClick={()=>resolveCommunityReport(reportActionItem,'resolved',reportActionChoice,reportActionReason)}>{reportActionChoice==='delete'?'Переместить в архив':reportActionChoice==='freeze'?'Подтвердить заморозку':'Принять без изменений'}</button>
           </div>
         </section>
       </div>}
       {communityAction && <div className="modal-backdrop" onClick={()=>!communityActionSaving && setCommunityAction(null)}>
         <section className="confirm-modal moderation-action-modal" onClick={(e)=>e.stopPropagation()}>
           <button className="modal-close" onClick={()=>!communityActionSaving && setCommunityAction(null)} aria-label="Закрыть"><X size={18}/></button>
-          <h2>{communityAction.type==='freeze'?'Временно заморозить сообщество':communityAction.type==='restore'?'Вернуть сообщество в каталог':'Удалить сообщество навсегда'}</h2>
+          <h2>{communityAction.type==='freeze'?'Временно заморозить сообщество':communityAction.type==='restore'?'Восстановить сообщество':communityAction.type==='purge'?'Окончательно удалить сообщество':'Переместить сообщество в архив'}</h2>
           <p>{communityAction.item.title}</p>
-          <label>{communityAction.type==='freeze'?'Причина заморозки':communityAction.type==='restore'?'Почему принято решение восстановить сообщество':'Почему принято решение удалить сообщество?'} (обязательно)</label>
+          <label>{communityAction.type==='freeze'?'Причина заморозки':communityAction.type==='restore'?'Почему принято решение восстановить сообщество':communityAction.type==='purge'?'Причина окончательного удаления':'Причина перемещения в архив'} (обязательно)</label>
           <textarea rows={3} maxLength={500} value={communityActionReason} onChange={(e)=>setCommunityActionReason(e.target.value)} placeholder="Обоснуй решение (минимум 3 символа)"/>
           <div className="queue-detail-actions">
             <button className="secondary-button" disabled={communityActionSaving} onClick={()=>setCommunityAction(null)}>Отмена</button>
-            <button className={communityAction.type==='delete'?'reject-button':'approve-button'} disabled={communityActionSaving || communityActionReason.trim().length<3} onClick={submitCommunityAction}>{communityActionSaving?'Сохраняем…':communityAction.type==='freeze'?'Заморозить':communityAction.type==='restore'?'Вернуть в каталог':'Удалить навсегда'}</button>
+            <button className={communityAction.type==='delete'?'reject-button':'approve-button'} disabled={communityActionSaving || communityActionReason.trim().length<3} onClick={submitCommunityAction}>{communityActionSaving?'Сохраняем…':communityAction.type==='freeze'?'Заморозить':communityAction.type==='restore'?'Восстановить':communityAction.type==='purge'?'Удалить окончательно':'В архив'}</button>
           </div>
         </section>
       </div>}
