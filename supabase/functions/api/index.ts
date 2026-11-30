@@ -876,12 +876,12 @@ Deno.serve(async (req: Request) => {
               if (!pageResponse.ok) continue;
 
               const html = (await pageResponse.text()).slice(0, 2_000_000);
-              const metaTags = html.match(/<meta\\b[^>]*>/gi) || [];
+              const metaTags = html.match(/<meta\b[^>]*>/gi) || [];
               const readMeta = (key: string) => {
                 const tag = metaTags.find((item) =>
                   new RegExp(`(?:property|name)\\s*=\\s*["']${key}["']`, "i").test(item)
                 );
-                return decodeHtml(tag?.match(/content\\s*=\\s*["']([^"']*)["']/i)?.[1] || "");
+                return decodeHtml(tag?.match(/content\s*=\s*["']([^"']*)["']/i)?.[1] || "");
               };
 
               publicTitle = readMeta("og:title") || publicTitle;
@@ -897,9 +897,9 @@ Deno.serve(async (req: Request) => {
             throw new ApiError(422, "Не удалось получить данные этого сообщества. Проверь публичную ссылку Telegram.");
           }
 
-          const looksLikeChannel = /\\bsubscriber/i.test(publicDescription);
+          const looksLikeChannel = /\bsubscriber/i.test(publicDescription);
           chat = {
-            title: publicTitle.replace(/^Telegram:\\s*/i, "").trim(),
+            title: publicTitle.replace(/^Telegram:\s*/i, "").trim(),
             description: publicDescription,
             username,
             type: looksLikeChannel ? "channel" : "supergroup",
