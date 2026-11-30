@@ -796,7 +796,14 @@ Deno.serve(async (req: Request) => {
         const communityId = positiveInteger(body.community_id);
         const chatId = String(body.chat_id || "").trim();
         if (!/^-?\d{5,20}$/.test(chatId)) throw new ApiError(400, "Выбери Telegram-сообщество для публикации.");
-        const postText = cleanText(body.text, 3000);
+        const postText = String(body.text ?? "")
+          .replace(/\\r\\n?/g, "\\n")
+          .replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F\\u200B-\\u200F\\u202A-\\u202E\\u2066-\\u2069]/g, " ")
+          .split("\\n")
+          .map((line) => line.replace(/[ \\t]+/g, " ").trim())
+          .join("\\n")
+          .trim()
+          .slice(0, 3000);
         if (postText.length < 20) throw new ApiError(400, "Текст публикации слишком короткий.");
 
         const { data: community, error: communityError } = await db.from("communities")
