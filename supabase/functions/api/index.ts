@@ -867,12 +867,31 @@ Deno.serve(async (req: Request) => {
             chatPayload?.description ?? "",
           );
 
-          const decodeHtml = (value: string) => value
-            .replace(/&amp;/g, "&")
-            .replace(/&quot;/g, '"')
-            .replace(/&#39;|&#x27;/gi, "'")
-            .replace(/&lt;/g, "<")
-            .replace(/&gt;/g, ">");
+          // Декодируем HTML-сущности из Open Graph метаданных Telegram,
+          // включая числовые коды вроде &#33; и шестнадцатеричные &#x21;.
+          const decodeHtml = (value: string) => value.replace(
+            /&(#(?:x[0-9a-f]+|[0-9]+)|amp|quot|apos|lt|gt|nbsp|ndash|mdash|hellip|copy|reg|trade);/gi,
+            (entity, code: string) => {
+              const key = code.toLowerCase();
+              if (key.startsWith("#")) {
+                const isHex = key.startsWith("#x");
+                const point = Number.parseInt(key.slice(isHex ? 2 : 1), isHex ? 16 : 10);
+                if (
+                  Number.isInteger(point) &&
+                  point >= 0 &&
+                  point <= 0x10ffff &&
+                  !(point >= 0xd800 && point <= 0xdfff)
+                ) return String.fromCodePoint(point);
+                return entity;
+              }
+              const named: Record<string, string> = {
+                amp: "&", quot: '"', apos: "'", lt: "<", gt: ">",
+                nbsp: " ", ndash: "–", mdash: "—", hellip: "…",
+                copy: "©", reg: "®", trade: "™",
+              };
+              return named[key] ?? entity;
+            },
+          );
 
           let publicTitle = "";
           let publicDescription = "";
