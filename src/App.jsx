@@ -161,6 +161,8 @@ export default function App() {
   const [adminInsightsLoading, setAdminInsightsLoading] = useState(false);
   const [adminEditReason, setAdminEditReason] = useState('');
   const [supportTickets, setSupportTickets] = useState([]);
+  const [supportUnread, setSupportUnread] = useState(false);
+  const [supportAdminUnread, setSupportAdminUnread] = useState(false);
   const [supportLoading, setSupportLoading] = useState(false);
   const [supportCreateOpen, setSupportCreateOpen] = useState(false);
   const [supportSubject, setSupportSubject] = useState('');
@@ -394,8 +396,10 @@ export default function App() {
 
   const loadMe = useCallback(async () => {
     if (!initData) { setMe(null); return; }
-    const [data, edits] = await Promise.all([api('me'), api('my_edits')]);
+    const [data, edits, tickets] = await Promise.all([api('me'), api('my_edits'), api('support_list')]);
     setMe(data ? { ...data, community_edits: edits || [] } : null);
+    setSupportTickets(tickets || []);
+    setSupportUnread((tickets || []).some(ticket => ticket.unread_for_user));
   }, [api, initData]);
 
   const loadAdmin = useCallback(async () => {
@@ -404,14 +408,35 @@ export default function App() {
     const all = canManage ? await api('admin_list', { deleted: false }) : [];
     setQueue(q || []); setStats(s || null); setAdminItems(all || []);
     setSupportAdminTickets(support || []);
+    setSupportAdminUnread((support || []).some(ticket => ticket.unread_for_staff));
   }, [api, initData, me?.role, canManage]);
 
   const loadSupportTickets = useCallback(async () => {
     if (!initData) return;
     setSupportLoading(true);
-    try { setSupportTickets(await api('support_list') || []); }
+    try { const tickets = await api('support_list') || []; setSupportTickets(tickets); setSupportUnread(tickets.some(ticket => ticket.unread_for_user)); }
     finally { setSupportLoading(false); }
   }, [api, initData]);
+
+  const openSupportTicket = async (ticketId) => {
+    try {
+      await api('support_mark_read', { ticket_id: ticketId });
+      setSupportTickets(current => current.map(ticket => Number(ticket.id) === Number(ticketId) ? { ...ticket, unread_for_user: false } : ticket));
+      setSupportUnread(supportTickets.some(ticket => Number(ticket.id) !== Number(ticketId) && ticket.unread_for_user));
+    } catch (err) { notify(err.message || 'Не удалось открыть обращение.'); }
+    setSupportSelectedTicketId(Number(ticketId));
+    setSupportReplyDraft('');
+  };
+
+  const openAdminSupportTicket = async (ticketId) => {
+    try {
+      await api('support_admin_mark_read', { ticket_id: ticketId });
+      setSupportAdminTickets(current => current.map(ticket => Number(ticket.id) === Number(ticketId) ? { ...ticket, unread_for_staff: false } : ticket));
+      setSupportAdminUnread(supportAdminTickets.some(ticket => Number(ticket.id) !== Number(ticketId) && ticket.unread_for_staff));
+    } catch (err) { notify(err.message || 'Не удалось открыть обращение.'); }
+    setSupportAdminSelectedId(Number(ticketId));
+    setSupportAdminReplyDraft('');
+  };
 
   const createSupportTicket = async (event) => {
     event.preventDefault();
@@ -1463,7 +1488,7 @@ export default function App() {
           <button onClick={()=>setTab('profile-publications')}><FileText/><span><b>Мои публикации</b><small>Статус заявок и статистика</small></span><ChevronRight/></button>
           <button onClick={()=>setTab('profile-votes')}><ThumbsUp/><span><b>Мои голосования</b><small>Сообщества, за которые ты голосовал</small></span><ChevronRight/></button>
           <button onClick={()=>setTab('profile-favorites')}><Bookmark/><span><b>Избранное</b><small>Сохранённые сообщества</small></span><ChevronRight/></button>
-          <button onClick={()=>{setSupportSelectedTicketId(null);setSupportCreateOpen(false);setTab('support');}}><Headset/><span><b>Техподдержка</b><small>Помощь и история обращений</small></span><ChevronRight/></button>
+          <button onClick={()=>{setSupportSelectedTicketId(null);setSupportCreateOpen(false);setTab('support');}}><Headset/><span><b>Техподдержка</b><small>Помощь и история обращений</small></span>{supportUnread && <i className="support-unread-dot" aria-label="Есть непрочитанный ответ"/>}<ChevronRight/></button>
           <button onClick={()=>setTab('notifications')}><Bell/><span><b>Уведомления</b></span>{unreadNoteCount > 0 && <span className="notification-count" aria-label={`Непрочитанных уведомлений: ${unreadNoteCount}`}>{unreadNoteCount > 99 ? '99+' : unreadNoteCount}</span>}<ChevronRight/></button>
           {isStaff && <button onClick={()=>{setTab('admin');loadAdmin().catch(e=>notify(e.message));}}><LayoutDashboard/><span><b>Панель управления</b></span><ChevronRight/></button>}
         </div>
@@ -1642,7 +1667,7 @@ export default function App() {
             </form>}
             <div className="support-list-heading"><h2>Мои обращения</h2><button className="text-action" onClick={()=>loadSupportTickets().catch(err=>notify(err.message))}><RefreshCw size={14}/> Обновить</button></div>
             {supportLoading ? <div className="loading-state"><LoaderCircle className="spin" size={22}/> Загружаем обращения…</div>
-              : supportTickets.length ? <div className="support-ticket-list">{supportTickets.map((ticket)=><button type="button" className="support-ticket-row" key={ticket.id} onClick={()=>{setSupportSelectedTicketId(Number(ticket.id));setSupportReplyDraft('');}}>
+              : supportTickets.length ? <div className="support-ticket-list">{supportTickets.map((ticket)=><button type="button" className="support-ticket-row" key={ticket.id} onClick={()=>openSupportTicket(ticket.id)}>
                 <span className="support-ticket-row-main"><b>{ticket.subject}</b><small>№{ticket.id} · {supportCategoryLabel(ticket.category)} · {new Date(ticket.updated_at || ticket.created_at).toLocaleDateString('ru-RU')}</small></span>
                 <span className={'support-status support-status-' + ticket.status}>{supportStatusLabel(ticket.status)}</span><ChevronRight size={17}/>
               </button>)}</div> : <EmptyState text="Пока обращений нет. Если нужна помощь, создай первое обращение."/>}
@@ -1679,9 +1704,9 @@ export default function App() {
           <p className="staff-footnote">Поиск работает среди пользователей, которые хотя бы раз открывали Bendor-X. Главный администратор защищён от изменения роли.</p>
         </section>}
         <section className="support-admin-section">
-          <div className="section-head"><div><h3><Headset size={17}/> Техподдержка</h3><p className="staff-caption">Обращения пользователей и переписка с ними.</p></div><button className="text-action" onClick={()=>loadAdmin().catch(err=>notify(err.message))}><RefreshCw size={14}/> Обновить</button></div>
+          <div className="section-head"><div><h3><Headset size={17}/> Техподдержка {supportAdminUnread && <i className="support-unread-dot" aria-label="Есть непрочитанные сообщения"/>}</h3><p className="staff-caption">Обращения пользователей и переписка с ними.</p></div><button className="text-action" onClick={()=>loadAdmin().catch(err=>notify(err.message))}><RefreshCw size={14}/> Обновить</button></div>
           {supportAdminTickets.length ? <>
-            <div className="support-admin-list">{supportAdminTickets.map((ticket)=><button type="button" key={ticket.id} className={'support-admin-row ' + (Number(supportAdminSelectedId)===Number(ticket.id)?'active':'')} onClick={()=>{setSupportAdminSelectedId(Number(ticket.id));setSupportAdminReplyDraft('');}}>
+            <div className="support-admin-list">{supportAdminTickets.map((ticket)=><button type="button" key={ticket.id} className={'support-admin-row ' + (Number(supportAdminSelectedId)===Number(ticket.id)?'active':'')} onClick={()=>openAdminSupportTicket(ticket.id)}>
               <span><b>{ticket.subject}</b><small>№{ticket.id} · {ticket.user_name}{ticket.user_username ? ' · @'+ticket.user_username : ''}</small></span>
               <span className={'support-status support-status-' + ticket.status}>{supportStatusLabel(ticket.status)}</span>
             </button>)}</div>
