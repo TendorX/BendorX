@@ -717,9 +717,9 @@ Deno.serve(async (req: Request) => {
         const { data: connected, error: connectedError } = await db
           .from("bot_connected_chats")
           .select("chat_id,title,username,chat_type,bot_status")
-          .in("bot_status", ["administrator", "member"])
+          .eq("bot_status", "administrator")
           .order("updated_at", { ascending: false })
-          .limit(50);
+          .limit(25);
         if (connectedError) {
           console.error("Connected Telegram chats lookup failed:", connectedError.code);
           throw new ApiError(500, "Не удалось загрузить подключённые сообщества.");
@@ -732,10 +732,6 @@ Deno.serve(async (req: Request) => {
             username: cleanText(chat.username, 32).replace(/^@/, "") || null,
             kind: chat.chat_type === "channel" ? "channel" : "group",
           };
-          if (chat.bot_status !== "administrator") {
-            return { ...base, status: "bot_needs_admin" };
-          }
-
           try {
             const memberResponse = await fetch("https://api.telegram.org/bot" + verifiedBotToken + "/getChatMember", {
               method: "POST",
