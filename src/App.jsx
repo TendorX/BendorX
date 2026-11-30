@@ -1387,6 +1387,11 @@ export default function App() {
       setAddCategoriesOpen(false);
       setImageFile(null); setImagePreview(''); setTelegramInfoLoaded(false); setTelegramAvatarLoaded(false);
       await reloadEverything(); setTab('profile-publications');
+      const ownerVerificationNotice = submission?.owner_verified
+        ? ' Владелец автоматически подтверждён через Telegram.'
+        : connectedCommunityChatId
+          ? ' Telegram не подтвердил ссылку сообщества, поэтому отметка владельца осталась выключена.'
+          : '';
       if (submission?.status === 'approved') {
         setPromoPostCommunity({ id: submission.id, title: add.title.trim() });
         setPromoPostChats([]);
@@ -1395,9 +1400,9 @@ export default function App() {
         setPromoPostResult(null);
         setPromoPostStep('intro');
         setPromoPostOpen(true);
-        notify('Сообщество опубликовано. Можно сразу рассказать о нём подписчикам!');
+        notify('Сообщество опубликовано. Можно сразу рассказать о нём подписчикам!' + ownerVerificationNotice);
       } else {
-        notify('Заявка отправлена на модерацию. Создать рекламный пост можно будет после публикации сообщества.');
+        notify('Заявка отправлена на модерацию. Создать рекламный пост можно будет после публикации сообщества.' + ownerVerificationNotice);
       }
     } catch (err) { notify(err.message); }
     finally { setSubmitting(false); }
