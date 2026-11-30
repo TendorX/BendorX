@@ -2026,14 +2026,31 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
 
 
 
-/* Все рекламные слайды имеют одинаковую высоту */
-.promotion-carousel-slide{height:232px}
-.promotion-carousel-slide>.promotion-admin-item{height:100%;min-height:232px;box-sizing:border-box}
-.promotion-carousel-slide>.promotion-admin-item>.featured-promotion-card{height:100%;min-height:0;box-sizing:border-box}
-.promotion-carousel-slide>.promotion-ad-placeholder{height:100%;min-height:0;box-sizing:border-box}
+
+/* Заглушка рекламы использует тот же большой макет, что и карточка сообщества */
+.promotion-featured-card .promotion-ad-placeholder{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:space-between;
+  gap:18px;
+  min-height:218px;
+  padding:25px 26px 22px;
+  border:1px solid rgba(241,189,104,.34);
+  border-radius:22px;
+  background:linear-gradient(118deg,rgba(34,38,55,.98) 0%,rgba(25,29,41,.98) 62%,rgba(49,39,31,.96) 100%);
+  box-shadow:0 16px 38px rgba(0,0,0,.23),inset 0 1px 0 rgba(255,255,255,.055);
+  box-sizing:border-box;
+}
+.promotion-featured-card .promotion-ad-placeholder .promotion-ad-copy{display:flex;flex-direction:column;gap:9px}
+.promotion-featured-card .promotion-ad-placeholder h2{margin:0;color:#fff;font-size:clamp(18px,2.4vw,22px);line-height:1.25;letter-spacing:-.35px}
+.promotion-featured-card .promotion-ad-placeholder p{max-width:680px;margin:0;color:rgba(238,239,246,.78);font-size:13px;line-height:1.6}
+.promotion-featured-card .promotion-ad-placeholder .featured-visit-button{align-self:center;min-width:210px}
 @media(max-width:560px){
- .promotion-carousel-slide{height:252px}
- .promotion-carousel-slide>.promotion-admin-item{height:100%;min-height:252px}
+ .promotion-featured-card .promotion-ad-placeholder{gap:16px;min-height:218px;padding:19px 16px 16px;border-radius:19px}
+ .promotion-featured-card .promotion-ad-placeholder h2{font-size:17px}
+ .promotion-featured-card .promotion-ad-placeholder p{font-size:11px;line-height:1.5}
+ .promotion-featured-card .promotion-ad-placeholder .featured-visit-button{align-self:center;width:min(100%,280px);min-height:43px}
 }
 
 /* Five-slot home banner carousel */
