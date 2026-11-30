@@ -1387,21 +1387,70 @@ Deno.serve(async (req: Request) => {
       case "submit": {
         const submittedLink = cleanText(body.link, 300);
         const privateChatId = body.private_chat_id ? String(body.private_chat_id) : "";
-        if (privateChatId) {
-          if (!/^-?\d{5,20}$/.test(privateChatId) || !/^https?:\/\/(?:www\.)?(?:t\.me|telegram\.me)\/(?:\+[a-zA-Z0-9_-]+|joinchat\/[a-zA-Z0-9_-]+)\/?$/i.test(submittedLink)) {
-            throw new ApiError(400, "Для закрытого сообщества укажи корректную пригласительную ссылку Telegram.");
+        const connectedChatId = body.connected_chat_id ? String(body.connected_chat_id) : privateChatId;
+        let botVerifiedConnection = false;
+        if (privateChatId && (!/^-?\d{5,20}$/.test(privateChatId) ||
+            !/^https?:\/\/(?:www\.)?(?:t\.me|telegram\.me)\/(?:\+[a-zA-Z0-9_-]+|joinchat\/[a-zA-Z0-9_-]+)\/?$/i.test(submittedLink))) {
+          throw new ApiError(400, "Для закрытого сообщества укажи корректную пригласительную ссылку Telegram.");
+        }
+        if (connectedChatId) {
+          if (!/^-?\d{5,20}$/.test(connectedChatId) || (privateChatId && connectedChatId !== privateChatId)) {
+            throw new ApiError(400, "Некорректное подключённое Telegram-сообщество.");
           }
           const { data: trackedChat, error: trackedChatError } = await db.from("bot_connected_chats")
-            .select("chat_id").eq("chat_id", privateChatId).eq("bot_status", "administrator").maybeSingle();
-          if (trackedChatError || !trackedChat) throw new ApiError(403, "Бот больше не подключён к этой группе как администратор. Обнови список сообществ.");
-          const memberCheck = await fetch("https://api.telegram.org/bot" + verifiedBotToken + "/getChatMember", {
-            method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ chat_id: privateChatId, user_id: tid }),
-          });
-          const memberCheckPayload = await memberCheck.json().catch(() => null);
-          if (!memberCheck.ok || memberCheckPayload?.ok !== true || !["creator", "administrator"].includes(String(memberCheckPayload.result?.status))) {
+            .select("chat_id,chat_type").eq("chat_id", connectedChatId).eq("bot_status", "administrator").maybeSingle();
+          if (trackedChatError || !trackedChat) {
+            throw new ApiError(403, "Бот больше не подключён к этому сообществу как администратор. Обнови список.");
+          }
+
+          const botMeResponse = await fetch("https://api.telegram.org/bot" + verifiedBotToken + "/getMe");
+          const botMePayload = await botMeResponse.json().catch(() => null);
+          const botId = Number(botMePayload?.result?.id);
+          if (!botMeResponse.ok || botMePayload?.ok !== true || !Number.isSafeInteger(botId)) {
+            throw new ApiError(503, "Не удалось проверить бота в Telegram.");
+          }
+
+          const [memberResponse, botMemberResponse, chatResponse] = await Promise.all([
+            fetch("https://api.telegram.org/bot" + verifiedBotToken + "/getChatMember", {
+              method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ chat_id: connectedChatId, user_id: tid }),
+            }),
+            fetch("https://api.telegram.org/bot" + verifiedBotToken + "/getChatMember", {
+              method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ chat_id: connectedChatId, user_id: botId }),
+            }),
+            fetch("https://api.telegram.org/bot" + verifiedBotToken + "/getChat", {
+              method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ chat_id: connectedChatId }),
+            }),
+          ]);
+          const [memberPayload, botMemberPayload, chatPayload] = await Promise.all([
+            memberResponse.json().catch(() => null),
+            botMemberResponse.json().catch(() => null),
+            chatResponse.json().catch(() => null),
+          ]);
+          if (!memberResponse.ok || memberPayload?.ok !== true ||
+              !["creator", "administrator"].includes(String(memberPayload.result?.status))) {
             throw new ApiError(403, "Telegram не подтвердил, что ты администратор этого сообщества.");
           }
+          const botMember = botMemberPayload?.result;
+          if (!botMemberResponse.ok || botMemberPayload?.ok !== true ||
+              !["creator", "administrator"].includes(String(botMember?.status))) {
+            throw new ApiError(403, "Бот должен быть администратором этого сообщества.");
+          }
+          const freshChat = chatPayload?.ok === true ? chatPayload.result : null;
+          if (!chatResponse.ok || !freshChat) throw new ApiError(503, "Не удалось повторно проверить сообщество в Telegram.");
+          const actualUsername = cleanText(freshChat.username || "", 32).replace(/^@/, "").toLowerCase();
+          const submittedUsername = cleanText(body.username, 40).replace(/^@/, "").toLowerCase();
+          if (privateChatId) {
+            if (actualUsername) throw new ApiError(400, "Выбранное сообщество не является закрытой группой.");
+          } else if (!actualUsername || actualUsername !== submittedUsername) {
+            throw new ApiError(403, "Ссылка не совпадает с сообществом, выбранным из списка Telegram.");
+          }
+          if (trackedChat.chat_type === "channel" && botMember.status !== "creator" && botMember.can_post_messages !== true) {
+            throw new ApiError(403, "Боту нужно разрешить публикацию сообщений в канале.");
+          }
+          botVerifiedConnection = true;
         }
         const tags = String(body.tags ?? "")
           .split(",")
@@ -1465,6 +1514,25 @@ Deno.serve(async (req: Request) => {
             console.error("Private community invite link save failed:", privateLinkError.code);
             throw new ApiError(500, "Заявка создана, но не удалось сохранить пригласительную ссылку.");
           }
+        }
+        if (botVerifiedConnection) {
+          const { data: verifiedCommunity, error: verificationError } = await db.from("communities")
+            .update({ owner_verified: true })
+            .eq("id", communityId)
+            .eq("owner_tid", tid)
+            .select("id")
+            .maybeSingle();
+          if (verificationError || !verifiedCommunity) {
+            console.error("Bot owner verification save failed:", verificationError?.code ?? "NO_ROWS_UPDATED");
+            throw new ApiError(500, "Заявка создана, но подтверждение владельца не сохранилось. Обратись в поддержку.");
+          }
+          const { error: verificationAuditError } = await db.from("audit_log").insert({
+            actor_tid: tid,
+            action: "community_owner_verified",
+            target: "community:" + communityId,
+            details: { source: "telegram_bot", chat_id: connectedChatId },
+          });
+          if (verificationAuditError) console.warn("Bot owner verification audit failed:", verificationAuditError.code);
         }
 
         // Сохраняем выбранный тип напрямую, даже если RPC tx_submit не записал p_kind.
@@ -2549,6 +2617,31 @@ Deno.serve(async (req: Request) => {
           if (noteError) console.warn("Support status notification failed", noteError.code);
         }
         data = { id: ticketId, status };
+        break;
+      }
+
+      case "admin_set_owner_verified": {
+        const communityId = positiveInteger(body.id);
+        const verified = body.verified === true;
+        const { data: actor, error: actorError } = await db.from("profiles")
+          .select("role,banned").eq("tid", tid).maybeSingle();
+        if (actorError || !actor || actor.banned || !["master_admin", "admin"].includes(actor.role)) {
+          throw new ApiError(403, "Изменять подтверждение владельца может только администратор.");
+        }
+        const { data: community, error: updateError } = await db.from("communities")
+          .update({ owner_verified: verified })
+          .eq("id", communityId)
+          .select("id,owner_verified")
+          .maybeSingle();
+        if (updateError || !community) throw new ApiError(updateError ? 500 : 404, "Не удалось изменить подтверждение владельца.");
+        const { error: auditError } = await db.from("audit_log").insert({
+          actor_tid: tid,
+          action: verified ? "community_owner_verified" : "community_owner_unverified",
+          target: "community:" + communityId,
+          details: { source: "admin_panel" },
+        });
+        if (auditError) console.warn("Owner verification audit failed:", auditError.code);
+        data = { id: community.id, owner_verified: Boolean(community.owner_verified) };
         break;
       }
 
