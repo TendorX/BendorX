@@ -2071,13 +2071,13 @@ export default function App() {
           <ChevronRight size={18}/>
         </button>
         {["master_admin", "admin"].includes(me?.role) && <button type="button" className="admin-support-launch promotion-admin-launch" onClick={()=>{setPromotionAdminOpen(true);setPromotionAdminAddOpen(false);loadPromotionAdmin().catch(e=>notify(e.message));}}>
-          <span className="admin-support-launch-icon"><Megaphone size={20}/></span>
+          <span className="admin-support-launch-icon"><LayoutDashboard size={20}/></span>
           <span><b>Управление баннерами</b><small>{promotionAdminRows.filter(row=>row.status==="active").length} из 5 рекламных мест занято</small></span>
           <ChevronRight size={18}/>
         </button>}
         {promotionAdminOpen && ["master_admin", "admin"].includes(me?.role) && <div className="promotion-admin-screen">
           <div className="promotion-admin-screen-head">
-            <button type="button" className="secondary-button" onClick={()=>{setPromotionAdminOpen(false);setPromotionAdminAddOpen(false);setPromotionAdminSelected(null);}}><ChevronLeft size={16}/> Назад</button>
+            <button type="button" className="secondary-button" onClick={()=>{setPromotionAdminOpen(false);setPromotionAdminAddOpen(false);setPromotionAdminSelected(null);}}><ArrowLeft size={16}/> Назад</button>
             <div><h2>Управление баннерами</h2><p>{promotionAdminRows.filter(row=>row.status==="active").length} из 5 мест занято</p></div>
             <button type="button" className="icon-button" onClick={()=>loadPromotionAdmin().catch(e=>notify(e.message))}><RefreshCw size={17}/></button>
           </div>
