@@ -1468,7 +1468,7 @@ export default function App() {
                     <div className="promotion-ad-copy">
                       <span className="eyebrow">BENDOR-X · РЕКЛАМНОЕ МЕСТО</span>
                       <h2>Здесь может быть Ваша реклама</h2>
-                      <p>Покажите своё сообщество тысячам пользователей Bendor-X. Выберите одобренную группу и запустите продвижение за Telegram Stars.</p>
+                      <p>Покажите своё сообщество аудитории Bendor-X. Выберите одобренную группу и запустите продвижение за Telegram Stars.</p>
                       <button type="button" className="featured-visit-button" onClick={()=>setPromotionOpen(true)}>Разместить своё сообщество <ArrowRight size={16}/></button>
                     </div>
                     <div className="promotion-ad-glow"/>
