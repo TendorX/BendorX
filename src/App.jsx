@@ -1477,9 +1477,9 @@ export default function App() {
     setDetails(null);
     setSupportSelectedTicketId(null);
     setSupportCategory('community');
-    setSupportSubject('Я владелец сообщества — вопрос по размещению');
+    setSupportSubject('Я представитель сообщества — вопрос по размещению');
     setSupportMessage(
-      `Здравствуйте! Я являюсь владельцем или администратором сообщества «${communityTitle}».\nСсылка на сообщество: ${communityLink}\nКонтактный Telegram-аккаунт для связи и подтверждения моих прав указан в описании сообщества. Прошу связаться со мной, чтобы подтвердить права управления и обсудить размещение в каталоге Bendor-X.`
+      `Здравствуйте! Я представитель сообщества «${communityTitle}».\nСсылка на сообщество: ${communityLink}\nКонтактный Telegram-аккаунт для связи и подтверждения моих прав указан в описании сообщества. Прошу связаться со мной, чтобы подтвердить права управления и обсудить размещение в каталоге Bendor-X.`
     );
     setSupportCreateOpen(true);
     setTab('support');
