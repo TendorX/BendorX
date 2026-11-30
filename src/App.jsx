@@ -810,6 +810,17 @@ export default function App() {
     finally { setSubmitting(false); }
   };
 
+  const openPromoPostForCommunity = (community) => {
+    if (!community?.id) return;
+    setPromoPostCommunity({ id: community.id, title: community.title || 'наше сообщество' });
+    setPromoPostChats([]);
+    setPromoPostChatId('');
+    setPromoPostText('');
+    setPromoPostResult(null);
+    setPromoPostStep('intro');
+    setPromoPostOpen(true);
+  };
+
   const startPromoPost = async () => {
     if (!promoPostCommunity) return;
     setPromoPostLoading(true);
@@ -1388,6 +1399,10 @@ export default function App() {
             </div>
           </section>
 
+          {selectedPublication?.status === 'approved' && <section className="pub-edit-card">
+            <div><b>Промопост в Telegram</b><p>Расскажи подписчикам о своём сообществе в Bendor-X. Можно создать публикацию в любой момент.</p></div>
+            <button className="approve-button" onClick={() => openPromoPostForCommunity(selectedPublication)}><Send size={15}/> Создать промопост</button>
+          </section>}
           {selectedPublication?.status === 'approved' && <section className="pub-edit-card">
             <div><b>Управление профилем</b><p>{selectedPublication.edit_status === 'pending' ? 'Изменения уже отправлены и ожидают проверки. Пока в каталоге отображается прежняя версия.' : selectedPublication.edit_status === 'rejected' ? 'Последние изменения отклонены: ' + (selectedPublication.edit_reason || 'причина не указана') : 'Исправь название, описание, категории или фотографию сообщества.'}</p></div>
             <button className="secondary-button" disabled={selectedPublication.edit_status === 'pending'} onClick={() => openEditPublication(selectedPublication)}><Pencil size={15}/> {selectedPublication.edit_status === 'pending' ? 'На модерации' : 'Редактировать профиль'}</button>
