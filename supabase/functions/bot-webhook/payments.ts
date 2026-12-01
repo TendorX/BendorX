@@ -56,6 +56,82 @@ export async function handlePreCheckout(token: string, query: any) {
   }
 }
 
+async function findRefundInStarHistory(token: string, chargeId: string, userId: number) {
+  const pageSize = 100;
+  const maxPages = 100;
+  let offset = 0;
+  for (let page = 0; page < maxPages; page++) {
+    const result = await telegram(token, "getStarTransactions", { offset, limit: pageSize });
+    const transactions = Array.isArray(result?.transactions) ? result.transactions : [];
+    const refunded = transactions.some((transaction: any) =>
+      String(transaction?.id || "") === chargeId &&
+      transaction?.receiver?.type === "user" &&
+      String(transaction?.receiver?.user?.id || "") === String(userId)
+    );
+    if (refunded) return "refunded" as const;
+    if (transactions.length < pageSize) return "not_found" as const;
+    offset += transactions.length;
+  }
+  return "incomplete" as const;
+}
+
+async function processPromotionRefunds(token: string) {
+  const claims = await dbRequest("rpc/tx_promotion_refund_claim", "POST", {
+    p_limit: 10,
+    p_lease_seconds: 180,
+  });
+  if (!Array.isArray(claims)) throw new Error("Promotion refund queue returned an invalid batch");
+
+  for (const claim of claims) {
+    let result: "refunded" | "refund_unknown" = "refund_unknown";
+    let detail = "";
+    try {
+      if (claim.reconcile_only === true) {
+        const history = await findRefundInStarHistory(token, String(claim.telegram_payment_charge_id || ""), Number(claim.telegram_user_id));
+        result = history === "refunded" ? "refunded" : "refund_unknown";
+        if (result === "refund_unknown") detail = history === "incomplete"
+          ? "Refund history scan reached the safety limit; manual reconciliation required"
+          : "Expired refund lease; no matching refund found in complete Telegram history";
+      } else {
+        try {
+          const refunded = await telegram(token, "refundStarPayment", {
+            user_id: Number(claim.telegram_user_id),
+            telegram_payment_charge_id: String(claim.telegram_payment_charge_id || ""),
+          });
+          if (refunded === true) result = "refunded";
+          else detail = "Telegram did not confirm the refund; checking transaction history";
+        } catch (error) {
+          detail = error instanceof Error ? error.message : "refundStarPayment returned an uncertain error";
+        }
+        if (result !== "refunded") {
+          const history = await findRefundInStarHistory(token, String(claim.telegram_payment_charge_id || ""), Number(claim.telegram_user_id));
+          result = history === "refunded" ? "refunded" : "refund_unknown";
+          if (result === "refund_unknown") {
+            detail = [detail, history === "incomplete"
+              ? "History scan reached the safety limit"
+              : "No matching outgoing refund transaction found"].filter(Boolean).join("; ");
+          }
+        }
+      }
+    } catch (error) {
+      detail = [detail, error instanceof Error ? error.message : "refund reconciliation failed"].filter(Boolean).join("; ");
+      result = "refund_unknown";
+    }
+
+    const saved = await dbRequest("rpc/tx_promotion_refund_finish", "POST", {
+      p_id: claim.id,
+      p_lease_token: claim.lease_token,
+      p_result: result,
+      p_error: detail || null,
+    });
+    if (saved !== true) {
+      console.error("Promotion refund result was not saved because its lease was lost", { paymentId: claim.id });
+    } else if (result === "refund_unknown") {
+      console.error("Telegram Stars refund requires manual reconciliation", { paymentId: claim.id, detail });
+    }
+  }
+}
+
 async function drainPromotionOutbox(token: string) {
   const events = await dbRequest("rpc/tx_promotion_outbox_claim", "POST", { p_limit: 20, p_lease_seconds: 120 });
   if (!Array.isArray(events)) throw new Error("Promotion notification outbox returned an invalid batch");
@@ -71,6 +147,10 @@ async function drainPromotionOutbox(token: string) {
       const title = String(data.community_title || "Сообщество");
       const days = Number(data.duration_days) || 0;
       messageText = `⭐ Оплата получена! Сообщество «${title}» размещено на главной странице Bendor-X на ${days} дн.${data.ends_at ? " Размещение завершится " + moscowDate(data.ends_at) + "." : ""}`;
+    } else if (event?.event_type === "buyer_promotion_refunded") {
+      const title = String(data.community_title || "Сообщество");
+      const amount = Number(data.amount) || 0;
+      messageText = `↩️ Возврат подтверждён: ${amount} ⭐ за продвижение сообщества «${title}».`;
     } else if (event?.event_type === "admin_promotion_activated") {
       const title = String(data.community_title || "Сообщество");
       const link = String(data.community_link || "");
@@ -134,14 +214,16 @@ export async function handleSuccessfulPayment(token: string, message: any) {
     p_admin_chat_id: adminChatId || null, p_buyer_name: buyerName,
     p_buyer_username: buyerUsername,
   });
-  await drainPromotionOutbox(token);
   const state = String(settlement?.state || "");
   if (state === "refund_pending") {
+    await processPromotionRefunds(token);
+    await drainPromotionOutbox(token);
     console.error("Telegram Stars payment requires refund review", {
       chargeId, reason: settlement?.reason || "activation_not_possible",
     });
     return;
   }
+  await drainPromotionOutbox(token);
   if (state === "review_required") {
     console.error("Telegram Stars payment requires manual review", {
       chargeId, reason: settlement?.reason || "payment_mismatch",
