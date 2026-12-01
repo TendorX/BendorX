@@ -29,6 +29,9 @@ import useAdminCommunityData from '../features/admin/useAdminCommunityData.js';
 import PromotionModals from '../features/promotions/PromotionModals.jsx';
 import CommunityEditModal from '../features/communities/CommunityEditModal.jsx';
 import ModerationModals from '../features/moderation/ModerationModals.jsx';
+import useAddCommunityFlow from '../features/communities/hooks/useAddCommunityFlow.js';
+import usePromoPostActions from '../features/promotions/usePromoPostActions.js';
+import useModerationActions from '../features/moderation/useModerationActions.js';
 /**
  * Корневой координатор Bendor-X.
  *
@@ -743,6 +746,41 @@ export default function App() {
     reloadEverything,
     loadMe,
   });
+  
+  const {
+    loadConnectedCommunities, selectConnectedCommunity, fetchTelegramInfo, submitCommunity,
+  } = useAddCommunityFlow({
+    api, notify, supabase, add, setAdd, imageFile, setImageFile, setImagePreview,
+    privateCommunityChatId, setPrivateCommunityChatId, connectedCommunityChatId,
+    setConnectedCommunityChatId, setAddCategoriesOpen, setSubmitting, reloadEverything,
+    setTab, setPromoPostCommunity, setPromoPostChats, setPromoPostChatId,
+    setPromoPostText, setPromoPostResult, setPromoPostStep, setPromoPostOpen,
+    telegramPreviewRequestRef, setFetchingTelegramInfo, setTelegramInfoLoaded,
+    setTelegramAvatarLoaded, setConnectedCommunitiesLoading, setConnectedCommunitiesOpen,
+    setConnectedCommunities,
+  });
+
+  const {
+    openPromoPostForCommunity, startPromoPost, choosePromoPostChat, publishPromoPost,
+  } = usePromoPostActions({
+    api, notify, promoPostCommunity, setPromoPostChats, setPromoPostChatId,
+    setPromoPostText, setPromoPostStep, setPromoPostLoading, setPromoPostPublishing,
+    setPromoPostResult, setPromoPostOpen, setPromoPostCommunity,
+  });
+
+  const {
+    moderate, openCommunityReport, startOwnerCommunityRequest, submitCommunityReport,
+    resolveCommunityReport, moderateEdit, openCommunityAction, adminDelete, adminFreeze,
+    adminRestore, adminPurge, submitCommunityAction,
+  } = useModerationActions({
+    api, notify, reloadEverything, setRejecting, setRejectReason, setSelectedQueueItem,
+    details, setDetails, setReportCategory, setReportReason, setReportMode, setReportOpen,
+    setSupportSelectedTicketId, setSupportCategory, setSupportSubject, setSupportMessage,
+    setSupportCreateOpen, setTab, reportSubmitting, setReportSubmitting, reportCategory,
+    reportReason, reportReviewComment, setReportReviewComment, setReportActionItem,
+    setReportActionReason, communityAction, communityActionReason, setCommunityAction,
+    setCommunityActionReason, setCommunityActionSaving,
+  });
 
   const openExternalSite = (url) => {
     const value = String(url || '').trim();
@@ -940,335 +978,6 @@ export default function App() {
       return;
     }
     notify('У отправителя нет доступной ссылки на Telegram-профиль.');
-  };
-
-  const uploadAvatar = async () => {
-    if (!imageFile) return '';
-    if (!supabase) throw new Error('Supabase не настроен');
-    if (imageFile.size > 8 * 1024 * 1024) throw new Error('Изображение должно быть меньше 8 МБ');
-    const normalized = await new Promise((resolve, reject) => {
-      const image = new Image();
-      const url = URL.createObjectURL(imageFile);
-      image.onload = () => {
-        const canvas = document.createElement('canvas');
-        const scale = Math.min(1, 1200 / Math.max(image.width, image.height));
-        canvas.width = Math.max(1, Math.round(image.width * scale));
-        canvas.height = Math.max(1, Math.round(image.height * scale));
-        canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-        URL.revokeObjectURL(url);
-        canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Не удалось обработать изображение')), 'image/jpeg', 0.86);
-      };
-      image.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Не удалось прочитать изображение')); };
-      image.src = url;
-    });
-    const signed = await api('upload_url');
-    const { error: uploadError } = await supabase.storage.from('community-media').uploadToSignedUrl(
-      signed.path, signed.token, normalized, { contentType: 'image/jpeg' }
-    );
-    if (uploadError) throw new Error(`Не удалось загрузить изображение: ${uploadError.message}`);
-    return signed.path;
-  };
-
-  const loadConnectedCommunities = async () => {
-    setConnectedCommunitiesLoading(true);
-    setConnectedCommunitiesOpen(true);
-    try {
-      const items = await api('my_connected_communities');
-      setConnectedCommunities(Array.isArray(items) ? items : []);
-    } catch (err) {
-      notify(err.message || 'Не удалось загрузить список сообществ.');
-      setConnectedCommunities([]);
-    } finally {
-      setConnectedCommunitiesLoading(false);
-    }
-  };
-
-  const selectConnectedCommunity = (item) => {
-    if (item?.status !== 'ready') return;
-    const isPrivate = !item.username;
-    setPrivateCommunityChatId(isPrivate ? String(item.chat_id || '') : '');
-    setConnectedCommunityChatId(String(item.chat_id || ''));
-    telegramPreviewRequestRef.current += 1;
-    setFetchingTelegramInfo(false);
-    setTelegramInfoLoaded(false);
-    setTelegramAvatarLoaded(false);
-    setImageFile(null);
-    setImagePreview('');
-    setAdd(current => ({
-      ...current,
-      link: item.username ? 'https://t.me/' + item.username : (item.invite_link || ''),
-      title: item.title || current.title,
-      description: item.description || '',
-      kind: item.kind === 'channel' ? 'channel' : 'group',
-    }));
-    setConnectedCommunitiesOpen(false);
-    notify(isPrivate
-      ? (item.invite_link ? 'Группа выбрана. Ссылка-приглашение загружена из Telegram.' : 'Группа выбрана. Вставь её пригласительную ссылку.')
-      : 'Сообщество выбрано. Данные Telegram загрузятся автоматически.');
-  };
-
-  const fetchTelegramInfo = async (rawLink = add.link) => {
-    const username = parseTelegramLink(rawLink);
-    if (!username) return notify('Сначала введи корректную публичную ссылку t.me или @username.');
-    const requestId = ++telegramPreviewRequestRef.current;
-    setFetchingTelegramInfo(true);
-    setTelegramInfoLoaded(false);
-    setTelegramAvatarLoaded(false);
-    try {
-      const info = await api('telegram_preview', { username });
-      if (requestId !== telegramPreviewRequestRef.current) return;
-      setAdd(current => ({
-        ...current,
-        title: info.title || current.title,
-        description: info.description || current.description,
-        kind: info.kind || current.kind,
-        link: current.link
-      }));
-      if (info.avatar_data) {
-        const imageBlob = await (await fetch(info.avatar_data)).blob();
-        if (requestId !== telegramPreviewRequestRef.current) return;
-        const file = new File([imageBlob], 'telegram-avatar.jpg', { type: imageBlob.type || 'image/jpeg' });
-        setImageFile(file);
-        setImagePreview(info.avatar_data);
-        setTelegramAvatarLoaded(true);
-      }
-      setTelegramInfoLoaded(true);
-      notify(info.avatar_data ? 'Данные и фотография загружены. Можешь всё отредактировать.' : 'Данные загружены. Фотографию можно добавить вручную.');
-    } catch (err) {
-      if (requestId === telegramPreviewRequestRef.current) notify(err.message || 'Не удалось получить информацию из Telegram.');
-    } finally {
-      if (requestId === telegramPreviewRequestRef.current) setFetchingTelegramInfo(false);
-    }
-  };
-
-  useEffect(() => {
-    const username = parseTelegramLink(add.link);
-    if (!username) return undefined;
-    const timer = window.setTimeout(() => {
-      fetchTelegramInfo(add.link);
-    }, 650);
-    return () => window.clearTimeout(timer);
-  }, [add.link]);
-
-  const submitCommunity = async (event) => {
-    event.preventDefault();
-    const username = parseTelegramLink(add.link);
-    const isPrivateInvite = !username && Boolean(privateCommunityChatId) && /^(?:https?:\/\/)?(?:www\.)?(?:t\.me|telegram\.me)\/(?:\+[a-zA-Z0-9_-]+|joinchat\/[a-zA-Z0-9_-]+)\/?$/i.test(String(add.link || '').trim());
-    if (!username && !isPrivateInvite) return notify(privateCommunityChatId ? 'Вставь действующую пригласительную ссылку t.me/+… для закрытой группы.' : 'Укажи корректную публичную ссылку t.me или @username.');
-    const submitUsername = username || ('priv_' + String(privateCommunityChatId).replace(/\D/g, '').slice(-20));
-    if (add.title.trim().length < 2) return notify('Название должно содержать минимум 2 символа.');
-    if (!add.category_ids.length || add.category_ids.length > 3) return notify('Выбери от 1 до 3 категорий.');
-    if (add.description.trim().length > 500) return notify('Описание слишком длинное.');
-    setSubmitting(true);
-    try {
-      const avatar = await uploadAvatar();
-      const submission = await api('submit', {
-        username: submitUsername, link: add.link.trim(), website_url: add.website_url.trim(), private_chat_id: isPrivateInvite ? privateCommunityChatId : null, connected_chat_id: connectedCommunityChatId || (isPrivateInvite ? privateCommunityChatId : null), title: add.title.trim(), description: add.description.trim(),
-        categories: add.category_ids.map(Number), kind: add.kind, card_theme: add.card_theme, card_emoji: null,
-        tags: add.tags.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 5).join(','), avatar
-      });
-      setAdd({ title: '', link: '', website_url: '', description: '', category_ids: [], kind: 'channel', tags: '', card_theme: 'violet', card_emoji: null });
-      setPrivateCommunityChatId('');
-      setConnectedCommunityChatId('');
-      setAddCategoriesOpen(false);
-      setImageFile(null); setImagePreview(''); setTelegramInfoLoaded(false); setTelegramAvatarLoaded(false);
-      await reloadEverything(); setTab('profile-publications');
-      const ownerVerificationNotice = submission?.owner_verified
-        ? ' Владелец автоматически подтверждён через Telegram.'
-        : connectedCommunityChatId
-          ? ' Telegram не подтвердил ссылку сообщества, поэтому отметка владельца осталась выключена.'
-          : '';
-      if (submission?.status === 'approved') {
-        setPromoPostCommunity({ id: submission.id, title: add.title.trim() });
-        setPromoPostChats([]);
-        setPromoPostChatId('');
-        setPromoPostText('');
-        setPromoPostResult(null);
-        setPromoPostStep('intro');
-        setPromoPostOpen(true);
-        notify('Сообщество опубликовано. Можно сразу рассказать о нём подписчикам!' + ownerVerificationNotice);
-      } else {
-        notify('Заявка отправлена на модерацию. Создать рекламный пост можно будет после публикации сообщества.' + ownerVerificationNotice);
-      }
-    } catch (err) { notify(err.message); }
-    finally { setSubmitting(false); }
-  };
-
-  const openPromoPostForCommunity = (community) => {
-    if (!community?.id) return;
-    setPromoPostCommunity({ id: community.id, title: community.title || 'наше сообщество' });
-    setPromoPostChats([]);
-    setPromoPostChatId('');
-    setPromoPostText('');
-    setPromoPostResult(null);
-    setPromoPostStep('intro');
-    setPromoPostOpen(true);
-  };
-
-  const startPromoPost = async () => {
-    if (!promoPostCommunity) return;
-    setPromoPostLoading(true);
-    setPromoPostStep('select');
-    try {
-      const chats = await api('my_connected_communities');
-      const available = Array.isArray(chats) ? chats : [];
-      setPromoPostChats(available);
-      if (!available.length) notify('Не нашёл подключённых групп или каналов, где ты администратор и бот может публиковать сообщения.');
-    } catch (err) {
-      notify(err.message || 'Не удалось загрузить список Telegram-сообществ.');
-    } finally {
-      setPromoPostLoading(false);
-    }
-  };
-
-  const choosePromoPostChat = (chat) => {
-    setPromoPostChatId(String(chat.chat_id));
-    setPromoPostText(`📣 Наше сообщество теперь в каталоге Bendor-X!\n\n«${promoPostCommunity?.title || 'Наше сообщество'}» опубликовано на Bendor-X — платформе, где можно находить интересные сообщества в Telegram.\n\nПоддержи нас: открой каталог Bendor-X, найди наше сообщество и проголосуй за него. Твой голос поможет нам подняться в рейтинге и стать заметнее для новых участников! 🚀`);
-    setPromoPostStep('preview');
-  };
-
-  const publishPromoPost = async () => {
-    if (!promoPostCommunity?.id || !promoPostChatId || !promoPostText.trim()) return;
-    setPromoPostPublishing(true);
-    try {
-      const result = await api('publish_promo_post', {
-        community_id: Number(promoPostCommunity.id),
-        chat_id: promoPostChatId,
-        text: promoPostText.trim(),
-      });
-      setPromoPostResult(result || {});
-      setPromoPostStep('done');
-    } catch (err) {
-      notify(err.message || 'Не удалось опубликовать пост.');
-    } finally {
-      setPromoPostPublishing(false);
-    }
-  };
-
-  // ── 13. Модерация, жалобы и действия над публикациями ───────────────
-  const moderate = async (item, status, reason = '') => {
-    try {
-      await api('moderate', { id: item.id, status, reason });
-      setRejecting(null); setRejectReason(''); setSelectedQueueItem(null);
-      await reloadEverything();
-      notify(status === 'approved' ? 'Сообщество опубликовано' : 'Статус обновлён');
-    } catch (err) { notify(err.message); }
-  };
-
-  const openCommunityReport = async () => {
-    if (!details?.id) return;
-    try {
-      const ownerStatus = await api('community_owner_status', { id: details.id });
-      const currentDetails = { ...details, owner_verified: Boolean(ownerStatus?.owner_verified) };
-      setDetails(currentDetails);
-      setReportCategory('spam');
-      setReportReason('');
-      setReportMode(currentDetails.owner_verified ? 'report' : 'choose');
-      setReportOpen(true);
-    } catch (err) {
-      notify(err.message || 'Не удалось проверить статус владельца сообщества.');
-    }
-  };
-
-  const startOwnerCommunityRequest = () => {
-    if (!details) return;
-    const communityTitle = String(details.title || 'Сообщество').trim();
-    const communityUsername = String(details.username || '').replace(/^@/, '').trim();
-    const communityLink = communityUsername ? `https://t.me/${communityUsername}` : 'Ссылка доступна в карточке сообщества Bendor-X';
-    setReportOpen(false);
-    setDetails(null);
-    setSupportSelectedTicketId(null);
-    setSupportCategory('community');
-    setSupportSubject('Моё сообщество опубликовано без моего разрешения');
-    setSupportMessage(
-      `Здравствуйте! Я владелец сообщества «${communityTitle}». Оно было опубликовано в каталоге Bendor-X без моего разрешения. Прошу связаться со мной, чтобы подтвердить мои права на сообщество и разобраться в ситуации.\nСсылка на сообщество: ${communityLink}\nКонтактный Telegram-аккаунт для связи указан в описании сообщества.`
-    );
-    setSupportCreateOpen(true);
-    setTab('support');
-  };
-
-  const submitCommunityReport = async (event) => {
-    event?.preventDefault?.();
-    if (!details?.id || reportSubmitting) return;
-    if (reportCategory === 'other' && reportReason.trim().length < 3) {
-      return notify('Опиши причину жалобы минимум тремя символами.');
-    }
-    setReportSubmitting(true);
-    try {
-      await api('report_submit', {
-        community_id: Number(details.id),
-        category: reportCategory,
-        description: reportCategory === 'other' ? reportReason.trim() : '',
-      });
-      setReportOpen(false);
-      setReportReason('');
-      notify('Жалоба отправлена на рассмотрение модерации.');
-    } catch (err) {
-      notify(err.message || 'Не удалось отправить жалобу.');
-    } finally {
-      setReportSubmitting(false);
-    }
-  };
-
-  const resolveCommunityReport = async (item, status, action = 'none', actionComment = '') => {
-    try {
-      await api('report_resolve', {
-        report_id: item.report_id || item.id,
-        status,
-        comment: reportReviewComment.trim(),
-        community_action: action,
-        action_comment: actionComment.trim(),
-      });
-      setSelectedQueueItem(null);
-      setReportActionItem(null);
-      setReportReviewComment('');
-      setReportActionReason('');
-      await reloadEverything();
-      const actionText = action === 'freeze' ? 'Сообщество заморожено.' : action === 'delete' ? 'Сообщество перемещено в архив.' : '';
-      notify(status === 'resolved' ? (actionText || 'Жалоба принята. Сообщество не изменено.') : 'Жалоба отклонена.');
-    } catch (err) {
-      notify(err.message || 'Не удалось обновить жалобу.');
-    }
-  };
-
-  const moderateEdit = async (item, status, reason = '') => {
-    try {
-      await api('moderate_edit', { revision_id: item.revision_id || item.id, status, reason });
-      setRejecting(null); setRejectReason(''); setSelectedQueueItem(null);
-      await reloadEverything();
-      notify(status === 'approved' ? 'Новая версия профиля опубликована' : 'Изменения отклонены. Старый профиль сохранён.');
-    } catch (err) { notify(err.message); }
-  };
-
-  const openCommunityAction = (item, type) => {
-    setCommunityAction({ item, type });
-    setCommunityActionReason('');
-  };
-
-  const adminDelete = (item) => openCommunityAction(item, 'delete');
-  const adminFreeze = (item) => openCommunityAction(item, 'freeze');
-  const adminRestore = (item) => openCommunityAction(item, 'restore');
-  const adminPurge = (item) => openCommunityAction(item, 'purge');
-
-  const submitCommunityAction = async () => {
-    if (!communityAction || communityActionReason.trim().length < 3) return;
-    const { item, type } = communityAction;
-    if (type === 'purge' && !window.confirm(`Окончательно удалить «${item.title}»? Будут удалены связанные голоса, избранное и история сообщества. Это действие нельзя отменить.`)) return;
-    setCommunityActionSaving(true);
-    try {
-      await api(type === 'freeze' ? 'admin_freeze' : type === 'restore' ? 'admin_restore' : type === 'purge' ? 'admin_purge' : 'admin_delete', {
-        id: item.id, reason: communityActionReason.trim(),
-      });
-      setCommunityAction(null);
-      setCommunityActionReason('');
-      setDetails(null);
-      await reloadEverything();
-      notify(type === 'freeze' ? 'Сообщество заморожено.' : type === 'restore' ? 'Сообщество восстановлено в каталоге.' : type === 'purge' ? 'Сообщество окончательно удалено.' : 'Сообщество перемещено в архив.');
-    } catch (err) {
-      notify(err.message || 'Не удалось выполнить действие.');
-    } finally {
-      setCommunityActionSaving(false);
-    }
   };
 
   const { filteredAdminItems, adminCommunityCounts } = useAdminCommunityData(adminItems, adminCommunityTab, adminCommunityQuery);
