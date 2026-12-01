@@ -80,7 +80,7 @@ PR остаётся черновиком. Он не объединён с `main`
 ### RLS и права таблиц
 
 - У всех 16 таблиц схемы `public` включён RLS.
-- Роли `anon` и `authenticated` не имеют прямых прав SELECT, INSERT, UPDATE или DELETE на эти таблицы.
+- Роли `anon` и `authenticated` не имеют прямых прав SELECT, INSERT, UPDATE или DELETE на эти таблицы; также им не выданы права на использование десяти публичных sequence-объектов.
 - У 11 таблиц есть политика `deny_all_client`; у пяти нет отдельных RLS policies: `api_rate_limits`, `bot_connected_chats`, `community_edit_revisions`, `community_reports`, `promotions`. Для этих пяти таблиц прямые CRUD-права клиентским ролям также не выданы.
 - **Отдельно обнаружены избыточные табличные привилегии на `community_reports`:** роли `anon` и `authenticated` имеют `MAINTAIN`, `TRUNCATE`, `REFERENCES` и `TRIGGER`, хотя SELECT/INSERT/UPDATE/DELETE им не выданы, а RLS включён без политик. Все четыре привилегии выданы grantor-ом `postgres`; такие же default privileges для новых таблиц в схеме `public` настроены для роли `postgres`. Подготовлена миграция `20261201090100_revoke_excess_community_report_privileges.sql`: она отзывает эти права у `anon`/`authenticated` на `community_reports` и запрещает выдавать их по умолчанию для новых таблиц, создаваемых ролью `postgres`. Миграция добавлена только в ветку PR и не применялась к production. Обычные CRUD-права и grants `service_role` не затрагиваются.
 - У `storage.objects` включён RLS, пользовательских policies нет. Bucket `community-media` публичный для чтения, ограничен размером 8 MB и MIME-типом JPEG. Загрузка в приложении проходит через серверную выдачу signed upload URL и ограничивается серверным rate limit; публичность bucket означает, что загруженные объекты доступны для чтения по публичному URL.
@@ -123,7 +123,7 @@ ACL всех SECURITY DEFINER-функций схемы `public` провере�
 
 ### Устаревшие значения ролей профиля
 
-Проверка фактических данных production показала только четыре используемые роли: `user`, `moderator`, `admin`, `master_admin`. Профилей с ролями `analyst` или `support` сейчас нет. Это подтверждает согласованную модель ролей проекта, а не наличие отдельной роли аналитика.
+Проверка фактических данных production показала только четыре используемые роли: `user`, `moderator`, `admin`, `master_admin`. Сейчас в `profiles` 24 записи; профилей с ролями `analyst` или `support` нет, как и профилей с `banned = true`. Это подтверждает согласованную модель ролей проекта, а не наличие отдельной роли аналитика.
 
 При этом остались исторические разрешения:
 - ограничение `profiles_role_check` в базе допускает `support` и `analyst`;
@@ -140,4 +140,4 @@ ACL всех SECURITY DEFINER-функций схемы `public` провере�
 - Успешный CI не означает, что уже проведён Telegram E2E или завершён полный аудит бизнес-логики всех привилегированных SQL-функций.
 
 
-Последний CI для актуального коммита ветки `c539192dea5de56ba962c39dc92eb11e414f2253` завершился успешно: [GitHub Actions](https://github.com/TendorX/BendorX/actions/runs/46619797472).
+Последний CI для изменений кода и тестов в коммите `f3fb5016ec8647ceb3eada5e25289c8816df83cf` завершился успешно: [GitHub Actions](https://github.com/TendorX/BendorX/actions/runs/46621502007). После него в PR добавлено только обновление документации.
