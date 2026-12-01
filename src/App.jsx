@@ -116,7 +116,7 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
   }, [slides.length]);
 
   const handlePointerDown = (event) => {
-    if (slides.length <= 1 || !event.isPrimary || event.button !== 0) return;
+    if (slides.length <= 1 || !event.isPrimary || event.button !== 0 || movingRef.current) return;
     dragRef.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
@@ -125,10 +125,6 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
       axis: null,
       dragging: true,
     };
-    movingRef.current = true;
-    // Захватываем указатель только после распознавания горизонтального свайпа.
-    // Обычный тап по кнопке внутри баннера должен дойти до самой кнопки с первого раза.
-    if (trackRef.current) trackRef.current.style.transition = 'none';
   };
 
   const handlePointerMove = (event) => {
@@ -139,16 +135,15 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
     const deltaY = event.clientY - drag.startY;
     if (!drag.axis && Math.max(Math.abs(delta), Math.abs(deltaY)) > 8) {
       drag.axis = Math.abs(delta) > Math.abs(deltaY) ? 'horizontal' : 'vertical';
-      if (drag.axis === 'horizontal') event.currentTarget.setPointerCapture?.(event.pointerId);
+      if (drag.axis === 'horizontal') {
+        movingRef.current = true;
+        track.style.transition = 'none';
+        event.currentTarget.setPointerCapture?.(event.pointerId);
+      }
     }
     if (drag.axis === 'vertical') {
       drag.dragging = false;
-      movingRef.current = false;
-      if (dragFrameRef.current) {
-        window.cancelAnimationFrame(dragFrameRef.current);
-        dragFrameRef.current = 0;
-      }
-      setTrackPosition(indexRef.current, true);
+      dragRef.current = { pointerId: null, startX: 0, startY: 0, startTime: 0, axis: null, dragging: false };
       restartAutoplay();
       return;
     }
@@ -171,12 +166,18 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
     const elapsed = Math.max(1, performance.now() - drag.startTime);
     const velocity = Math.abs(delta) / elapsed;
     const width = event.currentTarget.clientWidth || 1;
-    const shouldChange = !cancelled && drag.axis === 'horizontal' &&
+    const wasHorizontal = drag.axis === 'horizontal';
+    const shouldChange = !cancelled && wasHorizontal &&
       (Math.abs(delta) > Math.max(42, width * 0.16) || (Math.abs(delta) > 14 && velocity > 0.48));
     dragRef.current = { pointerId: null, startX: 0, startY: 0, startTime: 0, axis: null, dragging: false };
     if (dragFrameRef.current) {
       window.cancelAnimationFrame(dragFrameRef.current);
       dragFrameRef.current = 0;
+    }
+    if (!wasHorizontal) {
+      movingRef.current = false;
+      restartAutoplay();
+      return;
     }
     if (shouldChange) {
       const nextIndex = indexRef.current + (delta < 0 ? 1 : -1);
@@ -1750,6 +1751,7 @@ export default function App() {
       </button>
       {featured && <div className="featured-actions">
         <button type="button" className="featured-visit-button" onClick={() => openCommunity(item)}>Смотреть</button>
+        {!item.is_external_promotion && <button type="button" className={`favorite-button ${favoriteIds.has(Number(item.id)) ? 'favorite-selected' : ''}`} onClick={() => changeFavorite(item.id)} aria-label={favoriteIds.has(Number(item.id)) ? 'Убрать из избранного' : 'Добавить в избранное'} title={favoriteIds.has(Number(item.id)) ? 'Убрать из избранного' : 'Добавить в избранное'}><Bookmark size={16}/></button>}
       </div>}
       {!featured && <div className="community-actions">
         {!item.is_external_promotion && (voteNoticeIds.has(Number(item.id))
