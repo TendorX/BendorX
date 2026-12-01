@@ -39,7 +39,7 @@
 
 - `moderation-queue.ts`: `queue` — общая очередь заявок, редакций и жалоб; `stats` — статистика панели.
 - `community-reports.ts`: `report_submit`, `report_resolve` — подача и рассмотрение жалоб.
-- `moderation-submissions.ts`: `moderate_edit`, `moderate` — решения по редакциям и заявкам сообществ.
+- `moderation-submissions.ts` — точка входа для решений по заявкам; `moderation-edit.ts` обрабатывает `moderate_edit`, `moderation-application.ts` — `moderate`.
 - `moderation-context.ts` — общий тип контекста обработчиков.
 
 ## Рекламные размещения
@@ -82,11 +82,6 @@
 
 Управление ролями: `supabase/functions/api/handlers/staff.ts`.
 
-- `admin_set_owner_verified`
-- `admin_community_insights`
-- `admin_edit_community`
-- `admin_freeze`, `admin_delete`, `admin_purge`, `admin_restore`
-- `admin_list`
 - `staff_list`, `staff_search`, `staff_set_role`
 
 ## Подключённые Telegram-сообщества
