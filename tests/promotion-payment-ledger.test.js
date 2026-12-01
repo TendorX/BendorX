@@ -85,9 +85,12 @@ test('promotion activation creates durable notification jobs with leased retry R
 
 test('payment webhook drains the outbox instead of sending notifications inline', async () => {
   const source = await read('supabase/functions/bot-webhook/payments.ts');
+  const handler = source.slice(source.indexOf('export async function handleSuccessfulPayment'));
+  assert.ok(source.includes('async function drainPromotionOutbox'));
   assert.ok(source.includes('rpc/tx_promotion_outbox_claim'));
   assert.ok(source.includes('rpc/tx_promotion_outbox_sent'));
   assert.ok(source.includes('rpc/tx_promotion_outbox_failed'));
   assert.ok(source.includes('p_buyer_chat_id: buyerChatId'));
-  assert.ok(!source.includes('telegram(token, "sendMessage"'));
+  assert.ok(handler.includes('await drainPromotionOutbox(token)'));
+  assert.ok(!handler.includes('telegram(token, "sendMessage"'));
 });
