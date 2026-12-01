@@ -35,3 +35,18 @@ test('new community submission persists profile fields and audit records atomica
   assert.doesNotMatch(submit, /\.from\("communities"\)[\s\S]*?\.update\(/);
   assert.doesNotMatch(submit, /\.from\("audit_log"\)\.insert/);
 });
+
+test('community submission handles duplicate username races and accepts tracked bot creator status', async () => {
+  const migration = await readFile(
+    path.join(root, 'supabase/migrations/20261201234000_atomic_community_submission.sql'),
+    'utf8',
+  );
+  const handler = await readFile(
+    path.join(root, 'supabase/functions/api/handlers/community-submission-create.ts'),
+    'utf8',
+  );
+
+  assert.match(migration, /exception when unique_violation then[\s\S]*using errcode = 'TX003'/i);
+  assert.match(handler, /\.in\("bot_status", \["creator", "administrator"\]\)/);
+  assert.match(handler, /\["creator", "administrator"\]\.includes\(String\(botMember\?\.status\)\)/);
+});
