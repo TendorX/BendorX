@@ -210,3 +210,20 @@ test('user support creation and replies use persistent database rate limits', as
   assert.match(source, /p_action: "support_create",[\s\S]*p_limit: 5,[\s\S]*p_window_seconds: 3600/);
   assert.match(source, /p_action: "support_reply",[\s\S]*p_limit: 30,[\s\S]*p_window_seconds: 3600/);
 });
+
+
+test('community report submissions use a persistent per-user rate limit', async () => {
+  const source = await readFile(
+    path.join(root, 'supabase/functions/api/handlers/community-reports.ts'),
+    'utf8',
+  );
+
+  const limiter = source.indexOf('p_action: "report_submit"');
+  const profilePhotoLookup = source.indexOf('await cacheTelegramProfilePhoto(tid)');
+  const reportInsert = source.indexOf('.from("community_reports")');
+
+  assert.ok(limiter >= 0);
+  assert.ok(profilePhotoLookup > limiter);
+  assert.ok(reportInsert > limiter);
+  assert.match(source, /p_action: "report_submit",[\s\S]*p_limit: 10,[\s\S]*p_window_seconds: 3600/);
+});
