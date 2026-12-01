@@ -126,7 +126,8 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
       dragging: true,
     };
     movingRef.current = true;
-    event.currentTarget.setPointerCapture?.(event.pointerId);
+    // Захватываем указатель только после распознавания горизонтального свайпа.
+    // Обычный тап по кнопке внутри баннера должен дойти до самой кнопки с первого раза.
     if (trackRef.current) trackRef.current.style.transition = 'none';
   };
 
@@ -138,6 +139,7 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
     const deltaY = event.clientY - drag.startY;
     if (!drag.axis && Math.max(Math.abs(delta), Math.abs(deltaY)) > 8) {
       drag.axis = Math.abs(delta) > Math.abs(deltaY) ? 'horizontal' : 'vertical';
+      if (drag.axis === 'horizontal') event.currentTarget.setPointerCapture?.(event.pointerId);
     }
     if (drag.axis === 'vertical') {
       drag.dragging = false;
@@ -1749,10 +1751,11 @@ export default function App() {
       {featured && <div className="featured-actions">
         <button type="button" className="featured-visit-button" onClick={() => openCommunity(item)}>Смотреть</button>
       </div>}
-      {!featured && !item.is_external_promotion && <div className="community-actions">
-        {voteNoticeIds.has(Number(item.id))
+      {!featured && <div className="community-actions">
+        {!item.is_external_promotion && (voteNoticeIds.has(Number(item.id))
           ? <span className="vote-button vote-confirmed" role="status">Вы проголосовали</span>
-          : !votedIds.has(Number(item.id)) && <button className="vote-button" onClick={() => changeVote(item.id)}><ThumbsUp size={15}/> Голос</button>}
+          : !votedIds.has(Number(item.id)) && <button className="vote-button" onClick={() => changeVote(item.id)}><ThumbsUp size={15}/> Голос</button>)}
+        <button type="button" className={`favorite-button ${favoriteIds.has(Number(item.id)) ? 'favorite-selected' : ''}`} onClick={() => changeFavorite(item.id)} aria-label={favoriteIds.has(Number(item.id)) ? 'Убрать из избранного' : 'Добавить в избранное'} title={favoriteIds.has(Number(item.id)) ? 'Убрать из избранного' : 'Добавить в избранное'}><Bookmark size={16}/></button>
       </div>}
     </article>
   );
