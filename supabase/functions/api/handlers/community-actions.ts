@@ -46,21 +46,6 @@ export async function handleCommunityAction(
       }
 
       case "fav": {
-        // Favorites must follow the same ban policy as voting and other user mutations.
-        // Fail closed if the profile lookup fails or the profile is unexpectedly missing.
-        const { data: actor, error: actorError } = await db
-          .from("profiles")
-          .select("banned")
-          .eq("tid", tid)
-          .maybeSingle();
-        if (actorError) {
-          console.error("Favorite actor status lookup failed:", actorError.code);
-          throw new ApiError(500, "Не удалось проверить ограничения аккаунта.");
-        }
-        if (!actor || actor.banned) {
-          throw new ApiError(403, "Аккаунт ограничен");
-        }
-
         data = await rpc("tx_fav", {
           p_tid: tid,
           p_id: positiveInteger(body.id),
