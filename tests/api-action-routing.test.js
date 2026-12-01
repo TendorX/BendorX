@@ -112,3 +112,13 @@ test('frontend staff access uses only the four supported application roles', asy
   assert.match(source, /export const STAFF = \['master_admin', 'admin', 'moderator'\]/);
   assert.doesNotMatch(source, /analyst/);
 });
+
+
+test('staff helper migration pins an empty search path', async () => {
+  const migration = await readFile(
+    path.join(root, 'supabase/migrations/20261201090000_align_profile_roles.sql'),
+    'utf8',
+  );
+
+  assert.match(migration, /set search_path = ''/);
+});
