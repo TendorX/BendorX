@@ -36,19 +36,16 @@
 
 ## Модерация и жалобы
 
-Обработчики: `supabase/functions/api/handlers/moderation.ts`.
+Точка входа: `supabase/functions/api/handlers/moderation.ts`; она делегирует действия доменным модулям.
 
-- `queue` — общая очередь заявок, редакций и жалоб.
-- `report_submit`, `report_resolve` — подача и рассмотрение жалоб.
-- `moderate_edit` — решение по редакции профиля.
-- `moderate` — решение по заявке сообщества.
-- `stats` — статистика для панели управления.
+- `moderation-queue.ts`: `queue` — общая очередь заявок, редакций и жалоб; `stats` — статистика панели.
+- `community-reports.ts`: `report_submit`, `report_resolve` — подача и рассмотрение жалоб.
+- `moderation-submissions.ts`: `moderate_edit`, `moderate` — решения по редакциям и заявкам сообществ.
+- `moderation-context.ts` — общий тип контекста обработчиков.
 
 ## Рекламные размещения
 
 Публичные действия: `supabase/functions/api/handlers/promotions-public.ts`.
-
-Административные обработчики: `supabase/functions/api/handlers/promotions-admin.ts`.
 
 Административные обработчики: `supabase/functions/api/handlers/promotions-admin.ts`.
 
@@ -66,8 +63,6 @@
 - `notes_delete_all`
 
 ## Техническая поддержка
-
-Обработчики: `supabase/functions/api/handlers/support.ts`.
 
 Обработчики: `supabase/functions/api/handlers/support.ts`.
 
