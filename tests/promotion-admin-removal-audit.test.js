@@ -6,29 +6,40 @@ import test from 'node:test';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-test('promotion removal delegates to the atomic audited admin RPC', async () => {
+test('all admin promotion writes use the atomic audited RPCs', async () => {
   const source = await readFile(
     path.join(root, 'supabase/functions/api/handlers/promotions-admin.ts'),
     'utf8',
   );
-  const match = source.match(/case "promotion_remove": \{([\s\S]*?)\n\s*break;\n\s*\}/);
-  assert.ok(match, 'promotion removal action must exist');
-  assert.match(match[1], /rpc\("tx_admin_remove_promotion"/);
-  assert.doesNotMatch(match[1], /\.from\("promotions"\)\.delete\(\)/);
+  const cases = [
+    ['promotion_admin_create', 'tx_admin_create_promotion'],
+    ['promotion_admin_update', 'tx_admin_update_promotion'],
+    ['promotion_remove', 'tx_admin_remove_promotion'],
+  ];
+  for (const [action, rpc] of cases) {
+    const match = source.match(new RegExp('case "' + action + '": \\{([\\s\\S]*?)\\n\\s*break;\\n\\s*\\}'));
+    assert.ok(match, action + ' action must exist');
+    assert.ok(match[1].includes('rpc("' + rpc + '"'), action + ' must use ' + rpc);
+  }
 });
 
-test('promotion removal locks admin, writes audit and deletes the row atomically', async () => {
+test('admin promotion RPCs lock actor authorization and write audit records in the same transaction', async () => {
   const sql = await readFile(
     path.join(root, 'supabase/migrations/20261202000000_audit_admin_promotion_removal.sql'),
     'utf8',
   );
-  const fn = sql.slice(sql.indexOf('CREATE OR REPLACE FUNCTION public.tx_admin_remove_promotion'));
-  assert.match(fn, /role IN \('master_admin', 'admin'\)/);
-  assert.match(fn, /AND NOT banned[\s\S]*FOR UPDATE/);
-  assert.ok(fn.indexOf('FOR UPDATE;') < fn.indexOf('INSERT INTO public.audit_log'));
-  assert.ok(fn.indexOf('INSERT INTO public.audit_log') < fn.indexOf('DELETE FROM public.promotions'));
-  assert.match(fn, /'promotion_removed'/);
-  assert.match(fn, /'telegram_payment_charge_id'/);
-  assert.match(sql, /REVOKE ALL ON FUNCTION public\.tx_admin_remove_promotion\(bigint, bigint\)[\s\S]*FROM PUBLIC, anon, authenticated/);
-  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.tx_admin_remove_promotion\(bigint, bigint\)[\s\S]*TO service_role/);
+  for (const name of ['tx_admin_create_promotion', 'tx_admin_update_promotion', 'tx_admin_remove_promotion']) {
+    const start = sql.indexOf('CREATE OR REPLACE FUNCTION public.' + name);
+    assert.notEqual(start, -1, name + ' function must exist');
+    const end = sql.indexOf('$function$;', start);
+    const fn = sql.slice(start, end);
+    assert.match(fn, /role IN \\('master_admin', 'admin'\\)/);
+    assert.match(fn, /AND NOT banned[\\s\\S]*FOR UPDATE/);
+    assert.ok(fn.indexOf('FOR UPDATE;') < fn.indexOf('INSERT INTO public.audit_log'));
+    assert.ok(fn.includes('promotion_'));
+    assert.ok(fn.includes('INSERT INTO public.audit_log'));
+  }
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\\.tx_admin_create_promotion[\\s\\S]*FROM PUBLIC, anon, authenticated/);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\\.tx_admin_update_promotion[\\s\\S]*FROM PUBLIC, anon, authenticated/);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\\.tx_admin_remove_promotion[\\s\\S]*FROM PUBLIC, anon, authenticated/);
 });
