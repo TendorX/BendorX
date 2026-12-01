@@ -187,3 +187,15 @@ test('direct admin community edit labels website URL changes in Russian', async 
 
   assert.match(source, /website_url:\s*"ссылка на сайт"/);
 });
+
+
+test('staff search recognizes numeric Telegram IDs', async () => {
+  const source = await readFile(
+    path.join(root, 'supabase/functions/api/handlers/staff.ts'),
+    'utf8',
+  );
+
+  assert.ok(source.includes(String.raw`if (/^\d+$/.test(needle)) {`));
+  assert.equal(/^\d+$/.test('8426423925'), true);
+  assert.equal(/^\d+$/.test('not-a-telegram-id'), false);
+});
