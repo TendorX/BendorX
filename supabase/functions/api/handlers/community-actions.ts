@@ -91,6 +91,20 @@ export async function handleCommunityAction(
         break;
       }
 
+      case "unvote": {
+        await rpc("tx_rate_limit_consume", {
+          p_action: "unvote",
+          p_actor: tid,
+          p_limit: 20,
+          p_window_seconds: 3600,
+        });
+        data = await rpc("tx_unvote", {
+          p_tid: tid,
+          p_id: positiveInteger(body.id),
+        });
+        break;
+      }
+
     default:
       return { handled: false };
   }
