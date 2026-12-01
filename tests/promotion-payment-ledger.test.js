@@ -113,6 +113,13 @@ test('refund queue issues a single refund attempt and recovery leases only recon
   assert.ok(source.includes('refundStarPayment'));
   assert.ok(source.includes('getStarTransactions'));
   assert.ok(source.includes('claim.reconcile_only === true'));
+  const refundWorker = source.slice(source.indexOf('export async function processPromotionRefunds'), source.indexOf('export async function drainPromotionOutbox'));
+  const recoveryBranch = refundWorker.slice(refundWorker.indexOf('if (claim.reconcile_only === true)'), refundWorker.indexOf('} else {'));
+  assert.ok(recoveryBranch.includes('findRefundInStarHistory'));
+  assert.doesNotMatch(recoveryBranch, /refundStarPayment/);
+  const firstAttemptBranch = refundWorker.slice(refundWorker.indexOf('} else {'));
+  assert.match(firstAttemptBranch, /refundStarPayment/);
+  assert.match(refundWorker, /p_lease_token: claim\.lease_token/);
   assert.ok(source.includes('rpc/tx_promotion_refund_finish'));
   assert.ok(source.includes('result = "refund_unknown"'));
 });
