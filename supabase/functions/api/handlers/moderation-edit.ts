@@ -29,7 +29,7 @@ export async function handleModerationEditAction(
           proposedEdit = revisionRow.payload ?? null;
           const { data: originalCommunity, error: originalError } = await db
             .from("communities")
-            .select("id,title,description,kind,category_ids,avatar_path")
+            .select("id,title,description,kind,category_ids,avatar_path,website_url")
             .eq("id", revisionRow.community_id)
             .maybeSingle();
           if (originalError) console.warn("Edit report original community lookup failed", originalError.code);
@@ -112,6 +112,7 @@ export async function handleModerationEditAction(
             const newCategories = [...(proposedEdit.category_ids ?? [])].map(Number).sort((a: number, b: number) => a - b);
             if (JSON.stringify(oldCategories) !== JSON.stringify(newCategories)) changedFields.push("категории");
             if (String(beforeEdit.avatar_path ?? "") !== String(proposedEdit.avatar_path ?? "")) changedFields.push("аватар");
+            if (String(beforeEdit.website_url ?? "") !== String(proposedEdit.website_url ?? "")) changedFields.push("ссылка на сайт");
           }
           const changesLine = changedFields.length
             ? `Изменено: ${changedFields.join(", ")}`
