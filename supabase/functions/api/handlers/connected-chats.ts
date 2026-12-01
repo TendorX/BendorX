@@ -12,6 +12,24 @@ type ConnectedChatsContext = {
   cacheTelegramChatPhoto: (chatId: string, photo: any) => Promise<string | null>;
 };
 
+async function mapWithConcurrency<T, R>(
+  items: T[],
+  concurrency: number,
+  mapper: (item: T, index: number) => Promise<R>,
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let nextIndex = 0;
+  const workerCount = Math.min(items.length, Math.max(1, Math.floor(concurrency)));
+  await Promise.all(Array.from({ length: workerCount }, async () => {
+    while (true) {
+      const index = nextIndex++;
+      if (index >= items.length) return;
+      results[index] = await mapper(items[index], index);
+    }
+  }));
+  return results;
+}
+
 /** Проверка подключённых чатов и публикация промопостов владельцами. */
 export async function handleConnectedChatsAction(
   action: string,
@@ -45,7 +63,7 @@ export async function handleConnectedChatsAction(
         }
         const botId = Number(botMePayload.result.id);
 
-        const candidates = await Promise.all((connected || []).map(async (chat: any) => {
+        const candidates = await mapWithConcurrency(connected || [], 5, async (chat: any) => {
           const base = {
             chat_id: String(chat.chat_id),
             title: cleanText(chat.title, 120) || "Без названия",
@@ -104,7 +122,7 @@ export async function handleConnectedChatsAction(
           } catch {
             return null;
           }
-        }));
+        });
 
         data = candidates.filter(Boolean);
         break;
