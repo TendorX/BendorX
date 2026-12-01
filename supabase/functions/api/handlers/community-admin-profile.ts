@@ -175,6 +175,7 @@ export async function handleCommunityAdminProfileAction(
           category_id: "категория",
           category_ids: "категории",
           avatar_path: "фотография",
+          website_url: "ссылка на сайт",
         };
         const changedSummary = [...new Set(changedFields.map((field) => changedFieldLabels[field] || field))];
         await sendAdminReport("community_admin_edit", [
