@@ -8,8 +8,6 @@
 - `community_website` — получить внешнюю ссылку сообщества.
 - `active_promotions` — активные рекламные размещения.
 - `promotion_invoice` — подготовить счёт Telegram Stars.
-- `my_connected_communities` — список чатов, к которым подключён бот.
-- `publish_promo_post` — публикация промопоста.
 
 ## Профиль и взаимодействие с сообществами
 
