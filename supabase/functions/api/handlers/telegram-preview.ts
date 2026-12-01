@@ -13,12 +13,13 @@ type TelegramPreviewContext = {
   body: any;
   user: any;
   verifiedBotToken: string;
+  rpc: (name: string, params: Record<string, unknown>) => Promise<any>;
 };
 
 /** Получение и кэширование публичных превью Telegram-сообществ. */
 export async function handleTelegramPreviewAction(
   action: string,
-  { db, tid, body, user, verifiedBotToken }: TelegramPreviewContext,
+  { db, tid, body, user, verifiedBotToken, rpc }: TelegramPreviewContext,
 ): Promise<{ handled: boolean; data?: any }> {
   let data: any;
 
