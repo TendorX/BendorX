@@ -56,6 +56,55 @@ export async function handlePreCheckout(token: string, query: any) {
   }
 }
 
+async function drainPromotionOutbox(token: string) {
+  const events = await dbRequest("rpc/tx_promotion_outbox_claim", "POST", { p_limit: 20, p_lease_seconds: 120 });
+  if (!Array.isArray(events)) throw new Error("Promotion notification outbox returned an invalid batch");
+  const moscowDate = (value: unknown) => {
+    const date = new Date(String(value || ""));
+    if (!Number.isFinite(date.getTime())) return "не указано";
+    return new Intl.DateTimeFormat("ru-RU", { timeZone: "Europe/Moscow", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(date) + " МСК";
+  };
+  for (const event of events) {
+    const data = event?.payload || {};
+    let messageText = "";
+    if (event?.event_type === "buyer_promotion_activated") {
+      const title = String(data.community_title || "Сообщество");
+      const days = Number(data.duration_days) || 0;
+      messageText = `⭐ Оплата получена! Сообщество «${title}» размещено на главной странице Bendor-X на ${days} дн.${data.ends_at ? " Размещение завершится " + moscowDate(data.ends_at) + "." : ""}`;
+    } else if (event?.event_type === "admin_promotion_activated") {
+      const title = String(data.community_title || "Сообщество");
+      const link = String(data.community_link || "");
+      const days = Number(data.duration_days) || 0;
+      const username = String(data.buyer_username || "").replace(/^@/, "");
+      messageText = [
+        "🎯 НОВАЯ ПОКУПКА РЕКЛАМЫ BENDOR-X", "",
+        "Размещение: главный постер на главной странице",
+        `Сообщество: ${title}`, ...(link ? [`Ссылка: ${link}`] : []), "",
+        `Покупатель: ${String(data.buyer_name || "Пользователь Telegram")}`,
+        ...(username ? [`Username: @${username}`] : []),
+        `Telegram ID: ${data.telegram_user_id || ""}`, "",
+        `Срок размещения: ${days} дн.`,
+        `Оплата: ${Number(data.amount) || 0} ⭐ Telegram Stars`,
+        `Начало: ${moscowDate(data.starts_at)}`,
+        ...(data.ends_at ? [`Окончание: ${moscowDate(data.ends_at)}`] : []), "",
+        "Статус: оплата подтверждена, реклама активирована.",
+      ].join("\\n");
+    } else {
+      await dbRequest("rpc/tx_promotion_outbox_failed", "POST", { p_id: event.id, p_lease_token: event.lease_token, p_error: "Unknown event type" });
+      continue;
+    }
+    try {
+      await telegram(token, "sendMessage", { chat_id: event.recipient_chat_id, text: messageText, disable_web_page_preview: true });
+      const marked = await dbRequest("rpc/tx_promotion_outbox_sent", "POST", { p_id: event.id, p_lease_token: event.lease_token });
+      if (marked !== true) throw new Error("Outbox lease was lost before marking notification sent");
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : "unknown delivery error";
+      await dbRequest("rpc/tx_promotion_outbox_failed", "POST", { p_id: event.id, p_lease_token: event.lease_token, p_error: detail });
+      console.error("Promotion notification delivery failed:", detail);
+    }
+  }
+}
+
 export async function handleSuccessfulPayment(token: string, message: any) {
   const payment = message?.successful_payment;
   const payload = String(payment?.invoice_payload || "");
@@ -72,16 +121,20 @@ export async function handleSuccessfulPayment(token: string, message: any) {
     return;
   }
 
-  // The RPC records the charge ID first, then atomically decides whether the
-  // reserved promotion can be activated. The ledger survives community deletion.
-  const settlement = await dbRequest("rpc/tx_promotion_payment_success", "POST", {
-    p_invoice_payload: payload,
-    p_tid: tid,
-    p_amount: amount,
-    p_currency: currency,
-    p_charge_id: chargeId,
-  });
+  const profileRows = await dbRequest(`profiles?tid=eq.${tid}&select=name,username`);
+  const profile = Array.isArray(profileRows) ? profileRows[0] : null;
+  const buyerName = String(profile?.name || [message?.from?.first_name, message?.from?.last_name].filter(Boolean).join(" ") || "Пользователь Telegram").trim();
+  const buyerUsername = String(profile?.username || message?.from?.username || "").replace(/^@/, "");
+  const adminChatId = (Deno.env.get("BENDORX_ADMIN_CHAT_ID") || "").trim();
+  const buyerChatId = String(message?.chat?.id || tid);
 
+  const settlement = await dbRequest("rpc/tx_promotion_payment_success", "POST", {
+    p_invoice_payload: payload, p_tid: tid, p_amount: amount, p_currency: currency,
+    p_charge_id: chargeId, p_buyer_chat_id: buyerChatId,
+    p_admin_chat_id: adminChatId || null, p_buyer_name: buyerName,
+    p_buyer_username: buyerUsername,
+  });
+  await drainPromotionOutbox(token);
   const state = String(settlement?.state || "");
   if (state === "refund_pending") {
     console.error("Telegram Stars payment requires refund review", {
@@ -100,70 +153,4 @@ export async function handleSuccessfulPayment(token: string, message: any) {
     return;
   }
   if (settlement?.duplicate) return;
-
-  const durationDays = Number(settlement.duration_days);
-  const startsAt = new Date(settlement.starts_at || Date.now());
-  const endsAt = settlement.ends_at ? new Date(settlement.ends_at) : null;
-  const channelTitle = String(settlement.community_title || "Сообщество");
-  const channelLink = String(settlement.community_link || "");
-  const moscowDate = (date: Date) => new Intl.DateTimeFormat("ru-RU", {
-    timeZone: "Europe/Moscow",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date) + " МСК";
-
-  const [profileRows] = await Promise.all([
-    dbRequest(`profiles?tid=eq.${tid}&select=name,username`),
-  ]);
-  const profile = Array.isArray(profileRows) ? profileRows[0] : null;
-  const buyerName = String(profile?.name || [
-    message?.from?.first_name,
-    message?.from?.last_name,
-  ].filter(Boolean).join(" ") || "Пользователь Telegram").trim();
-  const buyerUsername = String(profile?.username || message?.from?.username || "").replace(/^@/, "");
-
-  const adminChatId = (Deno.env.get("BENDORX_ADMIN_CHAT_ID") || "").trim();
-  if (adminChatId) {
-    try {
-      await telegram(token, "sendMessage", {
-        chat_id: adminChatId,
-        text: [
-          "🎯 НОВАЯ ПОКУПКА РЕКЛАМЫ BENDOR-X",
-          "",
-          "Размещение: главный постер на главной странице",
-          `Сообщество: ${channelTitle}`,
-          ...(channelLink ? [`Ссылка: ${channelLink}`] : []),
-          "",
-          `Покупатель: ${buyerName}`,
-          ...(buyerUsername ? [`Username: @${buyerUsername}`] : []),
-          `Telegram ID: ${tid}`,
-          "",
-          `Срок размещения: ${durationDays} дн.`,
-          `Оплата: ${amount} ⭐ Telegram Stars`,
-          `Начало: ${moscowDate(startsAt)}`,
-          ...(endsAt ? [`Окончание: ${moscowDate(endsAt)}`] : []),
-          "",
-          "Статус: оплата подтверждена, реклама активирована.",
-        ].join("\n"),
-        disable_web_page_preview: true,
-      });
-    } catch (error) {
-      console.error("Admin promotion purchase notification failed:", error instanceof Error ? error.message : "unknown");
-    }
-  } else {
-    console.warn("BENDORX_ADMIN_CHAT_ID is not configured; promotion purchase notification was not sent");
-  }
-
-  try {
-    await telegram(token, "sendMessage", {
-      chat_id: message.chat.id,
-      text: `⭐ Оплата получена! Сообщество «${channelTitle}» размещено на главной странице Bendor-X на ${durationDays} дн.${endsAt ? " Размещение завершится " + moscowDate(endsAt) + "." : ""}`,
-      disable_web_page_preview: true,
-    });
-  } catch (error) {
-    console.error("Promotion payment confirmation message failed:", error instanceof Error ? error.message : "unknown");
-  }
 }
