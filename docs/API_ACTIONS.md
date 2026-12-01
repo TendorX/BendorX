@@ -46,6 +46,8 @@
 
 ## Рекламные размещения
 
+Публичные действия: `supabase/functions/api/handlers/promotions-public.ts`.
+
 Административные обработчики: `supabase/functions/api/handlers/promotions-admin.ts`.
 
 Административные обработчики: `supabase/functions/api/handlers/promotions-admin.ts`.
@@ -87,7 +89,16 @@
 - `admin_list`
 - `staff_list`, `staff_search`, `staff_set_role`
 
+## Подключённые Telegram-сообщества
+
+Обработчики: `supabase/functions/api/handlers/connected-chats.ts`.
+
+- `my_connected_communities` — проверка подключённых чатов и прав пользователя/бота.
+- `publish_promo_post` — публикация промопоста в выбранном чате.
+
 ## Загрузка файлов
+
+Обработчики: `supabase/functions/api/handlers/storage.ts`.
 
 - `upload_url` — проверка параметров и подготовка загрузки в Supabase Storage.
 
