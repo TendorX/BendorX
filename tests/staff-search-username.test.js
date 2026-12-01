@@ -12,6 +12,6 @@ test('staff username search treats Telegram underscores as literal characters', 
     'utf8',
   );
 
-  assert.match(handler, /lookup\.ilike\("username", needle\.replace\(\/[\s\S]*?\]\/[\s\S]*?\)/);
-  assert.match(handler, /needle\.replace\(\/[\s\S]*?_/);
+  assert.match(handler, /needle\.replace\(\/\[_%\\\\\]\/g, \(character\) => "\\\\" \+ character\)/);
+  assert.match(handler, /lookup\.ilike\("username", needle\.replace/);
 });
