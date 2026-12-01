@@ -13,7 +13,7 @@ export default function usePromotionManagement({
   setPromotionAvatarPath, setPromotionCommunityId, setPromotionPreviewMessage,
   setPromotionPurchasing, setPromotionOpen, setPromotionAdminSaving,
   setPromotionAdminCommunityId, setPromotionAdminAllowReplacement,
-  setPromotionAdminForeverDraft, setPromotionAdminFiniteDays,
+  setPromotionAdminDayDelta, setPromotionAdminForeverDraft, setPromotionAdminFiniteDays,
   setPromotionAdminConfirming,
 }) {
   const loadPromotions = useCallback(async () => {
