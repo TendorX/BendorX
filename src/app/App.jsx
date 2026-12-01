@@ -245,11 +245,6 @@ export default function App() {
     setRefreshing, setLoading, setError, setSubscription, setMe,
   });
 
-  useAppLifecycle({
-    tg, refresh, initData, loadPromotions, details, setDetails, tab,
-    loadAdmin, isStaff, me, loadStaff, loadLeaderboard, notify, loadSupportTickets,
-  });
-
   // ── 10. Действия пользователя и работа с сообществами ────────────────
   const reloadEverything = useAppReload({ loadPublic, initData, loadMe, isStaff, loadAdmin });
 
@@ -317,6 +312,11 @@ export default function App() {
     },
   });
 
+  useAppLifecycle({
+    tg, refresh, initData, loadPromotions, details, setDetails, tab,
+    loadAdmin, isStaff, me, loadStaff, loadLeaderboard, notify, loadSupportTickets,
+  });
+
   // Уведомления, поддержка и административные экраны.
 
   const {
@@ -325,6 +325,11 @@ export default function App() {
     support: { api, notify, initData, isStaff, loadSupportTickets, loadAdmin, state: supportState },
     notifications: { api, loadMe, notify, setNotesDeleting },
   });
+
+  const {
+    openSupportTicket, openAdminSupportTicket, createSupportTicket,
+    replySupportTicket, replyAdminSupportTicket, setAdminSupportStatus,
+  } = supportActions;
 
   const appContent = subscription?.subscribed ? (
     <AppScreenRenderer
