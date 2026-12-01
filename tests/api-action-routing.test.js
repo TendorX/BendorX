@@ -101,3 +101,14 @@ test('community reports grants migration only revokes non-CRUD privileges', asyn
   assert.match(migration, /alter default privileges for role postgres in schema public/i);
   assert.doesNotMatch(migration, /revoke\s+(all|select|insert|update|delete)/i);
 });
+
+
+test('frontend staff access uses only the four supported application roles', async () => {
+  const source = await readFile(
+    path.join(root, 'src/config/appConfig.js'),
+    'utf8',
+  );
+
+  assert.match(source, /export const STAFF = \['master_admin', 'admin', 'moderator'\]/);
+  assert.doesNotMatch(source, /analyst/);
+});
