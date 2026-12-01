@@ -35,6 +35,8 @@ export async function handlePromotionAdminAction(
         break;
       }
       case "promotion_admin_create": {
+        const { data: actor, error: actorError } = await db.from("profiles").select("role,banned").eq("tid", tid).maybeSingle();
+        if (actorError || !actor || actor.banned || !["master_admin", "admin"].includes(actor.role)) throw new ApiError(403, "Добавлять баннеры могут только администраторы.");
         await expirePromotionRecords(db);
         const communityId = positiveInteger(body.community_id);
         const durationDays = Number(body.duration_days);
@@ -49,6 +51,8 @@ export async function handlePromotionAdminAction(
         break;
       }
       case "promotion_admin_update": {
+        const { data: actor, error: actorError } = await db.from("profiles").select("role,banned").eq("tid", tid).maybeSingle();
+        if (actorError || !actor || actor.banned || !["master_admin", "admin"].includes(actor.role)) throw new ApiError(403, "Редактировать баннеры могут только администраторы.");
         await expirePromotionRecords(db);
         const promotionId = positiveInteger(body.id);
         const adjustDays = Number(body.adjust_days ?? 0);
