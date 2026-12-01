@@ -3,25 +3,17 @@ import { CFG, supabase, tg } from '../services/supabase/client.js';
 import { STAFF, REPORT_CATEGORIES } from '../config/appConfig.js';
 import { fmt, parseTelegramLink } from '../utils/telegram.js';
 import { SubscriptionGate } from '../components/common/AppOverlays.jsx';
-import useCommunityActions from '../features/communities/hooks/useCommunityActions.js';
 import useCommunityPresentation from '../features/communities/hooks/useCommunityPresentation.js';
 import useCatalogData from '../features/catalog/useCatalogData.js';
 import useCatalogViewData from '../features/catalog/useCatalogViewData.js';
 import useSupportState from '../features/support/useSupportState.js';
-import useSupportActions from '../features/support/useSupportActions.js';
-import useAdminCommunityData from '../features/admin/useAdminCommunityData.js';
-import useAddCommunityFlow from '../features/communities/hooks/useAddCommunityFlow.js';
 import usePromoPostActions from '../features/promotions/usePromoPostActions.js';
-import useModerationActions from '../features/moderation/useModerationActions.js';
 import usePromotionManagement from '../features/promotions/usePromotionManagement.js';
-import useStaffManagement from '../features/admin/useStaffManagement.js';
 import useCommunityEditFlow from '../features/communities/hooks/useCommunityEditFlow.js';
 import useAppNavigation from '../features/navigation/useAppNavigation.js';
 import useNotificationSync from '../features/notifications/useNotificationSync.js';
 import useTelegramActions from '../features/telegram/useTelegramActions.js';
-import useCommunityAdminActions from '../features/admin/useCommunityAdminActions.js';
 import useSectionNavigation from '../features/navigation/useSectionNavigation.js';
-import useNotificationActions from '../features/notifications/useNotificationActions.js';
 import useAppRefresh from '../features/app/useAppRefresh.js';
 import useAppLifecycle from '../features/app/useAppLifecycle.js';
 import useAppDataLoaders from '../features/app/useAppDataLoaders.js';
@@ -41,6 +33,9 @@ import useAppReload from '../features/app/useAppReload.js';
 import useCommunityDetailsState from '../features/communities/hooks/useCommunityDetailsState.js';
 import useSurpriseState from '../features/home/useSurpriseState.js';
 import useTransientUiState from '../features/app/useTransientUiState.js';
+import useAppCommunityFeatures from '../features/app/useAppCommunityFeatures.js';
+import useAppAdminFeatures from '../features/app/useAppAdminFeatures.js';
+import useAppSupportFeatures from '../features/app/useAppSupportFeatures.js';
 import AppHeader from '../features/app/AppHeader.jsx';
 import AppBottomNavigation from '../features/navigation/AppBottomNavigation.jsx';
 import AppModalLayer from '../features/app/AppModalLayer.jsx';
@@ -245,30 +240,6 @@ export default function App() {
   });
 
   // ── 7. Техническая поддержка ────────────────────────────────────────
-  const supportActions = useSupportActions({
-    api,
-    notify,
-    initData,
-    isStaff,
-    loadSupportTickets,
-    loadAdmin,
-    state: supportState,
-  });
-  const {
-    openSupportTicket,
-    openAdminSupportTicket,
-    createSupportTicket,
-    replySupportTicket,
-    replyAdminSupportTicket,
-    setAdminSupportStatus,
-  } = supportActions;
-  
-  const { loadStaff, searchStaff, changeStaffRole } = useStaffManagement({
-    api, notify, initData, me, staffQuery, setStaffResult, setStaffMembers,
-    setStaffLoading, setStaffSaving, loadMe,
-  });
-
-
   const refresh = useAppRefresh({
     api, initData, loadPublic, loadMe, loadPromotions,
     setRefreshing, setLoading, setError, setSubscription, setMe,
@@ -290,32 +261,6 @@ export default function App() {
   });
 
 
-  const { changeVote, changeFavorite, openCommunity } = useCommunityActions({
-    api,
-    initData,
-    votedIds,
-    favoriteIds,
-    setMe,
-    setVoteNoticeIds,
-    setDetails,
-    notify,
-    reloadEverything,
-    loadMe,
-  });
-  
-  const {
-    loadConnectedCommunities, selectConnectedCommunity, fetchTelegramInfo, submitCommunity,
-  } = useAddCommunityFlow({
-    api, notify, supabase, add, setAdd, imageFile, setImageFile, setImagePreview,
-    privateCommunityChatId, setPrivateCommunityChatId, connectedCommunityChatId,
-    setConnectedCommunityChatId, setAddCategoriesOpen, setSubmitting, reloadEverything,
-    setTab, setPromoPostCommunity, setPromoPostChats, setPromoPostChatId,
-    setPromoPostText, setPromoPostResult, setPromoPostStep, setPromoPostOpen,
-    telegramPreviewRequestRef, setFetchingTelegramInfo, setTelegramInfoLoaded,
-    setTelegramAvatarLoaded, setConnectedCommunitiesLoading, setConnectedCommunitiesOpen,
-    setConnectedCommunities,
-  });
-
   const {
     openPromoPostForCommunity, startPromoPost, choosePromoPostChat, publishPromoPost,
   } = usePromoPostActions({
@@ -325,60 +270,60 @@ export default function App() {
   });
 
   const {
+    changeVote, changeFavorite, openCommunity,
+    loadConnectedCommunities, selectConnectedCommunity, fetchTelegramInfo, submitCommunity,
+  } = useAppCommunityFeatures({
+    communityActions: {
+      api, initData, votedIds, favoriteIds, setMe, setVoteNoticeIds, setDetails,
+      notify, reloadEverything, loadMe,
+    },
+    addCommunityFlow: {
+      api, notify, supabase, add, setAdd, imageFile, setImageFile, setImagePreview,
+      privateCommunityChatId, setPrivateCommunityChatId, connectedCommunityChatId,
+      setConnectedCommunityChatId, setAddCategoriesOpen, setSubmitting, reloadEverything,
+      setTab, setPromoPostCommunity, setPromoPostChats, setPromoPostChatId,
+      setPromoPostText, setPromoPostResult, setPromoPostStep, setPromoPostOpen,
+      telegramPreviewRequestRef, setFetchingTelegramInfo, setTelegramInfoLoaded,
+      setTelegramAvatarLoaded, setConnectedCommunitiesLoading, setConnectedCommunitiesOpen,
+      setConnectedCommunities,
+    },
+  });
+
+  const {
     moderate, openCommunityReport, startOwnerCommunityRequest, submitCommunityReport,
     resolveCommunityReport, moderateEdit, openCommunityAction, adminDelete, adminFreeze,
-    adminRestore, adminPurge, submitCommunityAction,
-  } = useModerationActions({
-    api, notify, reloadEverything, setRejecting, setRejectReason, setSelectedQueueItem,
-    details, setDetails, setReportCategory, setReportReason, setReportMode, setReportOpen,
-    setSupportSelectedTicketId, setSupportCategory, setSupportSubject, setSupportMessage,
-    setSupportCreateOpen, setTab, reportSubmitting, setReportSubmitting, reportCategory,
-    reportReason, reportReviewComment, setReportReviewComment, setReportActionItem,
-    setReportActionReason, communityAction, communityActionReason, setCommunityAction,
-    setCommunityActionReason, setCommunityActionSaving,
-  });
-
-  // ── 11. Административные операции над сообществами ──────────────────
-  // ── 12. Интеграция с Telegram и публикации ──────────────────────────
-  const { openAdminCommunity, setAdminOwnerVerified, openPublication } = useCommunityAdminActions({
-    api, notify, me, ownerVerifiedSaving, setOwnerVerifiedSaving,
-    setDetails, setAdminInsights, setAdminInsightsLoading, setAdminItems,
-    setSelectedPublication, setPublicationStats, setPublicationStatsLoading, setTab,
-  });
-
-  const { filteredAdminItems, adminCommunityCounts } = useAdminCommunityData(adminItems, adminCommunityTab, adminCommunityQuery);
-
-  const {
-    homeCommunities, activePromotedCommunities, promotionSlides,
-    paidPromotionCount, surpriseCommunities,
-  } = useCatalogViewData({ communities, activePromotions });
-
-  const { startSurprise } = useSurpriseDiscovery({
-    surpriseCommunities, surpriseState, setSurpriseState,
-    surpriseWindowRef, surpriseWinnerRef, surprisePopupRef,
-    tg, initData, api, notify,
-  });
-  const {
-    favCommunities,
-    votedCommunities,
-    myCommunities,
-    categoryLabel,
-    categoryNames,
-    categoryCountLabel,
-    avatarUrl,
-  } = useCommunityPresentation({
-    categories,
-    communities,
-    media,
-    me,
-    favoriteIds,
-    votedIds,
-    storageUrl: CFG.url,
+    adminRestore, adminPurge, submitCommunityAction, openAdminCommunity,
+    setAdminOwnerVerified, openPublication, filteredAdminItems, adminCommunityCounts,
+    loadStaff, searchStaff, changeStaffRole,
+  } = useAppAdminFeatures({
+    moderation: {
+      api, notify, reloadEverything, setRejecting, setRejectReason, setSelectedQueueItem,
+      details, setDetails, setReportCategory, setReportReason, setReportMode, setReportOpen,
+      setSupportSelectedTicketId, setSupportCategory, setSupportSubject, setSupportMessage,
+      setSupportCreateOpen, setTab, reportSubmitting, setReportSubmitting, reportCategory,
+      reportReason, reportReviewComment, setReportReviewComment, setReportActionItem,
+      setReportActionReason, communityAction, communityActionReason, setCommunityAction,
+      setCommunityActionReason, setCommunityActionSaving,
+    },
+    communityAdmin: {
+      api, notify, me, ownerVerifiedSaving, setOwnerVerifiedSaving,
+      setDetails, setAdminInsights, setAdminInsightsLoading, setAdminItems,
+      setSelectedPublication, setPublicationStats, setPublicationStatsLoading, setTab,
+    },
+    communityData: [adminItems, adminCommunityTab, adminCommunityQuery],
+    staff: {
+      api, notify, initData, me, staffQuery, setStaffQuery, setStaffResult, setStaffMembers,
+      setStaffLoading, setStaffSaving, loadMe,
+    },
   });
 
   // Уведомления, поддержка и административные экраны.
-  const { deleteAllNotes, supportStatusLabel, supportCategoryLabel } = useNotificationActions({
-    api, loadMe, notify, setNotesDeleting,
+
+  const {
+    supportActions, deleteAllNotes, supportStatusLabel, supportCategoryLabel,
+  } = useAppSupportFeatures({
+    support: { api, notify, initData, isStaff, loadSupportTickets, loadAdmin, state: supportState },
+    notifications: { api, loadMe, notify, setNotesDeleting },
   });
 
   const appContent = subscription?.subscribed ? (
