@@ -1,14 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft, ArrowUp, Bookmark, Check, Headset, Flag, ChevronLeft,
-  ChevronRight, ExternalLink, FileText, Flame, Home, LayoutDashboard, LoaderCircle,
-  List, MessageCircle, Plus, RefreshCw, Search, Send, ShieldCheck, Star, ThumbsUp,
-  Trash2, Trophy, Users, X, Pencil, CircleAlert
+  ArrowUp, Home, LoaderCircle, List, Plus, RefreshCw, Search, Trophy, Users, X,
 } from 'lucide-react';
 import { CFG, supabase, tg, API_URL } from '../services/supabase/client.js';
-import { STAFF, REPORT_CATEGORIES, STATUS, CARD_THEMES } from '../config/appConfig.js';
-import { fmt, telegramLink, isTelegramDestination, parseTelegramLink } from '../utils/telegram.js';
-import { BootLoader, EmptyState, Metric, SubscriptionGate, TelegramGate } from '../components/common/AppOverlays.jsx';
+import { STAFF, REPORT_CATEGORIES } from '../config/appConfig.js';
+import { fmt, parseTelegramLink } from '../utils/telegram.js';
+import { BootLoader, Metric, SubscriptionGate } from '../components/common/AppOverlays.jsx';
 import PageHeaderComponent from '../components/common/PageHeader.jsx';
 import CommunityCard from '../features/communities/components/CommunityCard.jsx';
 import useCommunityActions from '../features/communities/hooks/useCommunityActions.js';
