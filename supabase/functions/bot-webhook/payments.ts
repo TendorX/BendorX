@@ -37,9 +37,10 @@ export async function handlePreCheckout(token: string, query: any) {
     // Telegram has accepted the checkout flow; keep the reserved slot alive long enough
     // for successful_payment delivery and retries. The conditional expiry filter makes
     // this update race safely with the background expiry cleanup.
-    const checkoutExpiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString();
+    const checkoutNow = new Date();
+    const checkoutExpiresAt = new Date(checkoutNow.getTime() + 24 * 60 * 60 * 1000).toISOString();
     const extended = await dbRequest(
-      `promotions?id=eq.${Number(order.id)}&status=eq.pending&telegram_user_id=eq.${tid}&expires_at=gt.${encodeURIComponent(now.toISOString())}&select=id`,
+      `promotions?id=eq.${Number(order.id)}&status=eq.pending&telegram_user_id=eq.${tid}&expires_at=gt.${encodeURIComponent(checkoutNow.toISOString())}&select=id`,
       "PATCH",
       { expires_at: checkoutExpiresAt },
       "return=representation",
