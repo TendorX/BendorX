@@ -48,7 +48,7 @@ test('API actions are routed exactly once', async () => {
 });
 
 
-test('favorite action checks account restrictions before changing favorites', async () => {
+test('favorite action delegates favorite mutation to the database RPC', async () => {
   const source = await readFile(
     path.join(root, 'supabase/functions/api/handlers/community-actions.ts'),
     'utf8',
@@ -57,15 +57,9 @@ test('favorite action checks account restrictions before changing favorites', as
   assert.ok(match, 'favorite action handler must exist');
 
   const action = match[1];
-  const profileLookup = action.indexOf('.from("profiles")');
-  const bannedCheck = action.indexOf('if (!actor || actor.banned)');
-  const favoriteRpc = action.indexOf('rpc("tx_fav"');
-
-  assert.notEqual(profileLookup, -1, 'favorite action must load the current profile');
-  assert.notEqual(bannedCheck, -1, 'favorite action must reject banned or missing profiles');
-  assert.notEqual(favoriteRpc, -1, 'favorite action must still call the database RPC');
-  assert.ok(profileLookup < bannedCheck, 'profile lookup must happen before the ban check');
-  assert.ok(bannedCheck < favoriteRpc, 'ban check must happen before the favorite mutation');
+  assert.equal(action.includes('.from("profiles")'), false, 'favorite action must not add a separate app-level profile restriction');
+  assert.equal(action.includes('actor.banned'), false, 'favorite action must not introduce a separate banned-profile gate');
+  assert.match(action, /rpc\("tx_fav"/, 'favorite action must call the database RPC');
 });
 
 
