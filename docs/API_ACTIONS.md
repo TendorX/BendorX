@@ -13,6 +13,8 @@
 
 ## Профиль и взаимодействие с сообществами
 
+Превью Telegram: `supabase/functions/api/handlers/telegram-preview.ts`.
+
 - `me` — профиль и пользовательские данные.
 - `vote`, `unvote` — голосование.
 - `fav` — избранное.
@@ -23,12 +25,16 @@
 
 ## Публикации и редактирование профиля
 
+Обработчики: `supabase/functions/api/handlers/community-submissions.ts`.
+
 - `submit` — новая публикация сообщества.
 - `submit_edit` — отправка изменений профиля на модерацию.
 - `community_edit_detail` — подробности редактируемого сообщества.
 - `my_edits` — список редакций пользователя.
 
 ## Модерация и жалобы
+
+Обработчики: `supabase/functions/api/handlers/moderation.ts`.
 
 - `queue` — общая очередь заявок, редакций и жалоб.
 - `report_submit`, `report_resolve` — подача и рассмотрение жалоб.
@@ -40,12 +46,16 @@
 
 Административные обработчики: `supabase/functions/api/handlers/promotions-admin.ts`.
 
+Административные обработчики: `supabase/functions/api/handlers/promotions-admin.ts`.
+
 - `promotion_admin_list`
 - `promotion_admin_create`
 - `promotion_admin_update`
 - `promotion_remove`
 
 ## Уведомления
+
+Обработчики: `supabase/functions/api/handlers/notifications.ts`.
 
 - `notes_latest`
 - `notes_read`
@@ -55,12 +65,18 @@
 
 Обработчики: `supabase/functions/api/handlers/support.ts`.
 
+Обработчики: `supabase/functions/api/handlers/support.ts`.
+
 - `support_list`, `support_create`, `support_reply`
 - `support_admin_list`, `support_admin_reply`
 - `support_mark_read`, `support_admin_mark_read`
 - `support_admin_status`
 
+## Администрирование сообществ: `supabase/functions/api/handlers/community-admin.ts`.
+
 ## Администрирование и персонал
+
+Управление ролями: `supabase/functions/api/handlers/staff.ts`.
 
 - `admin_set_owner_verified`
 - `admin_community_insights`
