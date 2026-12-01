@@ -182,7 +182,7 @@ export const cacheTelegramChatPhoto = async (db: any, verifiedBotToken: string, 
           console.warn("Telegram group photo storage failed", uploadError.message);
           return null;
         }
-        await removeStaleTelegramChatPhotos(safeChatId, fileName);
+        await removeStaleTelegramChatPhotos(db, safeChatId, fileName);
         const { data: publicUrl } = db.storage.from("community-media").getPublicUrl(storagePath);
         return publicUrl?.publicUrl || null;
       } catch (photoError) {
@@ -190,5 +190,3 @@ export const cacheTelegramChatPhoto = async (db: any, verifiedBotToken: string, 
         return null;
       }
     };
-
-    // Вызов SQL-функций с безопасной обработкой ошибок.
