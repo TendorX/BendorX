@@ -37,6 +37,7 @@ import useStaffManagement from '../features/admin/useStaffManagement.js';
 import useCommunityEditFlow from '../features/communities/hooks/useCommunityEditFlow.js';
 import useAppNavigation from '../features/navigation/useAppNavigation.js';
 import useNotificationSync from '../features/notifications/useNotificationSync.js';
+import useTelegramActions from '../features/telegram/useTelegramActions.js';
 
 /**
  * Корневой координатор Bendor-X.
@@ -249,6 +250,10 @@ export default function App() {
 
   useNotificationSync({
     tab, initData, unreadNoteCount, api, notify, setMe, subscription, me,
+  });
+
+  const { openExternalSite, openTelegram, openCommunityTelegram, openTelegramUser } = useTelegramActions({
+    api, initData, tg, notify,
   });
 
   const { loadPublic, loadLeaderboard } = useCatalogData({
@@ -508,13 +513,6 @@ export default function App() {
     setCommunityActionReason, setCommunityActionSaving,
   });
 
-  const openExternalSite = (url) => {
-    const value = String(url || '').trim();
-    if (!/^https:\/\//i.test(value)) return notify('Ссылка на сайт недоступна или некорректна.');
-    if (tg?.openLink) tg.openLink(value);
-    else window.open(value, '_blank', 'noopener,noreferrer');
-  };
-
   // ── 11. Административные операции над сообществами ──────────────────
   const openAdminCommunity = async (item) => {
     setDetails({ ...item, is_admin_preview: true });
@@ -561,35 +559,6 @@ export default function App() {
   };
 
   // ── 12. Интеграция с Telegram и публикации ──────────────────────────
-  const openTelegram = (target) => {
-    const value = String(target || '').trim();
-    if (!value) return notify('У сообщества нет доступной ссылки Telegram.');
-    const link = /^(?:https?:\/\/)?(?:www\.)?(?:t\.me|telegram\.me)\//i.test(value)
-      ? (/^https?:\/\//i.test(value) ? value : 'https://' + value.replace(/^\/\//, ''))
-      : telegramLink(value);
-    if (tg?.openTelegramLink) tg.openTelegramLink(link);
-    else window.open(link, '_blank', 'noopener,noreferrer');
-  };
-
-  const openCommunityTelegram = async (item) => {
-    const target = item?.link || item?.username;
-    if (!target) return notify('У сообщества нет доступной ссылки Telegram.');
-    try { if (initData) await api('click', { id: item.id }); } catch {}
-    openTelegram(target);
-  };
-
-  const openTelegramUser = (username, userId) => {
-    if (username) {
-      openTelegram(username);
-      return;
-    }
-    if (userId) {
-      window.location.href = `tg://user?id=${encodeURIComponent(String(userId))}`;
-      return;
-    }
-    notify('У отправителя нет доступной ссылки на Telegram-профиль.');
-  };
-
   const { filteredAdminItems, adminCommunityCounts } = useAdminCommunityData(adminItems, adminCommunityTab, adminCommunityQuery);
 
   const homeCommunities = useMemo(() => [...communities].sort((a, b) => Number(b.votes || 0) - Number(a.votes || 0)), [communities]);
