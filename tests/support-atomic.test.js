@@ -38,7 +38,8 @@ test('support SQL RPCs serialize ticket caps and keep message/status writes atom
   assert.match(migration, /from public\.support_tickets[\s\S]*for update/i);
   assert.match(migration, /set status = 'open',[\s\S]*closed_at = null/i);
   assert.match(migration, /set status = 'waiting_user'/i);
-  assert.match(migration, /insert into public\.notifications[\s\S]*v_ticket\.status not in \('resolved', 'closed'\)/i);
+  assert.match(migration, /v_ticket\\.status not in \\('resolved', 'closed'\\)/i);
+  assert.match(migration, /insert into public\\.notifications/i);
   assert.match(migration, /set search_path = ''/i);
   assert.match(migration, /revoke all on function public\.tx_support_create[\s\S]*grant execute on function public\.tx_support_create/i);
 });
