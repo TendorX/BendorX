@@ -22,6 +22,7 @@ test('staff role changes and audit logging are performed by one protected RPC', 
   assert.match(migration, /v_target\.role = 'master_admin'/i);
   assert.match(migration, /update public\.profiles[\s\S]*insert into public\.audit_log/i);
   assert.match(migration, /revoke all on function public\.tx_staff_set_role[\s\S]*grant execute on function public\.tx_staff_set_role/i);
+  assert.match(migration, /notify pgrst, 'reload schema'[\s\S]*commit;/i);
   assert.match(handler, /rpc\("tx_staff_set_role"/);
   assert.doesNotMatch(handler, /case "staff_set_role":[\s\S]*?\.from\("audit_log"\)/);
   assert.match(api, /error\.code === "TX411"[\s\S]*new ApiError\(404/);
