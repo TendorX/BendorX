@@ -338,3 +338,24 @@ Production bucket community-media проверен read-only: public=true, file_
 - добавлен регрессионный тест на ограничение fan-out.
 
 Остаточный риск: общее число запросов на один вызов всё ещё зависит от количества сохранённых чатов (текущая выборка ограничена 25). Для my_connected_communities и publish_promo_post пока нет отдельного rate limit. Значение лимита — продуктовая настройка; без согласования не вводилось. Production не изменялся.
+
+### AUDIT-011 — остаточные риски Storage lifecycle
+
+Проверены create/edit handlers и SQL RPC:
+- upload path строго ограничен префиксом a/{verified_tid}/ и UUID .jpg;
+- handler проверяет существование точного объекта до создания community/revision;
+- SQL повторно проверяет формат и ownership path, блокирует профиль и community, banned аккаунт не может опубликовать заявку/редакцию;
+- bucket ограничивает размер 8 MiB и разрешённый MIME image/jpeg.
+
+Не закрыто:
+- сервер не скачивает объект и не проверяет JPEG magic bytes; MIME restriction на bucket/метаданные не доказывает фактический формат содержимого;
+- нет фоновой уборки неиспользованных файлов после брошенных форм, отклонённых редакций и замены старого аватара;
+- upload_url banned check в handler — отдельный read до выдачи короткоживущей signed URL, а не транзакционная блокировка профиля.
+
+Это storage-cost/validation hardening, не подтверждённый путь к выполнению кода. Для уборки нужен безопасный reference scan по communities.avatar_path, pending/approved community_edit_revisions.payload.avatar_path и promotions.channel_avatar_path с возрастным grace period; без такого сканирования удаление файлов не выполнять.
+
+### AUDIT-012 — уведомление отправителя после разрешения жалобы не атомарно
+
+tx_resolve_report атомарно блокирует сотрудника, жалобу и сообщество, применяет freeze/archive, обновляет статус жалобы и audit_log. Однако in-app notification reporter_tid создаётся позже в API handler отдельным INSERT. Ошибка вставки только логируется; решение уже зафиксировано, и повторное разрешение жалобы невозможно из-за first-decision-wins. Telegram DM также отправляется best-effort.
+
+Следствие: жалоба может быть успешно рассмотрена, но отправитель не получит in-app уведомление, если отдельная вставка не удалась. В отличие от tx_moderate и tx_review_community_edit, где notifications вставляются внутри SQL-транзакции, report resolution пока не имеет такого свойства. Рекомендация: перенести in-app notification в tx_resolve_report (или использовать durable notification outbox) отдельной миграцией. Не изменено в этом проходе.
