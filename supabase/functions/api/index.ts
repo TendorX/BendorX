@@ -22,9 +22,6 @@ import { handleModerationAction } from "./handlers/moderation.ts";
 const telegramPreviewCache = new Map<string, { expiresAt: number; data: Record<string, unknown> }>();
 const TELEGRAM_PREVIEW_CACHE_TTL_MS = 10 * 60 * 1000;
 const TELEGRAM_PREVIEW_CACHE_MAX_ENTRIES = 200;
-const ALLOWED_CARD_THEMES = new Set(['violet','ocean','sunset','emerald','ruby','gold','blue','midnight','crimson','coral','pink','lavender','ice','turquoise','lime','forest','amber','copper','graphite','plum','mint','sand','aurora','galaxy','tropical','default']);
-const ALLOWED_CARD_FRAMES = new Set(['none','claws','thorns','chain','royal']);
-const ALLOWED_CARD_EMOJIS = new Set(['✨','🔥','⚡','🚀','💎','🎮','👑','🌸','⭐','🦋','🐼','🎯','💫','🌙','🍀','🎧','🧩','❤️','☀️','🪐']);
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
