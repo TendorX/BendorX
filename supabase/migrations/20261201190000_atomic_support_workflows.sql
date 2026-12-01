@@ -133,11 +133,17 @@ as $function$
 declare
     v_ticket public.support_tickets%rowtype;
     v_message public.support_messages%rowtype;
+    v_actor_tid bigint;
 begin
-    if not coalesce((
-        select p.role in ('master_admin', 'admin', 'moderator') and not p.banned
-        from public.profiles p where p.tid = p_tid
-    ), false) then
+    -- Serialize authorization with concurrent staff-role changes.
+    select p.tid into v_actor_tid
+    from public.profiles p
+    where p.tid = p_tid
+      and p.role in ('master_admin', 'admin', 'moderator')
+      and not p.banned
+    for update;
+
+    if not found then
         raise exception 'Недостаточно прав'
             using errcode = 'TX403';
     end if;
@@ -186,11 +192,17 @@ as $function$
 declare
     v_ticket public.support_tickets%rowtype;
     v_now timestamptz := now();
+    v_actor_tid bigint;
 begin
-    if not coalesce((
-        select p.role in ('master_admin', 'admin', 'moderator') and not p.banned
-        from public.profiles p where p.tid = p_tid
-    ), false) then
+    -- Serialize authorization with concurrent staff-role changes.
+    select p.tid into v_actor_tid
+    from public.profiles p
+    where p.tid = p_tid
+      and p.role in ('master_admin', 'admin', 'moderator')
+      and not p.banned
+    for update;
+
+    if not found then
         raise exception 'Недостаточно прав'
             using errcode = 'TX403';
     end if;
