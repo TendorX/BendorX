@@ -87,10 +87,14 @@ export async function handlePromotionAdminAction(
           nextEndsAt = new Date(nextEnd).toISOString();
           nextDurationDays = Math.max(1, Math.ceil((nextEnd - new Date(startsAt).getTime()) / 86400000));
         }
-        const { data: updated, error } = await db.from("promotions").update({
+        let updateQuery = db.from("promotions").update({
           duration_days: nextDurationDays,
           ends_at: nextEndsAt,
-        }).eq("id", promotionId).eq("status", "active").select("id").maybeSingle();
+        }).eq("id", promotionId).eq("status", "active").eq("duration_days", current.duration_days);
+        updateQuery = current.ends_at === null
+          ? updateQuery.is("ends_at", null)
+          : updateQuery.eq("ends_at", current.ends_at);
+        const { data: updated, error } = await updateQuery.select("id").maybeSingle();
         if (error) throw new ApiError(500, "Не удалось обновить срок баннера.");
         if (!updated) throw new ApiError(409, "Размещение уже завершилось или было изменено. Обновите список.");
         data = true;
