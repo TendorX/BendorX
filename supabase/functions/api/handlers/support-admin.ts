@@ -13,7 +13,7 @@ export async function handleSupportAdminAction(
   switch (action) {
       case "support_admin_list": {
         const { data: actor, error: actorError } = await db.from("profiles").select("role,banned").eq("tid", tid).maybeSingle();
-        if (actorError || !actor || actor.banned || !["master_admin", "admin", "moderator", "analyst"].includes(actor.role)) {
+        if (actorError || !actor || actor.banned || !["master_admin", "admin", "moderator"].includes(actor.role)) {
           throw new ApiError(403, "Недостаточно прав.");
         }
         const { data: tickets, error: ticketsError } = await db.from("support_tickets")
@@ -79,7 +79,7 @@ export async function handleSupportAdminAction(
 
       case "support_admin_mark_read": {
         const { data: actor, error: actorError } = await db.from("profiles").select("role,banned").eq("tid", tid).maybeSingle();
-        if (actorError || !actor || actor.banned || !["master_admin", "admin", "moderator", "analyst"].includes(actor.role)) throw new ApiError(403, "Недостаточно прав.");
+        if (actorError || !actor || actor.banned || !["master_admin", "admin", "moderator"].includes(actor.role)) throw new ApiError(403, "Недостаточно прав.");
         const ticketId = positiveInteger(body.ticket_id);
         const now = new Date().toISOString();
         const { data: ticket, error: ticketError } = await db.from("support_tickets").select("id").eq("id", ticketId).maybeSingle();
