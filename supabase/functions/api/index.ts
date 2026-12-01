@@ -10,8 +10,6 @@ import { ApiError, HEADERS, response } from "../_shared/http.ts";
 import { cleanText, cleanWebsiteUrl, positiveInteger } from "../_shared/validation.ts";
 import { ensureWelcomeWebhook, verifyTelegram } from "../_shared/telegram-auth.ts";
 
-const encoder = new TextEncoder();
-
 // Кэш публичных превью Telegram на время жизни Edge Function instance.
 // Это снижает повторные обращения к Telegram; TTL ограничен 10 минутами.
 const telegramPreviewCache = new Map<string, { expiresAt: number; data: Record<string, unknown> }>();
