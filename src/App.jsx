@@ -123,8 +123,8 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
       window.clearTimeout(autoplayTimerRef.current);
       autoplayTimerRef.current = 0;
     }
-    // Сохраняем прежнюю механику захвата указателя для свайпа.
-    event.currentTarget.setPointerCapture?.(event.pointerId);
+    // На сенсорных экранах браузер сам удерживает pointer для touch-жеста.
+    // Не захватываем его вручную: иначе первый тап после свайпа может не попасть в CTA.
     dragRef.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
