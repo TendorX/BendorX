@@ -13,6 +13,7 @@ import PromotionCarousel from '../features/promotions/components/PromotionCarous
 import { BootLoader, EmptyState, Metric, SubscriptionGate, TelegramGate } from '../components/common/AppOverlays.jsx';
 import PageHeaderComponent from '../components/common/PageHeader.jsx';
 import CommunityCard from '../features/communities/components/CommunityCard.jsx';
+import useCommunityActions from '../features/communities/hooks/useCommunityActions.js';
 import HomePage from '../features/home/HomePage.jsx';
 import CatalogPage from '../features/catalog/CatalogPage.jsx';
 import useCatalogData from '../features/catalog/useCatalogData.js';
@@ -721,62 +722,18 @@ export default function App() {
     if (isStaff) await loadAdmin();
   };
 
-  const changeVote = async (id) => {
-    try {
-      if (!initData) return notify('Войди через Telegram, чтобы голосовать.');
-      const voteId = Number(id);
-      const removingVote = votedIds.has(voteId);
-      await api(removingVote ? 'unvote' : 'vote', { id });
-      // Update the local profile immediately; the vote itself is already saved by the API.
-      setMe((current) => {
-        if (!current) return current;
-        const currentVotes = (current.voted || []).map(Number);
-        const nextVotes = removingVote
-          ? currentVotes.filter((value) => value !== voteId)
-          : [...new Set([...currentVotes, voteId])];
-        return { ...current, voted: nextVotes };
-      });
-      if (removingVote) {
-        setVoteNoticeIds((current) => {
-          const next = new Set(current);
-          next.delete(voteId);
-          return next;
-        });
-        notify('Голос отменён');
-      } else {
-        // Show the red confirmation immediately after the vote API succeeds.
-        setVoteNoticeIds((current) => new Set([...current, voteId]));
-        window.setTimeout(() => {
-          setVoteNoticeIds((current) => {
-            const next = new Set(current);
-            next.delete(voteId);
-            return next;
-          });
-        }, 1000);
-      }
-      await reloadEverything();
-    } catch (err) { notify(err.message); }
-  };
-
-  const changeFavorite = async (id) => {
-    try {
-      await api('fav', { id });
-      await loadMe();
-      notify(favoriteIds.has(Number(id)) ? 'Удалено из избранного' : 'Добавлено в избранное');
-    } catch (err) { notify(err.message); }
-  };
-
-  const openCommunity = (item) => {
-    setDetails(item);
-    if (!item?.website_url && item?.id && initData) {
-      api('community_website', { id: item.id }).then((result) => {
-        if (!result?.website_url) return;
-        setDetails((current) => current && Number(current.id) === Number(item.id)
-          ? { ...current, website_url: result.website_url }
-          : current);
-      }).catch(() => {});
-    }
-  };
+  const { changeVote, changeFavorite, openCommunity } = useCommunityActions({
+    api,
+    initData,
+    votedIds,
+    favoriteIds,
+    setMe,
+    setVoteNoticeIds,
+    setDetails,
+    notify,
+    reloadEverything,
+    loadMe,
+  });
 
   const openExternalSite = (url) => {
     const value = String(url || '').trim();
