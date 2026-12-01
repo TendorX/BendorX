@@ -180,6 +180,7 @@ export default function App() {
             setAdminSupportStatus: supportActions.setAdminSupportStatus,
           },
         })}
-      />    </div>
+      />
+    </div>
   );
 }
