@@ -240,18 +240,9 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
         <div className="promotion-carousel-viewport"
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
-          onPointerUp={(event) => {
-            if (event.target.closest?.('.featured-visit-button')) return;
-            finishPointer(event);
-          }}
-          onPointerCancel={(event) => {
-            if (event.target.closest?.('.featured-visit-button')) return;
-            finishPointer(event, true);
-          }}
-          onLostPointerCapture={(event) => {
-            if (event.target.closest?.('.featured-visit-button')) return;
-            finishPointer(event, true);
-          }}>
+          onPointerUp={(event) => finishPointer(event)}
+          onPointerCancel={(event) => finishPointer(event, true)}
+          onLostPointerCapture={(event) => finishPointer(event, true)}>
           <div ref={trackRef} className="promotion-carousel-track" onTransitionEnd={handleTransitionEnd}>
             {loopSlides.map((item, slideIndex) => item.isAdPlaceholder ? (
               <div className="promotion-carousel-slide" key={`${item.id}-loop-${slideIndex}`}>
