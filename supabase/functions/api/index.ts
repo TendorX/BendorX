@@ -100,21 +100,9 @@ Deno.serve(async (req: Request) => {
     }
 
     if (!verified) {
-      // Check which Telegram bot each configured token belongs to.
-      // Log only variable names and public bot usernames, never tokens.
-      const tokenChecks = await Promise.all(botTokenEntries.map(async (entry) => {
-        try {
-          const check = await fetch(`https://api.telegram.org/bot${entry[1]}/getMe`);
-          const payload = await check.json();
-          return {
-            secretName: entry[0],
-            validToken: payload?.ok === true,
-            botUsername: payload?.ok === true ? payload.result?.username ?? null : null,
-          };
-        } catch {
-          return { secretName: entry[0], validToken: false, botUsername: null };
-        }
-      }));
+      // Never call Telegram for an unauthenticated request: otherwise a public
+      // endpoint could amplify invalid initData attempts into outbound API calls.
+      const configuredSecretNames = botTokenEntries.map(([name]) => name);
       let incomingUserId: number | null = null;
       try {
         const parsedUser = JSON.parse(new URLSearchParams(String(body.initData ?? "")).get("user") ?? "null");
@@ -122,7 +110,7 @@ Deno.serve(async (req: Request) => {
       } catch { /* unverified input; diagnostic only */ }
       console.warn("Telegram initData verification failed", {
         initDataLength: String(body.initData ?? "").length,
-        tokenChecks,
+        configuredSecretNames,
         incomingUserMatchesStoredMaster: incomingUserId !== null
           ? incomingUserId === Number(Deno.env.get("MASTER_ADMIN_TID") || 0)
           : null,
