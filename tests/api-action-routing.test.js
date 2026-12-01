@@ -161,3 +161,19 @@ test('category count migration excludes soft-deleted communities and pins search
   assert.match(migration, /public\.communities/);
   assert.match(migration, /public\.categories/);
 });
+
+
+test('community edit notifications include website URL changes', async () => {
+  const submissionSource = await readFile(
+    path.join(root, 'supabase/functions/api/handlers/community-submission-edits.ts'),
+    'utf8',
+  );
+  const moderationSource = await readFile(
+    path.join(root, 'supabase/functions/api/handlers/moderation-edit.ts'),
+    'utf8',
+  );
+
+  assert.match(submissionSource, /current\.website_url[\s\S]*submittedEditPayload\.website_url[\s\S]*ссылка на сайт/);
+  assert.match(moderationSource, /select\("id,title,description,kind,category_ids,avatar_path,website_url"\)/);
+  assert.match(moderationSource, /beforeEdit\.website_url[\s\S]*proposedEdit\.website_url[\s\S]*ссылка на сайт/);
+});
