@@ -12,6 +12,7 @@ import { ensureWelcomeWebhook, verifyTelegram } from "../_shared/telegram-auth.t
 import { handleSupportAction } from "./handlers/support.ts";
 import { handlePromotionAdminAction } from "./handlers/promotions-admin.ts";
 import { handleStaffAction } from "./handlers/staff.ts";
+import { handleNotificationAction } from "./handlers/notifications.ts";
 
 // Кэш публичных превью Telegram на время жизни Edge Function instance.
 // Это снижает повторные обращения к Telegram; TTL ограничен 10 минутами.
@@ -2075,42 +2076,23 @@ Deno.serve(async (req: Request) => {
         data = await rpc("tx_unvote", { p_tid: tid, p_id: positiveInteger(body.id) });
         break;
       }
-      // Уведомления пользователя.
-      case "notes_latest": {
-        const { data: notes, error: notesError } = await db
-          .from("notifications")
-          .select("id,title,body,created_at,read_at")
-          .eq("tid", tid)
-          .order("id", { ascending: false })
-          .limit(20);
-        if (notesError) {
-          console.error("Latest notifications lookup failed", notesError.code);
-          throw new ApiError(500, "Не удалось обновить уведомления.");
-        }
-        data = (notes ?? []).map((note: any) => ({
-          id: note.id, title: note.title, body: note.body, at: note.created_at, read_at: note.read_at,
-        }));
-        break;
-      }
-      case "notes_read": {
-        data = await rpc("tx_notes_read", { p_tid: tid, p_id: body.id ? positiveInteger(body.id) : null });
-        break;
-      }
+      // Уведомления пользователя обрабатываются отдельным модулем.
+      case "notes_latest":
+      case "notes_read":
       case "notes_delete_all": {
-        const { data: actor, error: actorError } = await db
-          .from("profiles").select("banned").eq("tid", tid).maybeSingle();
-        if (actorError || actor?.banned) {
-          throw new ApiError(403, "Недостаточно прав");
+        const notificationResult = await handleNotificationAction(body.action, {
+          db,
+          tid,
+          body,
+          rpc,
+        });
+        if (!notificationResult.handled) {
+          throw new ApiError(400, "Неизвестное действие уведомлений");
         }
-        const { data: deleted, error: deleteError } = await db
-          .from("notifications").delete().eq("tid", tid).select("id");
-        if (deleteError) {
-          console.error("All notifications delete failed:", deleteError.code);
-          throw new ApiError(500, "Не удалось удалить уведомления");
-        }
-        data = deleted?.length || 0;
+        data = notificationResult.data;
         break;
       }
+
       // Техподдержка вынесена в отдельный доменный обработчик.
       case "support_list":
       case "support_create":
