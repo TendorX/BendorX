@@ -47,6 +47,9 @@ import useSurpriseDiscovery from '../features/home/useSurpriseDiscovery.js';
 import usePromotionState from '../features/promotions/usePromotionState.js';
 import useCommunityFormState from '../features/communities/hooks/useCommunityFormState.js';
 import useAdminWorkspaceState from '../features/admin/useAdminWorkspaceState.js';
+import usePromoPostState from '../features/promotions/usePromoPostState.js';
+import usePublicationState from '../features/profile/usePublicationState.js';
+import useReportState from '../features/moderation/useReportState.js';
 
 /**
  * Корневой координатор Bendor-X.
@@ -105,19 +108,17 @@ export default function App() {
   const [category, setCategory] = useState('all');
   const [sort, setSort] = useState('top');
   const [details, setDetails] = useState(null);
-  const [reportOpen, setReportOpen] = useState(false);
-  const [reportMode, setReportMode] = useState('choose');
-  const [reportCategory, setReportCategory] = useState('spam');
-  const [reportReason, setReportReason] = useState('');
-  const [reportSubmitting, setReportSubmitting] = useState(false);
-  const [selectedPublication, setSelectedPublication] = useState(null);
-  const [publicationStats, setPublicationStats] = useState(null);
-  const [publicationStatsLoading, setPublicationStatsLoading] = useState(false);
-  const [editingPublication, setEditingPublication] = useState(null);
-  const [editDraft, setEditDraft] = useState(null);
-  const [editImageFile, setEditImageFile] = useState(null);
-  const [editImagePreview, setEditImagePreview] = useState('');
-  const [editSubmitting, setEditSubmitting] = useState(false);
+  const {
+    reportOpen, setReportOpen, reportMode, setReportMode,
+    reportCategory, setReportCategory, reportReason, setReportReason,
+    reportSubmitting, setReportSubmitting,
+  } = useReportState();
+  const {
+    selectedPublication, setSelectedPublication, publicationStats, setPublicationStats,
+    publicationStatsLoading, setPublicationStatsLoading, editingPublication, setEditingPublication,
+    editDraft, setEditDraft, editImageFile, setEditImageFile,
+    editImagePreview, setEditImagePreview, editSubmitting, setEditSubmitting,
+  } = usePublicationState();
   const [profilePage, setProfilePage] = useState('main');
   const {
     add, setAdd, connectedCommunities, setConnectedCommunities,
@@ -129,15 +130,13 @@ export default function App() {
     telegramAvatarLoaded, setTelegramAvatarLoaded, telegramPreviewRequestRef,
   } = useCommunityFormState();
 
-  const [promoPostCommunity, setPromoPostCommunity] = useState(null);
-  const [promoPostOpen, setPromoPostOpen] = useState(false);
-  const [promoPostStep, setPromoPostStep] = useState('intro');
-  const [promoPostChats, setPromoPostChats] = useState([]);
-  const [promoPostChatId, setPromoPostChatId] = useState('');
-  const [promoPostText, setPromoPostText] = useState('');
-  const [promoPostLoading, setPromoPostLoading] = useState(false);
-  const [promoPostPublishing, setPromoPostPublishing] = useState(false);
-  const [promoPostResult, setPromoPostResult] = useState(null);
+  const {
+    promoPostCommunity, setPromoPostCommunity, promoPostOpen, setPromoPostOpen,
+    promoPostStep, setPromoPostStep, promoPostChats, setPromoPostChats,
+    promoPostChatId, setPromoPostChatId, promoPostText, setPromoPostText,
+    promoPostLoading, setPromoPostLoading, promoPostPublishing, setPromoPostPublishing,
+    promoPostResult, setPromoPostResult,
+  } = usePromoPostState();
 
   const {
     queue, setQueue, selectedQueueItem, setSelectedQueueItem, stats, setStats, adminItems, setAdminItems,
