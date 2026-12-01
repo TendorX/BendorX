@@ -192,6 +192,10 @@ Deno.serve(async (req: Request) => {
           throw new ApiError(409, error.message || "Запись уже изменена. Обновите данные и повторите попытку.");
         }
 
+        if (error.code === "TX410") {
+          throw new ApiError(404, error.message || "Обращение не найдено.");
+        }
+
         if (error.code === "TX429") {
           throw new ApiError(
             429,
