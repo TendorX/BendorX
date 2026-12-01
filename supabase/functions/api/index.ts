@@ -869,6 +869,7 @@ Deno.serve(async (req: Request) => {
           body,
           user,
           verifiedBotToken,
+          rpc,
         });
         if (!previewResult.handled) {
           throw new ApiError(400, "Неизвестное действие Telegram-превью");
