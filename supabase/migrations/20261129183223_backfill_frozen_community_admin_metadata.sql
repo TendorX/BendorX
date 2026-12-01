@@ -1,3 +1,4 @@
+
 update public.communities c
 set admin_action_at = (
       select al.created_at from public.audit_log al
@@ -19,4 +20,3 @@ where c.status = 'frozen' and c.admin_action_at is null
       select 1 from public.audit_log al
       where al.target = 'community:' || c.id::text and al.action = 'community_frozen'
   );
-
