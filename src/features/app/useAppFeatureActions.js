@@ -14,7 +14,6 @@ export default function useAppFeatureActions({
 }) {
   const me = coreState.me;
   const tab = coreState.tab;
-  const canModerate = ['master_admin', 'admin', 'moderator'].includes(me?.role);
   const canManage = ['master_admin', 'admin', 'moderator'].includes(me?.role);
 
   const catalog = useAppCatalogFeatures({
