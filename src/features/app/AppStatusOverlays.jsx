@@ -26,6 +26,7 @@ export default function AppStatusOverlays({
           <LoaderCircle className="spin" size={15} /> Обновляем данные
         </div>
       )}
+      <footer className="footer-note">Bendor-X · Каталог Telegram-сообществ</footer>
     </>
   );
 }
