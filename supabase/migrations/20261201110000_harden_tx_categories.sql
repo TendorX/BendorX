@@ -67,10 +67,10 @@ as $function$
             '%' ||
             replace(
                 replace(
-                    replace(trim(coalesce(p_q, '')), '\\', '\\\\'),
-                    '%', '\\%'
+                    replace(trim(coalesce(p_q, '')), chr(92), chr(92) || chr(92)),
+                    '%', chr(92) || '%'
                 ),
-                '_', '\\_'
+                '_', chr(92) || '_'
             ) || '%' as pat,
             lower(trim(coalesce(p_q, ''))) as normalized
     ),
