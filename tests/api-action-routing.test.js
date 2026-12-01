@@ -302,3 +302,19 @@ test('connected community picker bounds concurrent Telegram API fan-out', async 
   assert.match(source, /workerCount = Math\.min\(items\.length/);
   assert.doesNotMatch(source, /Promise\.all\(\(connected \|\| \[\]\)\.map/);
 });
+
+test('adaptive catalog preserves secondary categories and escapes literal LIKE wildcards', async () => {
+  const migration = await readFile(
+    path.join(root, 'supabase/migrations/20261201110000_harden_tx_categories.sql'),
+    'utf8',
+  );
+
+  assert.match(migration, /coalesce\(nullif\(m\.category_ids, '\{\}'::integer\[\]\), array\[m\.category_id\]\) as category_ids/);
+  assert.match(migration, /p_cat is null or p_cat = any\(r\.category_ids\)/);
+  assert.match(migration, /category_match\.id = any\(r\.category_ids\)/);
+  assert.match(migration, /chr\(92\), chr\(92\) \|\| chr\(92\)/);
+  assert.match(migration, /'%', chr\(92\) \|\| '%'/);
+  assert.match(migration, /'_', chr\(92\) \|\| '_'/);
+  assert.match(migration, /set search_path = ''/i);
+  assert.match(migration, /extensions\.word_similarity/);
+});
