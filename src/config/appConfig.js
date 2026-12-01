@@ -1,5 +1,3 @@
-  auth: { persistSession: false, autoRefreshToken: false }
-}) : null;
 export const STAFF = ['master_admin', 'admin', 'moderator', 'analyst'];
 export const REPORT_CATEGORIES = [
   ['spam', 'Спам и навязчивая реклама'],
