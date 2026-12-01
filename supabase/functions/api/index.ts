@@ -21,6 +21,7 @@ import { handleCommunityAction } from "./handlers/community-actions.ts";
 import { cacheTelegramChatPhoto as cacheTelegramChatPhotoImage, cacheTelegramProfilePhoto as cacheTelegramProfilePhotoImage } from "../_shared/telegram-media.ts";
 import { handlePublicPromotionAction } from "./handlers/promotions-public.ts";
 import { handleConnectedChatsAction } from "./handlers/connected-chats.ts";
+import { handleStorageAction } from "./handlers/storage.ts";
 
 // Кэш публичных превью Telegram на время жизни Edge Function instance.
 // Это снижает повторные обращения к Telegram; TTL ограничен 10 минутами.
@@ -470,17 +471,16 @@ Deno.serve(async (req: Request) => {
       }
 
       // Подготовка загрузки пользовательских файлов в Storage.
+      // Загрузка файлов в Storage вынесена в отдельный модуль.
       case "upload_url": {
-        await rpc("tx_rate_limit_consume", { p_action: "upload", p_actor: tid, p_limit: 10, p_window_seconds: 3600 });
-        const path = `a/${tid}/${crypto.randomUUID()}.jpg`;
-        const signed: any = await db.storage.from("community-media").createSignedUploadUrl(path);
-        if (signed.error || !signed.data) {
-          console.error("signed upload error:", signed.error?.message);
-          throw new ApiError(500, "Не удалось подготовить загрузку изображения. Проверьте, что выполнена миграция 004.");
+        const storageResult = await handleStorageAction(body.action, { db, tid, rpc });
+        if (!storageResult.handled) {
+          throw new ApiError(400, "Неизвестное действие загрузки файлов");
         }
-        data = { path, token: signed.data.token };
+        data = storageResult.data;
         break;
       }
+
       // Уведомления пользователя обрабатываются отдельным модулем.
       case "notes_latest":
       case "notes_read":
