@@ -13,12 +13,6 @@
 
 https://tendorx.github.io/BendorX/
 
-## Публикация
-
-При каждом push в ветку `main` GitHub Actions собирает приложение в `dist/`, проверяет наличие стартовой страницы и публичной конфигурации, а затем публикует только готовую production-сборку в GitHub Pages.
-
-В репозитории: **Settings → Pages → Build and deployment → Source** должно быть выбрано **GitHub Actions**.
-
 ## Локальная разработка
 
 ```bash
@@ -31,3 +25,13 @@ Production-сборка:
 ```bash
 npm run build
 ```
+
+## Документация разработчика
+
+- [Архитектура проекта](docs/ARCHITECTURE.md)
+- [Технический аудит и план рефакторинга](docs/AUDIT.md)
+- [Правила разработки](CONTRIBUTING.md)
+
+## Публикация
+
+При каждом push в ветку `main` GitHub Actions собирает приложение в `dist/`, проверяет production output и публикует только готовую сборку в GitHub Pages. Ветка `refactor/project-structure` используется для проверки архитектурных изменений и не разворачивается на production.
