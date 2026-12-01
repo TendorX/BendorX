@@ -18,7 +18,7 @@ Telegram WebApp объект читается в src/services/supabase/client.js
 
 Endpoint: supabase/functions/bot-webhook/index.ts. Он проверяет заголовок x-telegram-bot-api-secret-token, обрабатывает my_chat_member через chats.ts, платежные updates через payments.ts, а команду /start в личном чате использует для отправки кнопки открытия Mini App.
 
-Настройка webhook helper находится в supabase/functions/_shared/telegram-auth.ts. Не меняйте URL, derivation secret-token или allowed_updates без проверки текущей конфигурации Telegram.
+Настройка webhook helper находится в supabase/functions/_shared/telegram-auth.ts. При первом обращении в тёплом экземпляре helper повторно применяет полный набор параметров через `setWebhook`, включая детерминированный `secret_token` и `allowed_updates`; `drop_pending_updates` всегда `false`. Это сделано потому, что `getWebhookInfo` не возвращает `secret_token`, поэтому по одному URL и списку обновлений нельзя подтвердить, что заголовок будет совпадать с проверкой endpoint. Повторная установка не должна удалять ожидающие updates.
 
 ## Telegram Stars
 
