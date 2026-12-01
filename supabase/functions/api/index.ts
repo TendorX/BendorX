@@ -502,6 +502,7 @@ Deno.serve(async (req: Request) => {
     };
 
     switch (body.action) {
+      // Публичный каталог, рекламные места и публикация промопостов.
       case "check_subscription": {
         data = { subscribed, channel: "@BendorX" };
         break;
@@ -785,6 +786,7 @@ Deno.serve(async (req: Request) => {
         break;
       }
 
+      // Профиль пользователя, голосования, избранное и переходы.
       case "me": {
         data = await rpc("tx_me", {
           p_tid: tid,
@@ -1081,6 +1083,7 @@ Deno.serve(async (req: Request) => {
         break;
       }
 
+      // Добавление сообществ и редактирование профилей владельцами.
       case "submit_edit": {
         const communityId = positiveInteger(body.id);
         const categories: number[] = Array.isArray(body.categories)
@@ -1442,6 +1445,7 @@ Deno.serve(async (req: Request) => {
         break;
       }
 
+      // Очередь модерации, жалобы и решения модераторов.
       case "queue": {
         const q = ((await rpc("tx_queue", { p_actor: tid })) ?? []) as Array<{ id: number; kind?: string | null; owner_tid?: number }>;
         const edits = ((await rpc("tx_edit_queue", { p_actor: tid })) ?? []) as Array<Record<string, unknown>>;
@@ -2032,6 +2036,7 @@ Deno.serve(async (req: Request) => {
         break;
       }
 
+      // Управление платными и административными размещениями.
       case "promotion_admin_list": {
         const { data: actor, error: actorError } = await db.from("profiles").select("role,banned").eq("tid", tid).maybeSingle();
         if (actorError || !actor || actor.banned || !["master_admin", "admin"].includes(actor.role)) throw new ApiError(403, "Доступно только администраторам.");
@@ -2141,6 +2146,7 @@ Deno.serve(async (req: Request) => {
         break;
       }
 
+      // Подготовка загрузки пользовательских файлов в Storage.
       case "upload_url": {
         await rpc("tx_rate_limit_consume", { p_action: "upload", p_actor: tid, p_limit: 10, p_window_seconds: 3600 });
         const path = `a/${tid}/${crypto.randomUUID()}.jpg`;
@@ -2157,6 +2163,7 @@ Deno.serve(async (req: Request) => {
         data = await rpc("tx_unvote", { p_tid: tid, p_id: positiveInteger(body.id) });
         break;
       }
+      // Уведомления пользователя.
       case "notes_latest": {
         const { data: notes, error: notesError } = await db
           .from("notifications")
@@ -2192,6 +2199,7 @@ Deno.serve(async (req: Request) => {
         data = deleted?.length || 0;
         break;
       }
+      // Обращения в поддержку: пользовательская и административная части.
       case "support_list": {
         const { data: tickets, error: ticketsError } = await db.from("support_tickets")
           .select("id,user_tid,subject,category,status,created_at,updated_at,closed_at,user_read_at,staff_read_at")
@@ -2426,6 +2434,7 @@ Deno.serve(async (req: Request) => {
         break;
       }
 
+      // Администрирование сообществ и системные действия.
       case "admin_set_owner_verified": {
         const communityId = positiveInteger(body.id);
         const verified = body.verified === true;
@@ -2811,6 +2820,7 @@ Deno.serve(async (req: Request) => {
       }
 
       // Управление персоналом доступно исключительно master_admin.
+      // Управление ролями и персоналом.
       case "staff_list": {
         const { data: actor, error: actorError } = await db
           .from("profiles").select("role,banned").eq("tid", tid).maybeSingle();
