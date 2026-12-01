@@ -126,16 +126,16 @@ test('community avatar is validated before the submission RPC', async () => {
 
   const avatarValidation = source.indexOf('const avatar = typeof body.avatar');
   const avatarLookup = source.indexOf('.list("a/" + tid, { search: filename })');
-  const submitRpc = source.indexOf('rpc("tx_submit_multi"');
-  const avatarSave = source.indexOf('if (avatar) designUpdate.avatar_path = avatar');
+  const submitRpc = source.indexOf('rpc("tx_submit_multi_complete"');
+  const avatarArgument = source.indexOf('p_avatar_path: avatar || null');
 
   assert.notEqual(avatarValidation, -1);
   assert.notEqual(avatarLookup, -1);
   assert.notEqual(submitRpc, -1);
-  assert.notEqual(avatarSave, -1);
+  assert.notEqual(avatarArgument, -1);
   assert.ok(avatarValidation < avatarLookup, 'avatar path must be validated before storage lookup');
   assert.ok(avatarLookup < submitRpc, 'uploaded file must be verified before creating the community');
-  assert.ok(submitRpc < avatarSave, 'verified avatar path must be saved with the community design');
+  assert.ok(submitRpc < avatarArgument, 'verified avatar path must be persisted by the atomic submission RPC');
 });
 
 
@@ -145,7 +145,12 @@ test('community submission preserves the supergroup kind', async () => {
     'utf8',
   );
 
-  assert.match(source, /body\.kind === "channel" \|\| body\.kind === "supergroup" \? body\.kind : "group"/);
+  assert.match(source, /p_kind: cleanText\(body\.kind, 12\)/);
+  const migration = await readFile(
+    path.join(root, 'supabase/migrations/20261201234000_atomic_community_submission.sql'),
+    'utf8',
+  );
+  assert.match(migration, /p_kind in \('group', 'supergroup', 'channel'\)/);
 });
 
 
@@ -173,7 +178,8 @@ test('community edit notifications include website URL changes', async () => {
     'utf8',
   );
 
-  assert.match(submissionSource, /current\.website_url[\s\S]*submittedEditPayload\.website_url[\s\S]*ссылка на сайт/);
+  assert.match(submissionSource, /website_url: cleanWebsiteUrl\(body\.website_url\)/);
+  assert.match(submissionSource, /submission\.changed_fields[\s\S]*changesLabel/);
   assert.match(moderationSource, /select\("id,title,description,kind,category_ids,avatar_path,website_url"\)/);
   assert.match(moderationSource, /beforeEdit\.website_url[\s\S]*proposedEdit\.website_url[\s\S]*ссылка на сайт/);
 });
