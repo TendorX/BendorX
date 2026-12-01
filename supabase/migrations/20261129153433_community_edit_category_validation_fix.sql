@@ -1,9 +1,13 @@
-CREATE OR REPLACE FUNCTION public.tx_submit_community_edit(p_tid bigint, p_community_id bigint, p_payload jsonb)
- RETURNS bigint
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
+
+create or replace function public.tx_submit_community_edit(
+  p_tid bigint,
+  p_community_id bigint,
+  p_payload jsonb
+) returns bigint
+language plpgsql
+security definer
+set search_path to ''
+as $function$
 declare
   v_community public.communities%rowtype;
   v_title text;
@@ -16,8 +20,10 @@ begin
   if coalesce((select p.banned from public.profiles p where p.tid = p_tid), true) then
     raise exception 'Аккаунт ограничен' using errcode = 'TX001';
   end if;
-  select * into v_community from public.communities
-  where id = p_community_id and owner_tid = p_tid and deleted_at is null for update;
+  select * into v_community
+  from public.communities
+  where id = p_community_id and owner_tid = p_tid and deleted_at is null
+  for update;
   if not found then
     raise exception 'Сообщество не найдено или у вас нет прав на его редактирование' using errcode = 'TX403';
   end if;
@@ -41,7 +47,7 @@ begin
     raise exception 'Неверный тип сообщества' using errcode = 'TX004';
   end if;
   if v_avatar is not null and v_avatar <> v_community.avatar_path
-     and v_avatar !~ ('^a/' || p_tid::text || '/[0-9a-f-]{36}[.]jpg$') then
+     and v_avatar !~ ('^a/' || p_tid::text || '/[0-9a-f-]{36}\.jpg$') then
     raise exception 'Некорректное изображение' using errcode = 'TX004';
   end if;
   if jsonb_typeof(p_payload->'category_ids') is distinct from 'array' then
@@ -73,5 +79,4 @@ begin
   values (p_tid,'community_edit_submit','community:' || p_community_id,jsonb_build_object('revision_id',v_revision_id));
   return v_revision_id;
 end;
-$function$
-
+$function$;
