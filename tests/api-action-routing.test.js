@@ -227,3 +227,22 @@ test('community report submissions use a persistent per-user rate limit', async 
   assert.ok(reportInsert > limiter);
   assert.match(source, /p_action: "report_submit",[\s\S]*p_limit: 10,[\s\S]*p_window_seconds: 3600/);
 });
+
+test('favorite toggle serializes on the community row before changing favorites', async () => {
+  const migration = await readFile(
+    path.join(root, 'supabase/migrations/20261201170000_serialize_favorite_toggles.sql'),
+    'utf8',
+  );
+
+  const lock = migration.indexOf('for update');
+  const deletion = migration.indexOf('delete from public.favorites');
+  const insertion = migration.indexOf('insert into public.favorites');
+  const availabilityCheck = migration.indexOf("c.status = 'approved'");
+
+  assert.ok(lock >= 0, 'favorite toggle must lock the community row');
+  assert.ok(availabilityCheck >= 0 && availabilityCheck < lock, 'availability must be checked by the locking query');
+  assert.ok(deletion > lock, 'favorite deletion must happen after acquiring the community lock');
+  assert.ok(insertion > lock, 'favorite insertion must happen after acquiring the community lock');
+  assert.match(migration, /set search_path = ''/i);
+  assert.match(migration, /using errcode = 'TX002'/i);
+});
