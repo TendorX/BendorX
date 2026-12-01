@@ -68,6 +68,7 @@ export async function handleCommunitySubmissionEditAction(
               const newCategories = [...submittedEditPayload.category_ids].sort((a, b) => a - b);
               if (JSON.stringify(oldCategories) !== JSON.stringify(newCategories)) changedFields.push("категории");
               if (String(current.avatar_path ?? "") !== String(submittedEditPayload.avatar_path ?? "")) changedFields.push("аватар");
+              if (String(current.website_url ?? "") !== String(submittedEditPayload.website_url ?? "")) changedFields.push("ссылка на сайт");
               const changesLabel = changedFields.length ? changedFields.join(", ") : "изменения профиля";
               const message = [
                 "📝 Новая заявка на редактирование профиля",
