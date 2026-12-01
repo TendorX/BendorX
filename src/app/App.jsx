@@ -1,7 +1,5 @@
 import { useMemo, useState } from 'react';
-import {
-  ArrowUp, Home, LoaderCircle, List, Plus, RefreshCw, Search, Trophy, Users, X,
-} from 'lucide-react';
+import { ArrowUp, LoaderCircle, RefreshCw } from 'lucide-react';
 import { CFG, supabase, tg } from '../services/supabase/client.js';
 import { STAFF, REPORT_CATEGORIES } from '../config/appConfig.js';
 import { fmt, parseTelegramLink } from '../utils/telegram.js';
@@ -20,14 +18,10 @@ import ProfilePage from '../features/profile/ProfilePage.jsx';
 import useSupportState from '../features/support/useSupportState.js';
 import useSupportActions from '../features/support/useSupportActions.js';
 import SupportPage from '../features/support/SupportPage.jsx';
-import SupportAdminModals from '../features/support/SupportAdminModals.jsx';
 import NotificationsPage from '../features/notifications/NotificationsPage.jsx';
 import AddCommunityPage from '../features/communities/AddCommunityPage.jsx';
 import AdminPage from '../features/admin/AdminPage.jsx';
 import useAdminCommunityData from '../features/admin/useAdminCommunityData.js';
-import PromotionModals from '../features/promotions/PromotionModals.jsx';
-import CommunityEditModal from '../features/communities/CommunityEditModal.jsx';
-import ModerationModals from '../features/moderation/ModerationModals.jsx';
 import useAddCommunityFlow from '../features/communities/hooks/useAddCommunityFlow.js';
 import usePromoPostActions from '../features/promotions/usePromoPostActions.js';
 import useModerationActions from '../features/moderation/useModerationActions.js';
@@ -59,6 +53,9 @@ import useAppReload from '../features/app/useAppReload.js';
 import useCommunityDetailsState from '../features/communities/hooks/useCommunityDetailsState.js';
 import useSurpriseState from '../features/home/useSurpriseState.js';
 import useTransientUiState from '../features/app/useTransientUiState.js';
+import AppHeader from '../features/app/AppHeader.jsx';
+import AppBottomNavigation from '../features/navigation/AppBottomNavigation.jsx';
+import AppModalLayer from '../features/app/AppModalLayer.jsx';
 
 /**
  * Корневой координатор Bendor-X.
@@ -392,10 +389,6 @@ export default function App() {
   // ── 15. Общие компоненты и подготовка экранов ────────────────────────
   const PageHeader = (props) => <PageHeaderComponent {...props} tab={tab} setTab={setTab} />;
 
-  const nav = [
-    ['home', Home, 'Главная'], ['catalog', List, 'Категории'], ['add', Plus, 'Добавить'], ['rating', Trophy, 'Рейтинг'], ['profile', Users, 'Профиль']
-  ];
-
   // ── 17. Страницы приложения ─────────────────────────────────────────
   const renderHome = () => (
     <HomePage
@@ -574,27 +567,75 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <header className="topbar"><button className="brand" onClick={openHome} aria-label="Bendor-X — главная"><span className="brand-mark" aria-hidden="true"><b>B</b><i>X</i></span><span className="brand-name">Bendor<span className="brand-suffix"><span className="brand-hyphen">-</span><span className="brand-x">X</span></span><small>TELEGRAM DISCOVERY</small></span></button><div className="topbar-actions"><button className="icon-button" onClick={()=>setSearchOpen(!searchOpen)} aria-label="Поиск"><Search size={18}/></button></div></header>
-      {searchOpen && <div className="global-search"><Search size={18}/><input autoFocus value={query} onChange={(e)=>setQuery(e.target.value)} onKeyDown={(e)=>{if(e.key==='Enter'){const value=e.currentTarget.value;setQuery(value);setTab('home');setCategory('all');setSort('top');loadPublic({query:value,category:'all',sort:'top'}).catch(err=>notify(err.message));setSearchOpen(false);}}} placeholder="Найти сообщество…"/><button onClick={()=>setSearchOpen(false)}><X size={17}/></button></div>}
+      <AppHeader
+        openHome={openHome}
+        searchOpen={searchOpen}
+        setSearchOpen={setSearchOpen}
+        query={query}
+        setQuery={setQuery}
+        setTab={setTab}
+        setCategory={setCategory}
+        setSort={setSort}
+        loadPublic={loadPublic}
+        notify={notify}
+      />
       <main className="main-content">
         {error && <div className="error-banner"><span>{error}</span><button onClick={()=>refresh()}><RefreshCw size={15}/> Повторить</button></div>}
         {appContent}
         {(loading || !loaderAnimationDone) && <BootLoader />}
       </main>
-      <nav className={`bottom-nav ${mobileMenu?'nav-open':''}`} style={{'--nav-index': Math.max(0, nav.findIndex(([id]) => tab === id || (id === 'profile' && (tab.startsWith('profile-') || tab === 'publication-detail' || tab === 'support'))))}} aria-label="Основная навигация"><span className="nav-active-indicator" aria-hidden="true"/>{nav.map(([id,Icon,label])=><button key={id} type="button" className={`nav-${id} ${(tab===id || (id==='profile' && (tab.startsWith('profile-') || tab==='publication-detail' || tab==='support')))?'active':''} ${id==='add'?'add-nav':''}`} aria-label={label} aria-current={(tab===id || (id==='profile' && (tab.startsWith('profile-') || tab==='publication-detail' || tab==='support')))?'page':undefined} onClick={()=>{setSelectedQueueItem(null);setReportActionItem(null);setCommunityAction(null);if(id==='home')openHome();else if(id==='catalog')openCategories();else if(id==='profile'){setTab('profile');}else setTab(id);setMobileMenu(false);}}><span className="nav-icon-wrap"><Icon className="nav-icon" size={id==='add'?22:id==='catalog'?20:19} strokeWidth={id==='catalog'?2.8:2}/></span><small>{label}</small></button>)}</nav>
+      <AppBottomNavigation
+        tab={tab}
+        mobileMenu={mobileMenu}
+        setMobileMenu={setMobileMenu}
+        setSelectedQueueItem={setSelectedQueueItem}
+        setReportActionItem={setReportActionItem}
+        setCommunityAction={setCommunityAction}
+        openHome={openHome}
+        openCategories={openCategories}
+        setTab={setTab}
+      />
       {tab === 'catalog' && showCatalogTopButton && <button type="button" className="catalog-scroll-top" aria-label="Вернуться к категориям" title="Наверх к категориям" onClick={() => document.querySelector('.categories-picker-head')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><ArrowUp size={21}/></button>}
       {toast && <div className="toast-message">{toast}</div>}
       {refreshing && <div className="refresh-indicator"><LoaderCircle className="spin" size={15}/> Обновляем данные</div>}
-      <PromotionModals {...{ promoPostOpen, setPromoPostOpen, promoPostStep, promoPostCommunity, promoPostLoading, startPromoPost, promoPostChats, choosePromoPostChat, promoPostText, setPromoPostText, promoPostChatId, promoPostPublishing, publishPromoPost, promoPostResult, promotionOpen, setPromotionOpen, initData, promotionCommunityId, setPromotionCommunityId, myCommunities, promotionDuration, setPromotionDuration, promotionPurchasing, startPromotionPurchase }} />
-      <CommunityEditModal {...{ editingPublication, editDraft, setEditingPublication, editSubmitting, submitCommunityEdit, adminEditReason, setAdminEditReason, categories, setEditDraft, notify, editImagePreview, avatarUrl, setEditImageFile, setEditImagePreview }} />
-      <ModerationModals {...{ selectedQueueItem, setSelectedQueueItem, CFG, canModerate, reportReviewComment, setReportReviewComment, setReportActionItem, setReportActionChoice, setReportActionReason, openTelegram, openTelegramUser, categoryLabel, moderateEdit, moderate, setRejecting, setRejectReason, resolveCommunityReport, reportOpen, details, setReportOpen, reportSubmitting, reportMode, startOwnerCommunityRequest, setReportMode, REPORT_CATEGORIES, reportCategory, setReportCategory, reportReason, setReportReason, submitCommunityReport, rejecting, rejectReason, reportActionItem, reportActionChoice, reportActionReason, communityAction, communityActionSaving, setCommunityAction, communityActionReason, setCommunityActionReason, submitCommunityAction }} />
-      <SupportAdminModals {...{
-        supportAdminOpen, setSupportAdminOpen, supportAdminSelectedId, setSupportAdminSelectedId,
-        setSupportAdminReplyDraft, supportAdminUnread, loadAdmin, notify,
-        supportAdminView, setSupportAdminView, supportAdminTickets, openAdminSupportTicket,
-        supportStatusLabel, supportCategoryLabel, canManage, replyAdminSupportTicket,
-        supportAdminReplyDraft, supportAdminSending, setAdminSupportStatus,
-      }} />
+      <AppModalLayer
+        promotionProps={{
+          promoPostOpen, setPromoPostOpen, promoPostStep, promoPostCommunity,
+          promoPostLoading, startPromoPost, promoPostChats, choosePromoPostChat,
+          promoPostText, setPromoPostText, promoPostChatId, promoPostPublishing,
+          publishPromoPost, promoPostResult, promotionOpen, setPromotionOpen,
+          initData, promotionCommunityId, setPromotionCommunityId, myCommunities,
+          promotionDuration, setPromotionDuration, promotionPurchasing,
+          startPromotionPurchase,
+        }}
+        communityEditProps={{
+          editingPublication, editDraft, setEditingPublication, editSubmitting,
+          submitCommunityEdit, adminEditReason, setAdminEditReason, categories,
+          setEditDraft, notify, editImagePreview, avatarUrl, setEditImageFile,
+          setEditImagePreview,
+        }}
+        moderationProps={{
+          selectedQueueItem, setSelectedQueueItem, CFG, canModerate,
+          reportReviewComment, setReportReviewComment, setReportActionItem,
+          setReportActionChoice, setReportActionReason, openTelegram,
+          openTelegramUser, categoryLabel, moderateEdit, moderate, setRejecting,
+          setRejectReason, resolveCommunityReport, reportOpen, details,
+          setReportOpen, reportSubmitting, reportMode, startOwnerCommunityRequest,
+          setReportMode, REPORT_CATEGORIES, reportCategory, setReportCategory,
+          reportReason, setReportReason, submitCommunityReport, rejecting,
+          rejectReason, reportActionItem, reportActionChoice, reportActionReason,
+          communityAction, communityActionSaving, setCommunityAction,
+          communityActionReason, setCommunityActionReason, submitCommunityAction,
+        }}
+        supportProps={{
+          supportAdminOpen, setSupportAdminOpen, supportAdminSelectedId,
+          setSupportAdminSelectedId, setSupportAdminReplyDraft, supportAdminUnread,
+          loadAdmin, notify, supportAdminView, setSupportAdminView,
+          supportAdminTickets, openAdminSupportTicket, supportStatusLabel,
+          supportCategoryLabel, canManage, replyAdminSupportTicket,
+          supportAdminReplyDraft, supportAdminSending, setAdminSupportStatus,
+        }}
+      />
       <footer className="footer-note">Bendor-X · Каталог Telegram-сообществ</footer>
     </div>
   );
