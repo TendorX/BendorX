@@ -1,70 +1,5 @@
--- Keep promotion removal, its audit record, and staff authorization in one transaction.
+-- Keep all administrative promotion writes, their audit records, and staff authorization in one transaction.
 begin;
-
-CREATE OR REPLACE FUNCTION public.tx_admin_remove_promotion(
-  p_actor bigint,
-  p_promotion_id bigint
-)
-RETURNS jsonb
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = ''
-AS $function$
-DECLARE
-  v_actor public.profiles%ROWTYPE;
-  v_promotion public.promotions%ROWTYPE;
-BEGIN
-  SELECT * INTO v_actor
-  FROM public.profiles
-  WHERE tid = p_actor
-    AND role IN ('master_admin', 'admin')
-    AND NOT banned
-  FOR UPDATE;
-
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'Недостаточно прав' USING ERRCODE = 'TX403';
-  END IF;
-
-  SELECT * INTO v_promotion
-  FROM public.promotions
-  WHERE id = p_promotion_id
-  FOR UPDATE;
-
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'Размещение уже удалено' USING ERRCODE = 'TX410';
-  END IF;
-
-  INSERT INTO public.audit_log(actor_tid, action, target, details)
-  VALUES (
-    p_actor,
-    'promotion_removed',
-    'promotion:' || v_promotion.id,
-    jsonb_build_object(
-      'promotion_id', v_promotion.id,
-      'community_id', v_promotion.community_id,
-      'telegram_user_id', v_promotion.telegram_user_id,
-      'status', v_promotion.status,
-      'duration_days', v_promotion.duration_days,
-      'stars_amount', v_promotion.stars_amount,
-      'telegram_payment_charge_id', v_promotion.telegram_payment_charge_id,
-      'slot_number', v_promotion.slot_number,
-      'channel_title', v_promotion.channel_title
-    )
-  );
-
-  DELETE FROM public.promotions
-  WHERE id = v_promotion.id;
-
-  RETURN jsonb_build_object(
-    'id', v_promotion.id,
-    'channel_avatar_path', v_promotion.channel_avatar_path,
-    'community_id', v_promotion.community_id,
-    'status', v_promotion.status,
-    'stars_amount', v_promotion.stars_amount
-  );
-END;
-$function$;
-
 
 CREATE OR REPLACE FUNCTION public.tx_admin_create_promotion(
   p_actor bigint,
@@ -94,16 +29,9 @@ BEGIN
     RAISE EXCEPTION 'Добавлять баннеры могут только администраторы.' USING ERRCODE = 'TX403';
   END IF;
 
-  IF p_duration_days NOT IN (0, 1, 3, 7)
+  IF p_duration_days IS NULL OR p_duration_days NOT IN (0, 1, 3, 7)
      OR p_invoice_payload IS NULL
-     OR p_invoice_payload !~ '^bendorx_admin_manual_[A-Za-z0-9-]{20,80}(bigint, bigint)
-  FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.tx_admin_remove_promotion(bigint, bigint)
-  TO service_role;
-
-notify pgrst, 'reload schema';
-commit;
- THEN
+     OR p_invoice_payload !~ '^bendorx_admin_manual_[A-Za-z0-9-]{20,80}$' THEN
     RAISE EXCEPTION 'Некорректные параметры административного размещения.' USING ERRCODE = 'TX400';
   END IF;
 
@@ -223,6 +151,68 @@ BEGIN
   );
 
   RETURN true;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.tx_admin_remove_promotion(
+  p_actor bigint,
+  p_promotion_id bigint
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_actor public.profiles%ROWTYPE;
+  v_promotion public.promotions%ROWTYPE;
+BEGIN
+  SELECT * INTO v_actor
+  FROM public.profiles
+  WHERE tid = p_actor
+    AND role IN ('master_admin', 'admin')
+    AND NOT banned
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Недостаточно прав' USING ERRCODE = 'TX403';
+  END IF;
+
+  SELECT * INTO v_promotion
+  FROM public.promotions
+  WHERE id = p_promotion_id
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Размещение уже удалено' USING ERRCODE = 'TX410';
+  END IF;
+
+  INSERT INTO public.audit_log(actor_tid, action, target, details)
+  VALUES (
+    p_actor,
+    'promotion_removed',
+    'promotion:' || v_promotion.id,
+    jsonb_build_object(
+      'promotion_id', v_promotion.id,
+      'community_id', v_promotion.community_id,
+      'telegram_user_id', v_promotion.telegram_user_id,
+      'status', v_promotion.status,
+      'duration_days', v_promotion.duration_days,
+      'stars_amount', v_promotion.stars_amount,
+      'telegram_payment_charge_id', v_promotion.telegram_payment_charge_id,
+      'slot_number', v_promotion.slot_number,
+      'channel_title', v_promotion.channel_title
+    )
+  );
+
+  DELETE FROM public.promotions
+  WHERE id = v_promotion.id;
+
+  RETURN jsonb_build_object(
+    'id', v_promotion.id,
+    'channel_avatar_path', v_promotion.channel_avatar_path,
+    'community_id', v_promotion.community_id,
+    'status', v_promotion.status,
+    'stars_amount', v_promotion.stars_amount
+  );
 END;
 $function$;
 
