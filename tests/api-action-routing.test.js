@@ -122,3 +122,24 @@ test('staff helper migration pins an empty search path', async () => {
 
   assert.match(migration, /set search_path = ''/);
 });
+
+
+test('community avatar is validated before the submission RPC', async () => {
+  const source = await readFile(
+    path.join(root, 'supabase/functions/api/handlers/community-submission-create.ts'),
+    'utf8',
+  );
+
+  const avatarValidation = source.indexOf('const avatar = typeof body.avatar');
+  const avatarLookup = source.indexOf('.list("a/" + tid, { search: filename })');
+  const submitRpc = source.indexOf('rpc("tx_submit_multi"');
+  const avatarSave = source.indexOf('if (avatar) designUpdate.avatar_path = avatar');
+
+  assert.notEqual(avatarValidation, -1);
+  assert.notEqual(avatarLookup, -1);
+  assert.notEqual(submitRpc, -1);
+  assert.notEqual(avatarSave, -1);
+  assert.ok(avatarValidation < avatarLookup, 'avatar path must be validated before storage lookup');
+  assert.ok(avatarLookup < submitRpc, 'uploaded file must be verified before creating the community');
+  assert.ok(submitRpc < avatarSave, 'verified avatar path must be saved with the community design');
+});
