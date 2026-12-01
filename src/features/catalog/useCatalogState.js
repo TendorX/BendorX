@@ -1,0 +1,28 @@
+import { useState } from 'react';
+
+/** Локальное состояние каталога, поиска и рейтинга. */
+export default function useCatalogState() {
+  const [categories, setCategories] = useState([]);
+  const [communities, setCommunities] = useState([]);
+  const [leaderboard, setLeaderboard] = useState([]);
+  const [leaderboardMetric, setLeaderboardMetric] = useState('votes');
+  const [leaderboardPeriod, setLeaderboardPeriod] = useState('all');
+  const [leaderboardLoading, setLeaderboardLoading] = useState(false);
+  const [media, setMedia] = useState({});
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('all');
+  const [sort, setSort] = useState('top');
+
+  return {
+    categories, setCategories,
+    communities, setCommunities,
+    leaderboard, setLeaderboard,
+    leaderboardMetric, setLeaderboardMetric,
+    leaderboardPeriod, setLeaderboardPeriod,
+    leaderboardLoading, setLeaderboardLoading,
+    media, setMedia,
+    query, setQuery,
+    category, setCategory,
+    sort, setSort,
+  };
+}
