@@ -416,6 +416,7 @@ export default function App() {
             supportAdminReplyDraft, supportAdminSending, setAdminSupportStatus,
           },
         })}
-      />    </div>
+      />
+    </div>
   );
 }
