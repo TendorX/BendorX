@@ -1,3 +1,4 @@
+
 alter table public.communities
   add column if not exists admin_action_at timestamptz,
   add column if not exists admin_action_by bigint,
@@ -190,4 +191,3 @@ begin
   );
 end;
 $function$;
-
