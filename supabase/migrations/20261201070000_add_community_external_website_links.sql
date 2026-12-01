@@ -199,20 +199,4 @@ begin
 end;
 $function$;
 
-create or replace function public.tx_community_website(p_community_id bigint)
-returns text
-language sql
-stable
-security definer
-set search_path to ''
-as $function$
-  select c.website_url
-  from public.communities c
-  where c.id = p_community_id
-    and c.status = 'approved'
-    and c.deleted_at is null
-  limit 1;
-$function$;
 
-revoke all on function public.tx_community_website(bigint) from public;
-grant execute on function public.tx_community_website(bigint) to anon, authenticated, service_role;
