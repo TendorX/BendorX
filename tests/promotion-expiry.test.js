@@ -30,7 +30,7 @@ test("public promotion actions require expiry cleanup before listing or reservin
   assert.ok(listCase);
   assert.ok(invoiceCase);
   assert.ok(listCase[1].indexOf("await expirePromotionRecords") < listCase[1].indexOf('.from("promotions")'));
-  assert.ok(invoiceCase[1].indexOf("await expirePromotionRecords") < invoiceCase[1].indexOf('.from("promotions").insert'));
+  assert.ok(invoiceCase[1].indexOf("await expirePromotionRecords") < invoiceCase[1].indexOf("tx_promotion_payment_create"));
 });
 
 test("admin promotion listing requires expiry cleanup", async () => {
