@@ -1,7 +1,7 @@
 import { Dices, X } from 'lucide-react';
 import PromotionCarousel from '../promotions/components/PromotionCarousel.jsx';
 import CommunityCard from '../communities/components/CommunityCard.jsx';
-import { EmptyState } from '../../../components/common/AppOverlays.jsx';
+import { EmptyState } from '../../components/common/AppOverlays.jsx';
 
 export default function HomePage({
   promotionSlides,
