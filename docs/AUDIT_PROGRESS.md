@@ -30,7 +30,7 @@
 | CSS и визуальная регрессия | Частично проверено | Разбиение файлов сравнивалось по содержимому; визуальный E2E в Telegram не выполнен |
 | API routing и handlers | Маршрутизация всех 51 actions сверена; логический аудит в работе | Проверить авторизацию, валидацию и RPC-контракты по каждому домену |
 | Telegram initData / bot webhook | Частично проверено | Проверяется корректность auth и соответствие webhook-конфигурации |
-| SQL-функции, RLS, ACL, SECURITY DEFINER | Частично проверено | Предыдущие read-only проверки и отдельные исправления есть; полный аудит тел функций продолжается |
+| SQL-функции, RLS, ACL, SECURITY DEFINER | Частично проверено; обнаружен migration drift | В production есть rate-limit table/functions/triggers, отсутствующие в tracked migrations; см. AUDIT-004 |
 | История SQL migrations | Локальная чистая установка проверена; production ledger ранее сверялся read-only | Не применять production migrations; отдельно проверять legacy-файлы и порядок |
 | Платежи, ledger, refunds, outbox | Частично проверено | Не менять подтверждённо работающую логику без доказанной причины |
 | Storage и загрузка изображений | Частично проверено | Остались проверки валидации содержимого и очистки orphan-файлов |
@@ -77,11 +77,11 @@ GitHub Actions run `46715130069` для commit `47ee3e15c1c413d1d882a77a6a798043
 
 ## Текущая точка остановки и следующий конкретный шаг
 
-- Последняя выполненная работа: сверены все 51 API actions между router и handler-файлами (50 действий реализованы в доменных handlers, `check_subscription` остаётся в entrypoint); исправлено усиление внешних запросов к Telegram при неверном initData, добавлен регрессионный тест и запись AUDIT-003.
-- Текущий этап: логический аудит API handlers и их SQL/RPC контрактов. Маршрутизация всех 51 actions сверена без пропущенных или дублирующихся действий. Проверяется авторизация, ownership, валидация, лимиты и побочные эффекты.
-- Следующий конкретный шаг: продолжить API-аудит с `supabase/functions/api/handlers/community-actions.ts` и `community-reports.ts`: для каждого действия проследить RPC до SQL-функции, проверить banned/role/ownership проверки, лимиты, транзакционность и ошибки. Затем пройти support, staff, moderation, promotions и storage handlers. Отдельно проверить user support_mark_read: сейчас в handler используется scoped SELECT + UPDATE, тогда как административная отметка прочтения использует RPC.
+- Последняя выполненная работа: сверены все 51 API actions между router и handler-файлами (50 действий реализованы в доменных handlers, `check_subscription` остаётся в entrypoint); исправлено усиление внешних запросов к Telegram при неверном initData, добавлен регрессионный тест и запись AUDIT-003. Read-only сверка production Supabase выявила AUDIT-004: rate-limit table/functions/triggers присутствуют в production, но не воспроизводятся tracked migrations.
+- Текущий этап: логический аудит API handlers и SQL/RPC контрактов. Маршрутизация всех 51 actions сверена без пропущенных или дублирующихся действий. Проверяются авторизация, ownership, валидация, лимиты и побочные эффекты. Параллельный блокер: для воспроизводимости rate-limit механизма нужен migration-файл, созданный через Supabase CLI; локальный checkout/CLI в текущей среде отсутствует.
+- Следующий конкретный шаг: продолжить API-аудит с `supabase/functions/api/handlers/community-actions.ts` и `community-reports.ts`, сопоставляя RPC с production pg_get_functiondef и миграциями. Проверить banned/role/ownership, блокировки, rate limits, транзакционность и ошибки. Отдельно восстановить миграционное происхождение api_rate_limits/tx_rate_limit_consume/tx_limit_vote/tx_limit_favorite; не менять production. После этого пройти support, staff, moderation, promotions и storage handlers.
 - После текущего API-аудита: завершить SQL/RLS/ACL/SECURITY DEFINER, затем платежи/refunds/promotions, Storage, Telegram lifecycle и frontend E2E.
-- Последний известный commit на момент записи журнала: `56dbc994cd168ad2616f007789b81c1171aab828` (документация AUDIT-003); следующий шаг — проверить head PR и CI после обновления этого журнала.
+- Последний известный commit на момент записи журнала: `c1a5a5c72dedb624f7b904ef72060fff97dba807` (документация AUDIT-004); следующий шаг — проверить head PR и CI после обновления этого журнала.
 - Не выполнено: полный frontend/API/SQL/payment/storage audit; ручной Telegram E2E; финальный перенос в `main` (требует отдельного разрешения пользователя).
 
 ## Следующие участки
