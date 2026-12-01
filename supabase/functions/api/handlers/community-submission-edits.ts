@@ -45,11 +45,20 @@ export async function handleCommunitySubmissionEditAction(
           avatar_path: avatar || null,
           website_url: cleanWebsiteUrl(body.website_url),
         };
-        data = await rpc("tx_submit_community_edit", {
+        const submission = await rpc("tx_submit_community_edit_with_changes", {
           p_tid: tid,
           p_community_id: communityId,
           p_payload: submittedEditPayload,
-        });
+        }) as any;
+        const revisionId = Number(submission?.revision_id);
+        const changedFields = Array.isArray(submission?.changed_fields)
+          ? submission.changed_fields.filter((field: unknown): field is string => typeof field === "string")
+          : [];
+        if (!Number.isSafeInteger(revisionId) || revisionId <= 0) {
+          throw new ApiError(500, "Не удалось создать заявку на изменение профиля.");
+        }
+        // Keep the existing API response contract: callers still receive the numeric revision ID.
+        data = revisionId;
 
         // Отдельно сообщаем модераторам о новой редакции профиля.
         // Ошибка доставки не отменяет успешно созданную заявку.
@@ -67,27 +76,18 @@ export async function handleCommunitySubmissionEditAction(
             } else {
               const ownerLabel = [displayName, user.username ? `@${cleanText(user.username, 32)}` : ""].filter(Boolean).join(" ");
               const kindLabel = (value: string) => value === "channel" ? "Канал" : value === "supergroup" ? "Супергруппа" : "Группа / чат";
-              const changedFields: string[] = [];
-              if (String(community.title ?? "") !== submittedEditPayload.title) changedFields.push("название");
-              if (String(community.description ?? "") !== submittedEditPayload.description) changedFields.push("описание");
-              if (String(community.kind ?? "") !== submittedEditPayload.kind) changedFields.push("тип сообщества");
-              const oldCategories = Array.isArray(current.category_ids) ? current.category_ids.map(Number).sort((a: number, b: number) => a - b) : [];
-              const newCategories = [...submittedEditPayload.category_ids].sort((a, b) => a - b);
-              if (JSON.stringify(oldCategories) !== JSON.stringify(newCategories)) changedFields.push("категории");
-              if (String(current.avatar_path ?? "") !== String(submittedEditPayload.avatar_path ?? "")) changedFields.push("аватар");
-              if (String(current.website_url ?? "") !== String(submittedEditPayload.website_url ?? "")) changedFields.push("ссылка на сайт");
               const changesLabel = changedFields.length ? changedFields.join(", ") : "изменения профиля";
               const message = [
                 "📝 Новая заявка на редактирование профиля",
                 "",
                 `Пользователь: ${ownerLabel}`,
                 `Telegram ID: ${tid}`,
-                `Сообщество: ${cleanText(community.title, 80)}`,
+                `Сообщество: ${cleanText(submission.community_title || community.title, 80)}`,
                 `Изменено: ${changesLabel}`,
                 `Тип сообщества: ${kindLabel(submittedEditPayload.kind)}`,
                 `Ссылка: ${cleanText(community.link || community.username, 200)}`,
                 `Сообщество №: ${community.id}`,
-                `Редакция №: ${data}`,
+                `Редакция №: ${revisionId}`,
                 "",
                 "Статус: ожидает проверки"
               ].join("\n");
