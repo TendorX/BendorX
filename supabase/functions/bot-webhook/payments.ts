@@ -62,7 +62,10 @@ async function findRefundInStarHistory(token: string, chargeId: string, userId: 
   let offset = 0;
   for (let page = 0; page < maxPages; page++) {
     const result = await telegram(token, "getStarTransactions", { offset, limit: pageSize });
-    const transactions = Array.isArray(result?.transactions) ? result.transactions : [];
+    if (!Array.isArray(result?.transactions)) {
+      throw new Error("Telegram returned an invalid StarTransactions response");
+    }
+    const transactions = result.transactions;
     const refunded = transactions.some((transaction: any) =>
       String(transaction?.id || "") === chargeId &&
       transaction?.receiver?.type === "user" &&
