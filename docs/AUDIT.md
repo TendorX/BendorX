@@ -235,3 +235,17 @@ API router сокращён до 595 строк. Из 51 API-действия т
 Текущий размер `src/app/App.jsx` — 2 161 строка. Production build, unit-тесты, Deno type-check и проверка production output прошли успешно для commit `3fc907ab03b3b2abc98f331a90d914e737090c13`.
 
 Проверка: https://github.com/TendorX/BendorX/actions/runs/46585878862
+
+
+## Результаты десятого этапа: оркестрация корневого App
+
+- `src/app/App.jsx` сокращён с 857 до 186 строк — на 671 строку (примерно 78%). В корневом компоненте оставлена композиция экранов и оболочек.
+- Состояние приложения остаётся в `useAppCoreState`, `useAppWorkflowState` и `useAppSupportState`; привязка сервисов вынесена в `useAppRuntimeServices.js` и `useAppPostViewServices.js`.
+- Сборка сценариев каталога, продвижения, публикаций, сообществ, модерации, администрирования и поддержки объединена в `useAppFeatureActions.js`.
+- Сборка props разделена на `appScreenProps.js` и `appModalProps.js`. Старый `appViewProps.js` сохранён как совместимый re-export.
+- Порядок запуска navigation, view, notification и Telegram hooks сохранён; импорты новых модулей проверены по дереву репозитория.
+- Архитектурная документация обновлена, повторяющиеся записи файлов в дереве обработчиков удалены.
+
+Для commit `32ef97fa899949892e37f481e1948af86a79e0f0` GitHub Actions успешно выполнил все этапы: production build, unit tests, Supabase Edge Functions type-check и проверку build output.
+
+Ветка `refactor/project-structure` и draft PR №3 остаются отдельными от `main`. На момент проверки `main` сохраняет commit `86f78ddfa766448fd4675824e3e6960be007ef08`. Merge и production deploy не выполнялись.
