@@ -1,7 +1,7 @@
 import { ArrowRight, Check, ChevronRight, Grid2X2, Search, X } from 'lucide-react';
 import CommunityCard from '../communities/components/CommunityCard.jsx';
-import { EmptyState } from '../../../components/common/AppOverlays.jsx';
-import { fmt } from '../../../utils/telegram.js';
+import { EmptyState } from '../../components/common/AppOverlays.jsx';
+import { fmt } from '../../utils/telegram.js';
 
 export default function CatalogPage({
   PageHeader,
