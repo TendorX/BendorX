@@ -10,7 +10,7 @@ export async function handleModerationSubmissionsAction(
 ): Promise<{ handled: boolean; data?: any }> {
   let data: any;
   switch (action) {
-    case moderate_edit": {
+    case "moderate_edit": {
       const revisionId = positiveInteger(body.revision_id);
       const moderationStatus = cleanText(body.status, 12).toLowerCase();
       const moderationReason = cleanText(body.reason, 300);
@@ -154,7 +154,7 @@ export async function handleModerationSubmissionsAction(
       break;
     }
 
-    case moderate": {
+    case "moderate": {
       const applicationId = positiveInteger(body.id);
       const moderationStatus = cleanText(body.status, 12).toLowerCase();
       const moderationReason = cleanText(body.reason, 300);
