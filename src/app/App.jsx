@@ -14,6 +14,7 @@ import { BootLoader, EmptyState, Metric, SubscriptionGate, TelegramGate } from '
 import PageHeaderComponent from '../components/common/PageHeader.jsx';
 import CommunityCard from '../features/communities/components/CommunityCard.jsx';
 import useCommunityActions from '../features/communities/hooks/useCommunityActions.js';
+import useCommunityPresentation from '../features/communities/hooks/useCommunityPresentation.js';
 import HomePage from '../features/home/HomePage.jsx';
 import CatalogPage from '../features/catalog/CatalogPage.jsx';
 import useCatalogData from '../features/catalog/useCatalogData.js';
@@ -1369,28 +1370,23 @@ export default function App() {
     }, 120);
     return () => window.clearTimeout(timer);
   }, [surpriseState.phase, surpriseState.item, initData]);
-  const favCommunities = useMemo(() => communities.filter((x) => favoriteIds.has(Number(x.id))), [communities, favoriteIds]);
-  const votedCommunities = useMemo(() => communities.filter((x) => votedIds.has(Number(x.id))), [communities, votedIds]);
-  const myCommunities = (me?.communities || []).map((item) => {
-    const edit = (me?.community_edits || []).find((entry) => Number(entry.community_id) === Number(item.id));
-    return edit ? { ...item, edit_status: edit.status, edit_reason: edit.reject_reason, edit_created_at: edit.created_at } : item;
+  const {
+    favCommunities,
+    votedCommunities,
+    myCommunities,
+    categoryLabel,
+    categoryNames,
+    categoryCountLabel,
+    avatarUrl,
+  } = useCommunityPresentation({
+    categories,
+    communities,
+    media,
+    me,
+    favoriteIds,
+    votedIds,
+    storageUrl: CFG.url,
   });
-  const categoryLabel = (id) => categories.find((x) => Number(x.id) === Number(id))?.title || 'Без категории';
-  const categoryNames = (item) => {
-    const ids = Array.isArray(item?.category_ids) && item.category_ids.length
-      ? item.category_ids : item?.category_id ? [item.category_id] : [];
-    const names = [...new Set(ids.map((id) => categoryLabel(id)))];
-    return names.length ? names.join(' · ') : (item?.category || 'Без категории');
-  };
-  const categoryCountLabel = (count) => {
-    const n = Math.abs(Number(count)) % 100;
-    const last = n % 10;
-    if (n >= 11 && n <= 14) return 'категорий';
-    if (last === 1) return 'категория';
-    if (last >= 2 && last <= 4) return 'категории';
-    return 'категорий';
-  };
-  const avatarUrl = (item) => { const path = media[item.id] || item.avatar_path; return path ? `${CFG.url}/storage/v1/object/public/community-media/${path}` : ''; };
 
   const communityCardProps = { avatarUrl, categoryNames, openCommunity, openTelegram, changeVote, voteNoticeIds, votedIds };
   // ── 15. Общие компоненты и подготовка экранов ────────────────────────
