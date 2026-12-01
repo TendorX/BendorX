@@ -64,7 +64,8 @@ test('Telegram successful_payment delegates to the durable settlement RPC', asyn
   const handler = source.slice(source.indexOf('export async function handleSuccessfulPayment'));
   assert.match(handler, /rpc\/tx_promotion_payment_success/);
   assert.match(handler, /p_charge_id: chargeId/);
-  assert.match(handler, /state === "refund_pending"/);
+  assert.match(handler, /state === "refund_pending" \|\| state === "refund_in_progress"/);
+  assert.match(handler, /await processPromotionRefunds\(token\)/);
   assert.match(handler, /state === "review_required"/);
   assert.doesNotMatch(handler, /promotions\?invoice_payload=/);
 });
