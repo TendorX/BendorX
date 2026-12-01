@@ -8,12 +8,7 @@ import useAppWorkflowState from '../features/app/useAppWorkflowState.js';
 import useAppSupportState from '../features/app/useAppSupportState.js';
 import useAppViewFeatures from '../features/app/useAppViewFeatures.js';
 import { buildAppScreenData, buildAppAdminProps, buildAppModalProps } from '../features/app/appViewProps.js';
-import useAppNavigation from '../features/navigation/useAppNavigation.js';
-import useNotificationSync from '../features/notifications/useNotificationSync.js';
-import useTelegramActions from '../features/telegram/useTelegramActions.js';
 import useAppLifecycle from '../features/app/useAppLifecycle.js';
-import useToast from '../features/notifications/useToast.js';
-import useApiClient from '../services/useApiClient.js';
 import useAppCommunityFeatures from '../features/app/useAppCommunityFeatures.js';
 import useAppAdminFeatures from '../features/app/useAppAdminFeatures.js';
 import useAppSupportFeatures from '../features/app/useAppSupportFeatures.js';
@@ -21,6 +16,7 @@ import useAppCatalogFeatures from '../features/app/useAppCatalogFeatures.js';
 import useAppPromotionFeatures from '../features/app/useAppPromotionFeatures.js';
 import useAppPublicationFeatures from '../features/app/useAppPublicationFeatures.js';
 import useAppDataRuntime from '../features/app/useAppDataRuntime.js';
+import useAppRuntimeServices from '../features/app/useAppRuntimeServices.js';
 import AppHeader from '../features/app/AppHeader.jsx';
 import AppBottomNavigation from '../features/navigation/AppBottomNavigation.jsx';
 import AppModalLayer from '../features/app/AppModalLayer.jsx';
@@ -99,6 +95,17 @@ export default function App() {
     voteNoticeIds, setVoteNoticeIds, notesDeleting, setNotesDeleting,
   } = workflowState;
   const supportState = useAppSupportState();
+  const {
+    supportTickets, setSupportTickets, supportUnread, setSupportUnread,
+    supportCreateOpen, setSupportCreateOpen, supportSubject, setSupportSubject,
+    supportCategory, setSupportCategory, supportMessage, setSupportMessage,
+    supportReplyDraft, setSupportReplyDraft, supportSelectedTicketId, setSupportSelectedTicketId,
+    supportSending, setSupportSending, supportAdminTickets, setSupportAdminTickets,
+    supportAdminSelectedId, setSupportAdminSelectedId, supportAdminOpen, setSupportAdminOpen,
+    supportAdminView, setSupportAdminView, supportAdminReplyDraft, setSupportAdminReplyDraft,
+    supportAdminSending, setSupportAdminSending, supportAdminUnread, setSupportAdminUnread,
+    supportLoading, setSupportLoading,
+  } = supportState;
   const initData = tg?.initData || '';
   const telegramUser = tg?.initDataUnsafe?.user || null;
   const isStaff = STAFF.includes(me?.role);
@@ -109,27 +116,12 @@ export default function App() {
   const unreadNotes = me?.notes || [];
   const unreadNoteCount = unreadNotes.filter((note) => !note.read_at).length;
 
-  const notify = useToast(setToast);
-
-  useAppNavigation({
-    tg,
-    notify,
-    state: {
-      supportAdminSelectedId, setSupportAdminSelectedId, supportAdminReplyDraft, setSupportAdminReplyDraft,
-      supportAdminOpen, setSupportAdminOpen, supportSelectedTicketId, setSupportSelectedTicketId,
-      supportReplyDraft, setSupportReplyDraft, supportCreateOpen, setSupportCreateOpen,
-      reportOpen, setReportOpen, details, setDetails, promotionOpen, setPromotionOpen,
-      promoPostOpen, setPromoPostOpen, editingPublication, setEditingPublication, editSubmitting,
-      selectedQueueItem, setSelectedQueueItem, selectedPublication, setSelectedPublication,
-      rejecting, setRejecting, reportActionItem, setReportActionItem, communityAction,
-      setCommunityAction, communityActionSaving, connectedCommunitiesOpen, setConnectedCommunitiesOpen,
-      addCategoriesOpen, setAddCategoriesOpen, showThemePicker, setShowThemePicker,
-      searchOpen, setSearchOpen, mobileMenu, setMobileMenu, profilePage, setProfilePage,
-      tab, setTab, homeExitArmed, setHomeExitArmed,
-    },
+  const {
+    notify, api, openExternalSite, openTelegram, openCommunityTelegram, openTelegramUser,
+  } = useAppRuntimeServices({
+    tg, initData, coreState, workflowState, supportState,
+    tab, unreadNoteCount, subscription, me,
   });
-
-  const api = useApiClient(initData);
 
   const {
     promotionSlides, avatarUrl, categoryNames, homeCommunities, categoryCountLabel,
@@ -140,14 +132,6 @@ export default function App() {
     activePromotions, surpriseState, setSurpriseState,
     surpriseWindowRef, surpriseWinnerRef, surprisePopupRef,
     tg, initData, api, notify,
-  });
-
-  useNotificationSync({
-    tab, initData, unreadNoteCount, api, notify, setMe, subscription, me,
-  });
-
-  const { openExternalSite, openTelegram, openCommunityTelegram, openTelegramUser } = useTelegramActions({
-    api, initData, tg, notify,
   });
 
   const {
