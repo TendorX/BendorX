@@ -85,6 +85,10 @@ PR остаётся черновиком. Он не объединён с `main`
 - **Отдельно обнаружены избыточные табличные привилегии на `community_reports`:** роли `anon` и `authenticated` имеют `MAINTAIN`, `TRUNCATE`, `REFERENCES` и `TRIGGER`, хотя SELECT/INSERT/UPDATE/DELETE им не выданы, а RLS включён без политик. Все четыре привилегии выданы grantor-ом `postgres`; такие же default privileges для новых таблиц в схеме `public` настроены для роли `postgres`. Подготовлена миграция `20261201090100_revoke_excess_community_report_privileges.sql`: она отзывает эти права у `anon`/`authenticated` на `community_reports` и запрещает выдавать их по умолчанию для новых таблиц, создаваемых ролью `postgres`. Миграция добавлена только в ветку PR и не применялась к production. Обычные CRUD-права и grants `service_role` не затрагиваются.
 - У `storage.objects` включён RLS, пользовательских policies нет. Bucket `community-media` публичный для чтения, ограничен размером 8 MB и MIME-типом JPEG. Загрузка в приложении проходит через серверную выдачу signed upload URL и ограничивается серверным rate limit; публичность bucket означает, что загруженные объекты доступны для чтения по публичному URL.
 
+### Публичные read-only RPC: счётчик категорий
+
+У `tx_categories()` обнаружено отличие от каталога и лидерборда: функция считает сообщества со `status = 'approved'`, но не проверяет `deleted_at IS NULL`. `tx_catalog()` и `tx_leaderboard()` мягко удалённые сообщества исключают. Сейчас в production все 46 сообществ со статусом `approved` имеют `deleted_at IS NULL`, поэтому расхождения в фактических цифрах пока нет. Если в будущем удалённое сообщество сохранит статус `approved`, счётчик категории продолжит его учитывать. Исправление — добавить условие `m.deleted_at IS NULL` в `tx_categories()` при следующей безопасно согласованной миграции; production-функция не менялась из-за незавершённой сверки migration ledger.
+
 ### SECURITY DEFINER и Supabase Advisors
 
 Текущие Supabase Advisors показывают четыре предупреждения о публичном EXECUTE для SECURITY DEFINER-функций:
