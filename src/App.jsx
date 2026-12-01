@@ -116,11 +116,15 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
   }, [slides.length]);
 
   const handlePointerDown = (event) => {
+    // Нажатие на CTA не должно запускать обработчик свайпа карусели.
+    if (event.target.closest?.('.featured-visit-button')) return;
     if (slides.length <= 1 || !event.isPrimary || event.button !== 0 || movingRef.current) return;
     if (autoplayTimerRef.current) {
       window.clearTimeout(autoplayTimerRef.current);
       autoplayTimerRef.current = 0;
     }
+    // Сохраняем прежнюю механику захвата указателя для свайпа.
+    event.currentTarget.setPointerCapture?.(event.pointerId);
     dragRef.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
@@ -145,8 +149,6 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
         drag.axis = 'horizontal';
         movingRef.current = true;
         track.style.transition = 'none';
-        // Захват нужен только для настоящего горизонтального свайпа, не для обычного тапа по кнопке.
-        event.currentTarget.setPointerCapture?.(event.pointerId);
       } else if (absY > 10 && absY > absX * 1.15) {
         drag.axis = 'vertical';
       } else {
