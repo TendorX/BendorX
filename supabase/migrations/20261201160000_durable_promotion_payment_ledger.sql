@@ -405,8 +405,8 @@ BEGIN
     WHERE (o.status = 'pending' AND o.next_attempt_at <= now())
        OR (o.status = 'sending' AND o.lease_until <= now())
     ORDER BY o.created_at, o.id
-    FOR UPDATE SKIP LOCKED
     LIMIT greatest(1, least(coalesce(p_limit, 10), 50))
+    FOR UPDATE SKIP LOCKED
   )
   UPDATE private.promotion_payment_outbox o
   SET status = 'sending', attempts = o.attempts + 1,
