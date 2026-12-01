@@ -119,7 +119,7 @@ ACL всех SECURITY DEFINER-функций схемы `public` провере�
 
 ### История миграций
 
-В текущей ветке найдено 46 SQL-файлов миграций; журнал production-базы содержит 41 запись. Точное совпадение версии и имени есть у 23 записей. Ещё у 9 записей имя совпадает, но timestamp в имени локального файла отличается от версии в production-журнале. У 8 записей нет одноимённого файла. Для `add_profile_photo_urls` SQL-команда присутствует в `20261129210000_profile_photo_urls.sql`, но production-журнал записал её под версией `20261129192625`.
+В текущей ветке найдено 47 SQL-файлов миграций; журнал production-базы содержит 41 запись. Точное совпадение версии и имени есть у 23 записей. Ещё у 9 записей имя совпадает, но timestamp в имени локального файла отличается от версии в production-журнале. У 8 записей нет одноимённого файла. Для `add_profile_photo_urls` SQL-команда присутствует в `20261129210000_profile_photo_urls.sql`, но production-журнал записал её под версией `20261129192625`.
 
 Восемь записей без одноимённого файла: `permanent_admin_community_deletion`, `expand_community_card_colors`, `admin_community_submission_without_moderation`, `create_community_reports`, `grant_service_role_community_reports`, `retain_admin_removed_communities`, `normalize_legacy_deleted_community_status`, `backfill_frozen_community_admin_metadata`. Их SQL-операторы сохранены в `supabase_migrations.schema_migrations.statements`, поэтому историю можно восстановить, но нельзя автоматически считать, что они не представлены в локальных файлах под другими именами или объединённо.
 
