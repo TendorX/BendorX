@@ -1,7 +1,7 @@
 # Аудит Telegram Stars и рекламных платежей
 
 **Дата проверки:** 1 декабря 2026  
-**Код:** `supabase/functions/bot-webhook/payments.ts`, `bot-webhook/index.ts`, API promotion handlers в ветке `refactor/project-structure`.  
+**Код:** `supabase/functions/bot-webhook/payments.ts`, `bot-webhook/index.ts`, API promotion handlers и миграция `20261201160000_durable_promotion_payment_ledger.sql` в ветке `refactor/project-structure`.  
 **База:** production Supabase, только read-only запросы.
 
 ## Проверки заказа и оплаты
@@ -41,7 +41,7 @@ Successful payment повторно сверяет payload, Telegram ID, сум�
 
 **Что ещё не реализовано:** автоматический возврат Stars, процедура сверки неопределённого исхода refund и transactional outbox для гарантированной доставки уведомлений. Состояние `refund_pending` пока только фиксируется и попадает в лог для ручной обработки; webhook не делает сетевой возврат. Это намеренно: повторный вызов `refundStarPayment` после timeout без сверки может привести к некорректной обработке.
 
-Перед production применением необходимы SQL review и тестирование миграции на копии актуальной схемы, затем отдельное согласование применения. Ни миграция, ни production schema/ledger не изменялись.
+Регрессионные тесты ledger добавлены в `tests/promotion-payment-ledger.test.js`. GitHub Actions успешно выполнил production build, все unit tests, Deno type-check Edge Functions и проверку production output на коммите `4f45d3f`. Это подтверждает сборку и статические/юнит проверки, но не заменяет запуск миграции на изолированной копии актуальной production-схемы и сценарные интеграционные тесты. Перед production применением необходимы SQL review и тестирование миграции на копии актуальной схемы, затем отдельное согласование применения. Ни миграция, ни production schema/ledger не изменялись.
 
 ## Доставка уведомлений после активации
 
