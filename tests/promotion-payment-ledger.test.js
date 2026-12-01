@@ -65,6 +65,7 @@ test('Telegram successful_payment delegates to the durable settlement RPC', asyn
   assert.doesNotMatch(handler, /promotions\?invoice_payload=/);
 });
 
+
 test('promotion activation creates durable notification jobs with leased retry RPCs', async () => {
   const sql = await read('supabase/migrations/20261201160000_durable_promotion_payment_ledger.sql');
   const settle = sql.slice(sql.indexOf('CREATE OR REPLACE FUNCTION public.tx_promotion_payment_success'));
@@ -72,19 +73,21 @@ test('promotion activation creates durable notification jobs with leased retry R
   assert.ok(activated >= 0);
   assert.ok(settle.indexOf("'buyer_promotion_activated'") > activated);
   assert.ok(settle.indexOf("'admin_promotion_activated'") > activated);
-  assert.match(sql, /CREATE TABLE IF NOT EXISTS private\\.promotion_payment_outbox/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS private\.promotion_payment_outbox/);
   assert.match(sql, /FOR UPDATE SKIP LOCKED/);
   assert.match(sql, /tx_promotion_outbox_claim/);
   assert.match(sql, /tx_promotion_outbox_sent/);
   assert.match(sql, /tx_promotion_outbox_failed/);
-  assert.match(sql, /ON CONFLICT \\(event_key\\) DO NOTHING/);
+  assert.match(sql, /ON CONFLICT \(event_key\) DO NOTHING/);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.tx_promotion_payment_create/);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.tx_promotion_payment_invoice_failed/);
 });
 
 test('payment webhook drains the outbox instead of sending notifications inline', async () => {
   const source = await read('supabase/functions/bot-webhook/payments.ts');
-  assert.match(source, /rpc\\/tx_promotion_outbox_claim/);
-  assert.match(source, /rpc\\/tx_promotion_outbox_sent/);
-  assert.match(source, /rpc\\/tx_promotion_outbox_failed/);
+  assert.match(source, /rpc\/tx_promotion_outbox_claim/);
+  assert.match(source, /rpc\/tx_promotion_outbox_sent/);
+  assert.match(source, /rpc\/tx_promotion_outbox_failed/);
   assert.match(source, /p_buyer_chat_id: buyerChatId/);
-  assert.doesNotMatch(source, /telegram\\(token, "sendMessage"/);
+  assert.doesNotMatch(source, /telegram\(token, "sendMessage"/);
 });
