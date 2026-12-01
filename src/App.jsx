@@ -316,7 +316,7 @@ export default function App() {
   const [editImagePreview, setEditImagePreview] = useState('');
   const [editSubmitting, setEditSubmitting] = useState(false);
   const [profilePage, setProfilePage] = useState('main');
-  const [add, setAdd] = useState({ title: '', link: '', description: '', category_ids: [], kind: 'channel', tags: '', card_theme: 'violet', card_emoji: null });
+  const [add, setAdd] = useState({ title: '', link: '', website_url: '', description: '', category_ids: [], kind: 'channel', tags: '', card_theme: 'violet', card_emoji: null });
   const [connectedCommunities, setConnectedCommunities] = useState([]);
   const [connectedCommunitiesOpen, setConnectedCommunitiesOpen] = useState(false);
   const [connectedCommunitiesLoading, setConnectedCommunitiesLoading] = useState(false);
@@ -1070,6 +1070,21 @@ export default function App() {
 
   const openCommunity = (item) => {
     setDetails(item);
+    if (!item?.website_url && item?.id && initData) {
+      api('community_website', { id: item.id }).then((result) => {
+        if (!result?.website_url) return;
+        setDetails((current) => current && Number(current.id) === Number(item.id)
+          ? { ...current, website_url: result.website_url }
+          : current);
+      }).catch(() => {});
+    }
+  };
+
+  const openExternalSite = (url) => {
+    const value = String(url || '').trim();
+    if (!/^https:\/\//i.test(value)) return notify('Ссылка на сайт недоступна или некорректна.');
+    if (tg?.openLink) tg.openLink(value);
+    else window.open(value, '_blank', 'noopener,noreferrer');
   };
 
   const openAdminCommunity = async (item) => {
@@ -1108,6 +1123,7 @@ export default function App() {
     setEditDraft({
       title: item.title || '',
       description: item.description || '',
+      website_url: item.website_url || '',
       kind: item.kind === 'channel' ? 'channel' : 'group',
       category_ids: (item.category_ids || (item.category_id ? [item.category_id] : [])).map(Number),
       avatar_path: item.avatar_path || ''
@@ -1138,6 +1154,7 @@ export default function App() {
       setEditDraft({
         title: detail.title || '',
         description: detail.description || '',
+        website_url: detail.website_url || '',
         kind: detail.kind || 'channel',
         category_ids: (detail.category_ids || []).map(Number),
         avatar_path: detail.avatar_path || ''
@@ -1191,6 +1208,7 @@ export default function App() {
           id: editingPublication.id,
           title: editDraft.title.trim(),
           description: editDraft.description.trim(),
+          website_url: editDraft.website_url.trim(),
           kind: editDraft.kind,
           categories: editDraft.category_ids,
           avatar_path: avatarPath,
@@ -1201,6 +1219,7 @@ export default function App() {
           id: editingPublication.id,
           title: editDraft.title.trim(),
           description: editDraft.description.trim(),
+          website_url: editDraft.website_url.trim(),
           kind: editDraft.kind,
           categories: editDraft.category_ids,
           avatar_path: avatarPath
@@ -1378,11 +1397,11 @@ export default function App() {
     try {
       const avatar = await uploadAvatar();
       const submission = await api('submit', {
-        username: submitUsername, link: add.link.trim(), private_chat_id: isPrivateInvite ? privateCommunityChatId : null, connected_chat_id: connectedCommunityChatId || (isPrivateInvite ? privateCommunityChatId : null), title: add.title.trim(), description: add.description.trim(),
+        username: submitUsername, link: add.link.trim(), website_url: add.website_url.trim(), private_chat_id: isPrivateInvite ? privateCommunityChatId : null, connected_chat_id: connectedCommunityChatId || (isPrivateInvite ? privateCommunityChatId : null), title: add.title.trim(), description: add.description.trim(),
         categories: add.category_ids.map(Number), kind: add.kind, card_theme: add.card_theme, card_emoji: null,
         tags: add.tags.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 5).join(','), avatar
       });
-      setAdd({ title: '', link: '', description: '', category_ids: [], kind: 'channel', tags: '', card_theme: 'violet', card_emoji: null });
+      setAdd({ title: '', link: '', website_url: '', description: '', category_ids: [], kind: 'channel', tags: '', card_theme: 'violet', card_emoji: null });
       setPrivateCommunityChatId('');
       setConnectedCommunityChatId('');
       setAddCategoriesOpen(false);
@@ -1727,7 +1746,10 @@ export default function App() {
           {!featured && !item.is_external_promotion && <span className="community-meta"><span><ThumbsUp size={13}/>{fmt(item.votes)}</span><span><Flame size={13}/>{fmt(item.growth)} за 7 дней</span></span>}
         </span>
       </button>
-      {featured && (item.username || item.link) && <button type="button" className="featured-visit-button" onClick={() => openTelegram(item.link || item.username)}>Открыть сообщество</button>}
+      {featured && (item.username || item.link) && <div className="featured-actions">
+        <button type="button" className="featured-visit-button" onClick={() => openTelegram(item.link || item.username)}>Открыть сообщество</button>
+        {item.website_url && <button type="button" className="featured-site-button" onClick={() => openExternalSite(item.website_url)}><ExternalLink size={15}/> Открыть сайт</button>}
+      </div>}
       {!featured && !item.is_external_promotion && <div className="community-actions">
         {voteNoticeIds.has(Number(item.id))
           ? <span className="vote-button vote-confirmed" role="status">Вы проголосовали</span>
@@ -1898,6 +1920,9 @@ export default function App() {
         {privateCommunityChatId && <small className="telegram-info-success"><ShieldCheck size={13}/> Закрытая группа выбрана. Убедись, что указана её действующая пригласительная ссылка.</small>}
         {fetchingTelegramInfo && <small className="telegram-info-success"><LoaderCircle className="spin" size={13}/> Ссылка распознана — автоматически загружаем данные Telegram…</small>}
         {telegramInfoLoaded && <small className="telegram-info-success"><Check size={13}/> Данные Telegram загружены автоматически — поля ниже можно редактировать.</small>}
+        <label>Ссылка на сайт <small>(необязательно)</small></label>
+        <input type="url" inputMode="url" value={add.website_url} onChange={(e)=>setAdd(current=>({...current,website_url:e.target.value}))} placeholder="https://example.com"/>
+        <small className="field-hint">Добавьте сайт или партнёрскую ссылку. После публикации появится отдельная кнопка «Открыть сайт».</small>
         <label>Название</label><input required minLength={2} maxLength={80} value={add.title} onChange={(e) => setAdd({...add,title:e.target.value})} placeholder="Название канала или группы"/>
         <label>Категории <small>от 1 до 3 · выбрано {add.category_ids.length}/3</small></label>
         <div className="add-category-selector">
@@ -2460,6 +2485,9 @@ export default function App() {
             <input required maxLength={80} value={editDraft.title} onChange={(e)=>setEditDraft((current)=>({...current,title:e.target.value}))}/>
             <label>Описание</label>
             <textarea rows={4} maxLength={500} value={editDraft.description} onChange={(e)=>setEditDraft((current)=>({...current,description:e.target.value}))} placeholder="Расскажи о сообществе"/>
+            <label>Ссылка на сайт <small>(необязательно, только HTTPS)</small></label>
+            <input type="url" inputMode="url" value={editDraft.website_url || ''} onChange={(e)=>setEditDraft((current)=>({...current,website_url:e.target.value}))} placeholder="https://example.com"/>
+            <small className="field-hint">После одобрения изменений в карточке появится кнопка «Открыть сайт».</small>
             <label>Тип сообщества</label>
             <div className="choice-row">
               <button type="button" className={editDraft.kind === 'channel' ? 'chosen' : ''} onClick={()=>setEditDraft((current)=>({...current,kind:'channel'}))}>Канал</button>
@@ -2611,7 +2639,7 @@ export default function App() {
               </div>
             </> : <small className="admin-insights-muted">Не удалось загрузить статистику.</small>}
           </section>
-          <div className="detail-actions admin-detail-actions"><button className="primary-button" onClick={()=>openCommunityTelegram(details)}>Открыть в Telegram <ExternalLink size={15}/></button>{!details.deleted_at && details.status !== 'deleted' && <button className="secondary-button" onClick={()=>openAdminEdit(details)}><Pencil size={15}/> Редактировать</button>}{(details.status === 'frozen' || details.status === 'deleted' || details.deleted_at) && <button className="approve-button" onClick={()=>adminRestore(details)}>Восстановить</button>}{!details.deleted_at && details.status === 'approved' && <button className="secondary-button" onClick={()=>adminFreeze(details)}>Заморозить</button>}{!details.deleted_at && details.status !== 'deleted' && <button className="secondary-button" onClick={()=>adminDelete(details)}>В архив</button>}{(details.deleted_at || details.status === 'deleted') && <button className="reject-button" onClick={()=>adminPurge(details)}>Удалить окончательно</button>}</div></> : <div className="detail-actions"><button className={`secondary-button favorite-detail-button ${favoriteIds.has(Number(details.id)) ? 'favorite-selected' : ''}`} onClick={()=>changeFavorite(details.id)}><Bookmark size={16}/>{favoriteIds.has(Number(details.id))?'Убрать из избранного':'Добавить в избранное'}</button><button className="primary-button" onClick={()=>changeVote(details.id)}>{votedIds.has(Number(details.id))?'Отменить голос':'Проголосовать'}</button><button className="secondary-button" onClick={()=>openCommunityTelegram(details)}>Открыть в Telegram <ExternalLink size={15}/></button></div>}</div></section></div>}
+          <div className="detail-actions admin-detail-actions"><button className="primary-button" onClick={()=>openCommunityTelegram(details)}>Открыть в Telegram <ExternalLink size={15}/></button>{!details.deleted_at && details.status !== 'deleted' && <button className="secondary-button" onClick={()=>openAdminEdit(details)}><Pencil size={15}/> Редактировать</button>}{(details.status === 'frozen' || details.status === 'deleted' || details.deleted_at) && <button className="approve-button" onClick={()=>adminRestore(details)}>Восстановить</button>}{!details.deleted_at && details.status === 'approved' && <button className="secondary-button" onClick={()=>adminFreeze(details)}>Заморозить</button>}{!details.deleted_at && details.status !== 'deleted' && <button className="secondary-button" onClick={()=>adminDelete(details)}>В архив</button>}{(details.deleted_at || details.status === 'deleted') && <button className="reject-button" onClick={()=>adminPurge(details)}>Удалить окончательно</button>}</div></> : <div className="detail-actions"><button className={`secondary-button favorite-detail-button ${favoriteIds.has(Number(details.id)) ? 'favorite-selected' : ''}`} onClick={()=>changeFavorite(details.id)}><Bookmark size={16}/>{favoriteIds.has(Number(details.id))?'Убрать из избранного':'Добавить в избранное'}</button><button className="primary-button" onClick={()=>changeVote(details.id)}>{votedIds.has(Number(details.id))?'Отменить голос':'Проголосовать'}</button><button className="secondary-button" onClick={()=>openCommunityTelegram(details)}>Открыть в Telegram <ExternalLink size={15}/></button>{details.website_url && <button className="secondary-button website-detail-button" onClick={()=>openExternalSite(details.website_url)}><ExternalLink size={15}/> Открыть сайт</button>}</div>}</div></section></div>}
       {reportOpen && details && <div className="modal-backdrop report-modal-backdrop" onClick={()=>!reportSubmitting && setReportOpen(false)}>
         <section className="report-modal" onClick={(e)=>e.stopPropagation()}>
           <button className="modal-close" type="button" onClick={()=>setReportOpen(false)} disabled={reportSubmitting} aria-label="Закрыть"><X size={18}/></button>
