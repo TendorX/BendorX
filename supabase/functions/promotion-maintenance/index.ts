@@ -18,7 +18,7 @@ async function verifyMaintenanceRequest(request: Request, body: string) {
   const secret = (Deno.env.get("BENDORX_MAINTENANCE_SECRET") || "").trim();
   const timestamp = request.headers.get("x-bendorx-timestamp") || "";
   const signature = (request.headers.get("x-bendorx-signature") || "").toLowerCase();
-  if (!secret || !/^\\d{10}$/.test(timestamp) || !/^[a-f0-9]{64}$/.test(signature)) return false;
+  if (!secret || !/^\d{10}$/.test(timestamp) || !/^[a-f0-9]{64}$/.test(signature)) return false;
 
   const seconds = Number(timestamp);
   if (!Number.isSafeInteger(seconds) || Math.abs(Date.now() - seconds * 1000) > 5 * 60 * 1000) return false;
