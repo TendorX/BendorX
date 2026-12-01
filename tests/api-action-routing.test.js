@@ -291,3 +291,14 @@ test('banned accounts cannot obtain community media upload URLs', async () => {
   assert.ok(rateLimit > bannedCheck, 'banned check must happen before consuming upload quota');
   assert.ok(signedUrl > rateLimit, 'signed upload URL must be issued only after access and rate-limit checks');
 });
+
+test('connected community picker bounds concurrent Telegram API fan-out', async () => {
+  const source = await readFile(
+    path.join(root, 'supabase/functions/api/handlers/connected-chats.ts'),
+    'utf8',
+  );
+
+  assert.match(source, /mapWithConcurrency\(connected \|\| \[\], 5,/);
+  assert.match(source, /workerCount = Math\.min\(items\.length/);
+  assert.doesNotMatch(source, /Promise\.all\(\(connected \|\| \[\]\)\.map/);
+});
