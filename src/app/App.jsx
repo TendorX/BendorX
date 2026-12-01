@@ -13,6 +13,9 @@ import PromotionCarousel from '../features/promotions/components/PromotionCarous
 import { BootLoader, EmptyState, Metric, SubscriptionGate, TelegramGate } from '../components/common/AppOverlays.jsx';
 import PageHeaderComponent from '../components/common/PageHeader.jsx';
 import CommunityCard from '../features/communities/components/CommunityCard.jsx';
+import HomePage from '../features/home/HomePage.jsx';
+import CatalogPage from '../features/catalog/CatalogPage.jsx';
+import RatingPage from '../features/rating/RatingPage.jsx';
 export default function App() {
   const [tab, setTab] = useState('home');
   const [homeExitArmed, setHomeExitArmed] = useState(false);
@@ -1532,46 +1535,23 @@ export default function App() {
   };
 
   const renderHome = () => (
-    <>
-      <PromotionCarousel
-        slides={promotionSlides}
-        renderCommunityCard={(item) => <CommunityCard {...communityCardProps} item={item} featured />}
-        onOpenPromotion={() => setPromotionOpen(true)}
-      />
-      <section className={"surprise-section " + (surpriseState.phase !== "idle" ? "is-rolling" : "")}>
-        <button type="button" className="surprise-button" onClick={startSurprise} disabled={surpriseState.phase !== "idle"}>
-          <span className="surprise-icon"><Dices size={25} strokeWidth={1.9}/></span>
-          <span><b>{surpriseState.phase === "idle" ? "Удиви меня" : surpriseState.phase === "spinning" ? "Крутим рулетку…" : "Твой сюрприз!"}</b><small>{surpriseState.phase === "idle" ? "Открой для себя новое сообщество" : surpriseState.phase === "spinning" ? "Выбираем случайное сообщество" : "Открываем сообщество в Telegram"}</small></span>
-          <span className="surprise-arrow" aria-hidden="true">
-            <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <circle className="surprise-ripple ripple-one" cx="40" cy="40" r="11"/>
-              <circle className="surprise-ripple ripple-two" cx="40" cy="40" r="11"/>
-              <circle className="surprise-ripple ripple-three" cx="40" cy="40" r="11"/>
-            </svg>
-          </span>
-        </button>
-        {surpriseState.phase !== "idle" && <div className={"surprise-roulette " + (surpriseState.phase === "spinning" ? "rolling" : "revealed")}>
-          <span className="surprise-roulette-marker" aria-hidden="true"/>
-          <div className="surprise-roulette-window" ref={surpriseWindowRef}>
-            <div className="surprise-roulette-track" style={{ transform: surpriseState.animate ? `translateX(-${surpriseState.stopOffset || 0}px)` : 'translateX(0)' }}>
-              {surpriseState.track.map((item, index) => <div ref={index === surpriseState.winnerIndex ? surpriseWinnerRef : undefined} className={"surprise-reel-item" + (index === surpriseState.winnerIndex ? " winner" : "")} key={index}>
-                {avatarUrl(item) ? <img src={avatarUrl(item)} alt=""/> : <span className="surprise-avatar-fallback">{(item.title || "?").slice(0,1).toUpperCase()}</span>}
-                <b>{item.title || "Сообщество"}</b>
-                <small>{item.username && !String(item.username).startsWith('priv_') ? '@' + item.username : 'Закрытое сообщество'}</small>
-              </div>)}
-            </div>
-          </div>
-          <div className="surprise-roulette-caption">{surpriseState.phase === "spinning" ? "Выбираем случайное сообщество…" : "Сообщество выбрано"}</div>
-        </div>}
-      </section>
-      <div className="section-head home-section-heading">
-        <div><h2>{query.trim() ? 'Результаты поиска' : 'Все каналы'}</h2><p className="home-section-note">{query.trim() ? `По запросу «${query.trim()}»` : 'Сначала сообщества с наибольшим количеством голосов.'}</p></div>
-        {query.trim() && <button className="text-action" onClick={()=>{setQuery('');loadPublic({query:'',category:'all',sort:'top'}).catch(err=>notify(err.message));}}>Очистить поиск <X size={14}/></button>}
-      </div>
-      {homeCommunities.length
-        ? <div className="community-list">{homeCommunities.map(item=><CommunityCard {...communityCardProps} key={item.id} item={item}/>)}</div>
-        : <EmptyState text={query.trim() ? 'По этому запросу ничего не найдено. Попробуй другое название или @username.' : 'Пока нет одобренных сообществ. После модерации каналы появятся здесь.'}/>}
-    </>
+    <HomePage
+      promotionSlides={promotionSlides}
+      renderCommunityCard={(item) => <CommunityCard {...communityCardProps} item={item} featured />}
+      onOpenPromotion={() => setPromotionOpen(true)}
+      surpriseState={surpriseState}
+      startSurprise={startSurprise}
+      surpriseWindowRef={surpriseWindowRef}
+      surpriseWinnerRef={surpriseWinnerRef}
+      avatarUrl={avatarUrl}
+      query={query}
+      onClearSearch={() => {
+        setQuery('');
+        loadPublic({ query: '', category: 'all', sort: 'top' }).catch(err => notify(err.message));
+      }}
+      homeCommunities={homeCommunities}
+      communityCardProps={communityCardProps}
+    />
   );
 
   const selectCatalogCategory = (nextCategory) => {
@@ -1583,39 +1563,21 @@ export default function App() {
   };
 
   const renderCatalog = () => (
-    <>
-      <PageHeader eyebrow="ПОИСК ПО ТЕМАМ И СООБЩЕСТВАМ" title="Категории" subtitle="Выбери интересующую тему — сообщества откроются сразу."/>
-      <div className="categories-picker-head">
-        <div><span className="eyebrow">ТЕМАТИКИ</span><h2>Что тебя интересует?</h2></div>
-        <span className="categories-picker-count">{categories.length} {categoryCountLabel(categories.length)}</span>
-      </div>
-      <div className="categories-page-grid">
-        <button className={`category-list-item ${category==='all'?'category-list-item-active':''}`} aria-pressed={category==='all'} onClick={()=>selectCatalogCategory('all')}>
-          <span className="category-symbol"><Grid2X2 size={17}/></span>
-          <span className="category-list-copy"><b>Все сообщества</b><small>{fmt(categories.reduce((sum,item)=>sum+Number(item.groups||0),0))} сообществ</small></span>
-          {category==='all' ? <Check size={18}/> : <ChevronRight size={17}/>}
-        </button>
-        {filteredCategories.map((item,index)=>(
-          <button className={`category-list-item ${category===String(item.id)?'category-list-item-active':''}`} key={item.id} aria-pressed={category===String(item.id)} onClick={()=>selectCatalogCategory(String(item.id))}>
-            <span className={`category-symbol tone-${index%6}`}>{item.icon || '✦'}</span>
-            <span className="category-list-copy"><b>{item.title}</b><small>{fmt(item.groups)} сообществ</small></span>
-            {category===String(item.id) ? <Check size={18}/> : <ChevronRight size={17}/>}
-          </button>
-        ))}
-      </div>
-      <div id="catalog-results" className="categories-results-anchor">
-        <div className="section-head categories-community-heading">
-          <div><div className="eyebrow">РЕЗУЛЬТАТЫ</div><h2>{category==='all'?'Все сообщества':categoryLabel(category)}</h2></div>
-          {category!=='all' && <button className="text-action" onClick={()=>selectCatalogCategory('all')}>Все категории <X size={14}/></button>}
-        </div>
-        <div className="search-box">
-          <Search size={18}/>
-          <input value={query} onChange={(e)=>setQuery(e.target.value)} onKeyDown={(e)=>e.key==='Enter'&&loadPublic({query:e.target.value,category,sort:'top'}).catch(err=>notify(err.message))} placeholder="Поиск сообществ, каналов и @username"/>
-          <button onClick={()=>loadPublic({query,category,sort:'top'}).catch(err=>notify(err.message))}><ArrowRight size={17}/></button>
-        </div>
-        {filtered.length ? <div className="community-list categories-community-list">{filtered.map(item=><CommunityCard {...communityCardProps} key={item.id} item={item}/>)}</div> : <EmptyState text="Сообщества не найдены. Попробуй другую категорию или поисковый запрос."/>}
-      </div>
-    </>
+    <CatalogPage
+      PageHeader={PageHeader}
+      categories={categories}
+      categoryCountLabel={categoryCountLabel}
+      category={category}
+      onSelectCategory={selectCatalogCategory}
+      filteredCategories={filteredCategories}
+      categoryLabel={categoryLabel}
+      query={query}
+      onQueryChange={setQuery}
+      onSearchSubmit={(nextQuery) => loadPublic({ query: nextQuery, category, sort: 'top' }).catch(err => notify(err.message))}
+      onSearchClick={() => loadPublic({ query, category, sort: 'top' }).catch(err => notify(err.message))}
+      filtered={filtered}
+      communityCardProps={communityCardProps}
+    />
   );
 
   const renderAdd = () => (
@@ -1705,36 +1667,18 @@ export default function App() {
   );
 
   const renderRating = () => (
-    <>
-      <PageHeader eyebrow="ТАБЛИЦА ЛИДЕРОВ" title="Рейтинг сообществ" subtitle="Десять лучших по голосам или реальным переходам в Telegram."/>
-      <div className="leaderboard-metric-tabs">
-        <button className={leaderboardMetric==='votes'?'active':''} onClick={()=>setLeaderboardMetric('votes')}><ThumbsUp size={16}/> По голосам</button>
-        <button className={leaderboardMetric==='clicks'?'active':''} onClick={()=>setLeaderboardMetric('clicks')}><ExternalLink size={16}/> По переходам</button>
-      </div>
-      <div className="leaderboard-period-tabs">
-        <button className={leaderboardPeriod==='all'?'active':''} onClick={()=>setLeaderboardPeriod('all')}>За всё время</button>
-        <button className={leaderboardPeriod==='7d'?'active':''} onClick={()=>setLeaderboardPeriod('7d')}>7 дней</button>
-        <button className={leaderboardPeriod==='30d'?'active':''} onClick={()=>setLeaderboardPeriod('30d')}>30 дней</button>
-      </div>
-      <div className="leaderboard-caption">{leaderboardMetric==='votes'?'Места определяются количеством действительных голосов.':'Учитываются нажатия на кнопку перехода в Telegram.'}</div>
-      {leaderboardLoading
-        ? <div className="loading-state"><LoaderCircle className="spin" size={24}/> Загружаем таблицу лидеров...</div>
-        : leaderboard.length ? <div className="leaderboard-table-wrap">
-          <table className="leaderboard-table">
-            <thead><tr><th>Место</th><th>Сообщество</th><th>{leaderboardMetric==='votes'?'Голоса':'Переходы'}</th></tr></thead>
-            <tbody>{leaderboard.slice(0,10).map((item,index)=>(
-              <tr key={item.id} className={index < 3 ? `leaderboard-medal-row medal-${index+1}` : ''}>
-                <td><span className={`leaderboard-place place-${index+1}`}>{index===0 && <Crown className="leaderboard-crown" size={17} strokeWidth={2.4}/>}<span>{index+1}</span></span></td>
-                <td><button className="leaderboard-channel" onClick={()=>openCommunity(item)}>
-                  {avatarUrl(item)?<img src={avatarUrl(item)} alt=""/>:<span className="avatar fallback">{(item.title||'?').slice(0,1).toUpperCase()}</span>}
-                  <span><b>{item.title}</b><small>{item.username && !String(item.username).startsWith('priv_') ? '@' + item.username : 'Закрытое сообщество'} · {categoryNames(item)}</small></span>
-                </button></td>
-                <td><strong className="leaderboard-score">{fmt(item.metric_value)}</strong></td>
-              </tr>
-            ))}</tbody>
-          </table>
-        </div> : <EmptyState text={leaderboardMetric==='votes'?'За выбранный период голосов пока нет.':'За выбранный период переходов пока нет.'}/>}
-    </>
+    <RatingPage
+      PageHeader={PageHeader}
+      leaderboardMetric={leaderboardMetric}
+      setLeaderboardMetric={setLeaderboardMetric}
+      leaderboardPeriod={leaderboardPeriod}
+      setLeaderboardPeriod={setLeaderboardPeriod}
+      leaderboardLoading={leaderboardLoading}
+      leaderboard={leaderboard}
+      openCommunity={openCommunity}
+      avatarUrl={avatarUrl}
+      categoryNames={categoryNames}
+    />
   );
 
   const renderProfile = () => (
