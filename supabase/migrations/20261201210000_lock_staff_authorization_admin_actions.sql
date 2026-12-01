@@ -1,4 +1,6 @@
 -- Serialize staff authorization with concurrent role changes.
+begin;
+
 -- Replaces the production function bodies without changing their signatures or grants.
 -- The actor profile row is locked before any report/community/revision row is locked.
 
@@ -371,3 +373,4 @@ begin
 end;
 $function$;
 
+commit;
