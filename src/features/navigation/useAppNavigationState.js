@@ -7,7 +7,6 @@ export default function useAppNavigationState() {
   const [showCatalogTopButton, setShowCatalogTopButton] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
-  const [showAllHomeCategories, setShowAllHomeCategories] = useState(false);
   const [profilePage, setProfilePage] = useState('main');
 
   useEffect(() => {
@@ -25,7 +24,6 @@ export default function useAppNavigationState() {
     showCatalogTopButton,
     searchOpen, setSearchOpen,
     mobileMenu, setMobileMenu,
-    showAllHomeCategories, setShowAllHomeCategories,
     profilePage, setProfilePage,
   };
 }
