@@ -614,7 +614,8 @@ Deno.serve(async (req: Request) => {
       case "fav":
       case "community_stats":
       case "community_owner_status":
-      case "click": {
+      case "click":
+      case "unvote": {
         const communityResult = await handleCommunityAction(body.action, {
           db,
           tid,
@@ -718,11 +719,6 @@ Deno.serve(async (req: Request) => {
           throw new ApiError(500, "Не удалось подготовить загрузку изображения. Проверьте, что выполнена миграция 004.");
         }
         data = { path, token: signed.data.token };
-        break;
-      }
-      case "unvote": {
-        await rpc("tx_rate_limit_consume", { p_action: "unvote", p_actor: tid, p_limit: 20, p_window_seconds: 3600 });
-        data = await rpc("tx_unvote", { p_tid: tid, p_id: positiveInteger(body.id) });
         break;
       }
       // Уведомления пользователя обрабатываются отдельным модулем.
