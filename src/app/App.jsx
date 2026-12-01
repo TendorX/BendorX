@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft, ArrowUp, Bookmark, Check, Headset, Flag, ChevronDown, ChevronLeft,
+  ArrowLeft, ArrowUp, Bookmark, Check, Headset, Flag, ChevronLeft,
   ChevronRight, ExternalLink, FileText, Flame, Home, LayoutDashboard, LoaderCircle,
   List, MessageCircle, Plus, RefreshCw, Search, Send, ShieldCheck, Star, ThumbsUp,
   Trash2, Trophy, Users, X, Pencil, CircleAlert
