@@ -28,7 +28,7 @@ export async function handlePreCheckout(token: string, query: any) {
       await answerPreCheckout(token, String(query.id), false, "Заказ не найден или срок его действия истёк. Создайте новый счёт.");
       return;
     }
-    const communities = await dbRequest(`communities?id=eq.${Number(order.community_id)}&owner_tid=eq.${tid}&status=eq.approved&select=id`);
+    const communities = await dbRequest(`communities?id=eq.${Number(order.community_id)}&owner_tid=eq.${tid}&status=eq.approved&deleted_at=is.null&select=id`);
     if (!Array.isArray(communities) || !communities.length) {
       await answerPreCheckout(token, String(query.id), false, "Канал больше не доступен для продвижения.");
       return;
