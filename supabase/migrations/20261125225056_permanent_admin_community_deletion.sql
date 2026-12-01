@@ -1,3 +1,4 @@
+
 create or replace function public.tx_admin_delete(p_actor bigint, p_id bigint)
 returns void
 language plpgsql
@@ -64,4 +65,3 @@ begin
     using errcode = 'TX006';
 end;
 $function$;
-
