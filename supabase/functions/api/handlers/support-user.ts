@@ -68,24 +68,14 @@ export async function handleSupportUserAction(
           p_window_seconds: 3600,
         });
 
-        const { count: openCount, error: countError } = await db.from("support_tickets")
-          .select("id", { count: "exact", head: true }).eq("user_tid", tid).in("status", ["open", "in_progress", "waiting_user"]);
-        if (countError) throw new ApiError(500, "Не удалось проверить текущие обращения.");
-        if ((openCount || 0) >= 5) throw new ApiError(429, "У тебя уже есть 5 незакрытых обращений. Продолжи переписку в одном из них.");
-        const { data: ticket, error: ticketError } = await db.from("support_tickets")
-          .insert({ user_tid: tid, subject, category }).select("id,subject,category,status,created_at,updated_at").single();
-        if (ticketError || !ticket) {
-          console.error("Support ticket create failed", ticketError?.code);
-          throw new ApiError(500, "Не удалось создать обращение. Попробуй позже.");
-        }
-        const { data: firstMessage, error: messageError } = await db.from("support_messages")
-          .insert({ ticket_id: ticket.id, sender_tid: tid, sender_role: "user", body: message })
-          .select("id,ticket_id,sender_role,body,created_at").single();
-        if (messageError) {
-          await db.from("support_tickets").delete().eq("id", ticket.id).eq("user_tid", tid);
-          console.error("Support first message save failed", messageError.code);
-          throw new ApiError(500, "Не удалось сохранить сообщение. Попробуй ещё раз.");
-        }
+        const created = await rpc("tx_support_create", {
+          p_tid: tid,
+          p_subject: subject,
+          p_category: category,
+          p_message: message,
+        }) as { ticket: any; message: any };
+        const ticket = created.ticket;
+        const firstMessage = created.message;
         const categoryLabels: Record<string, string> = {
           account: "Аккаунт и вход", community: "Сообщества и публикации",
           payments: "Оплата и продвижение", technical: "Техническая проблема", other: "Другое",
@@ -121,17 +111,11 @@ export async function handleSupportUserAction(
           p_window_seconds: 3600,
         });
 
-        const { data: ticket, error: ticketError } = await db.from("support_tickets")
-          .select("id,status").eq("id", ticketId).eq("user_tid", tid).maybeSingle();
-        if (ticketError || !ticket) throw new ApiError(404, "Обращение не найдено.");
-        const { data: saved, error: saveError } = await db.from("support_messages")
-          .insert({ ticket_id: ticketId, sender_tid: tid, sender_role: "user", body: message })
-          .select("id,created_at").single();
-        if (saveError) throw new ApiError(500, "Не удалось отправить сообщение.");
-        const nextStatus = [ "resolved", "closed" ].includes(ticket.status) ? "open" : "open";
-        const { error: updateError } = await db.from("support_tickets")
-          .update({ status: nextStatus, updated_at: saved.created_at, closed_at: null }).eq("id", ticketId).eq("user_tid", tid);
-        if (updateError) throw new ApiError(500, "Сообщение отправлено, но статус обращения не обновился.");
+        const saved = await rpc("tx_support_user_reply", {
+          p_tid: tid,
+          p_ticket_id: ticketId,
+          p_message: message,
+        }) as { id: number; created_at: string; status: string };
         await sendAdminReport("support_user_reply", [
           "💬 Новое сообщение в обращении Bendor-X",
           "",
