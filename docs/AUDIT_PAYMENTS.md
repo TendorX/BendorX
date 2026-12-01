@@ -88,3 +88,57 @@ Webhook забирает задания через RPC с блокировкой
 После подтверждённого ответа Telegram `true` платёж помечается `refunded`. Если исход запроса неопределённый или процесс упал во время обработки, вызывается `getStarTransactions` с пагинацией по 100 записей (до 10 000). Возврат подтверждается только при совпадении исходного charge ID и получателя-покупателя. Если история не даёт однозначного результата, состояние переводится в `refund_unknown`; автоматического повторного возврата нет. Подтверждённый возврат создаёт уведомление покупателю в том же outbox.
 
 Telegram Bot API подтверждает, что `refundStarPayment` принимает Telegram ID пользователя и исходный charge ID, а `getStarTransactions` поддерживает offset/limit до 100. В `StarTransaction` ID возврата совпадает с ID исходной оплаты, а `receiver` описывает получателя исходящей транзакции. Источник: [официальная документация Telegram Bot API](https://core.telegram.org/bots/api#getstartransactions), [StarTransaction и TransactionPartnerUser](https://core.telegram.org/bots/api#startransaction).
+
+## Плановая обработка очередей
+
+В PR добавлен Edge Function `promotion-maintenance`. Он запускает обработку возвратов и outbox независимо от входящих платёжных webhook. Для вызова используется HMAC-SHA256 подпись тела и timestamp с окном в 5 минут; в HTTP-заголовках передаётся только подпись, а не сам maintenance secret. Для функции отключена платформенная JWT-проверка, поэтому Supabase gateway получает publishable key в `apikey`, а сам обработчик проверяет HMAC.
+
+**Планировщик пока не активирован.** Read-only инвентаризация production показала, что `pg_cron` и `pg_net` доступны, но не установлены; Vault уже установлен. Не включать расширения и не создавать расписание без отдельного согласования. После deploy функции и установки Edge Function secret `BENDORX_MAINTENANCE_SECRET` нужно сохранить project URL, publishable key и тот же maintenance secret в Vault, включить `pg_cron`/`pg_net` и создать минутное задание:
+
+```sql
+CREATE EXTENSION IF NOT EXISTS pg_cron;
+CREATE EXTENSION IF NOT EXISTS pg_net;
+
+-- Create these Vault secrets once, using the actual project URL,
+-- publishable key, and the same random value configured as
+-- BENDORX_MAINTENANCE_SECRET in Edge Function secrets.
+SELECT vault.create_secret('https://jbqyndtrbqmvzghqihak.supabase.co', 'bendorx_project_url');
+SELECT vault.create_secret('<SUPABASE_PUBLISHABLE_KEY>', 'bendorx_publishable_key');
+SELECT vault.create_secret('<BENDORX_MAINTENANCE_SECRET>', 'bendorx_maintenance_secret');
+
+SELECT cron.schedule(
+  'bendorx-promotion-maintenance',
+  '* * * * *',
+  $job$
+  WITH cfg AS (
+    SELECT
+      (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'bendorx_project_url') AS project_url,
+      (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'bendorx_publishable_key') AS publishable_key,
+      (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'bendorx_maintenance_secret') AS maintenance_secret,
+      extract(epoch FROM clock_timestamp())::bigint::text AS ts,
+      '{}'::text AS body
+  )
+  SELECT net.http_post(
+    url := cfg.project_url || '/functions/v1/promotion-maintenance',
+    body := cfg.body::jsonb,
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'apikey', cfg.publishable_key,
+      'x-bendorx-timestamp', cfg.ts,
+      'x-bendorx-signature', encode(
+        extensions.hmac(
+          convert_to(cfg.ts || '.' || cfg.body, 'UTF8'),
+          convert_to(cfg.maintenance_secret, 'UTF8'),
+          'sha256'
+        ),
+        'hex'
+      )
+    ),
+    timeout_milliseconds := 10000
+  ) AS request_id
+  FROM cfg;
+  $job$
+);
+```
+
+Если Vault secret уже существует, обновить его через Vault UI/API вместо повторного `create_secret`. Проверять выполнение через `cron.job_run_details` и ответы `net._http_response`. Планировщик не является частью автоматического выпуска PR; пока расширения не включены и расписание не создано, очередь продолжает запускаться при успешных платёжных webhook.
