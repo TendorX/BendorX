@@ -3,6 +3,7 @@
 import { ApiError } from "../../_shared/http.ts";
 import { cleanText, positiveInteger } from "../../_shared/validation.ts";
 import { ensureWelcomeWebhook } from "../../_shared/telegram-auth.ts";
+import { expirePromotionRecords } from "./promotions-expiry.ts";
 
 type PublicPromotionContext = {
   db: any;
@@ -22,10 +23,7 @@ export async function handlePublicPromotionAction(
   switch (action) {
       case "active_promotions": {
         const now = new Date().toISOString();
-        await db.from("promotions").update({ status: "expired" })
-          .eq("status", "active").not("ends_at", "is", null).lte("ends_at", now);
-        await db.from("promotions").update({ status: "failed" })
-          .eq("status", "pending").lte("expires_at", now);
+        await expirePromotionRecords(db, now);
         const { data: active, error: activeError } = await db.from("promotions")
           .select("id,community_id,duration_days,slot_number,starts_at,ends_at,stars_amount,channel_title,channel_username,channel_link,channel_description,channel_kind,channel_avatar_path,community:communities(id,title,username,link,website_url,description,kind,avatar_path,card_theme,card_emoji,card_frame,clicks,status,deleted_at)")
           .eq("status", "active")
@@ -41,7 +39,10 @@ export async function handlePublicPromotionAction(
         if (invalidPromotions.length) {
           const { error: invalidPromotionError } = await db.from("promotions")
             .update({ status: "expired" }).in("id", invalidPromotions.map((row: any) => row.id)).eq("status", "active");
-          if (invalidPromotionError) console.error("Invalid community promotions cleanup failed:", invalidPromotionError.code);
+          if (invalidPromotionError) {
+            console.error("Invalid community promotions cleanup failed:", invalidPromotionError.code);
+            throw new ApiError(500, "Не удалось обновить недействительные рекламные размещения");
+          }
         }
         const visible = (active || []).filter((row: any) =>
           !row.community || (row.community.status === "approved" && !row.community.deleted_at)
@@ -57,10 +58,7 @@ export async function handlePublicPromotionAction(
 
         if (![1, 3, 7].includes(durationDays)) throw new ApiError(400, "Выберите доступный срок размещения.");
         const nowForSlots = new Date().toISOString();
-        await db.from("promotions").update({ status: "expired" })
-          .eq("status", "active").not("ends_at", "is", null).lte("ends_at", nowForSlots);
-        await db.from("promotions").update({ status: "failed" })
-          .eq("status", "pending").lte("expires_at", nowForSlots);
+        await expirePromotionRecords(db, nowForSlots);
         const communityId = positiveInteger(body.community_id);
         const { data: community, error: communityError } = await db.from("communities")
           .select("id,title,owner_tid,status").eq("id", communityId).eq("status", "approved")
