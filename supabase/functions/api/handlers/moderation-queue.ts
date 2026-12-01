@@ -10,7 +10,7 @@ export async function handleModerationQueueAction(
 ): Promise<{ handled: boolean; data?: any }> {
   let data: any;
   switch (action) {
-case "queue": {
+    case queue": {
       const q = ((await rpc("tx_queue", { p_actor: tid })) ?? []) as Array<{ id: number; kind?: string | null; owner_tid?: number }>;
       const edits = ((await rpc("tx_edit_queue", { p_actor: tid })) ?? []) as Array<Record<string, unknown>>;
       const m: any = q.length ? await db.from("communities").select("id,avatar_path,kind").in("id", q.map((x) => x.id)) : { data: [] };
@@ -96,7 +96,7 @@ case "queue": {
       break;
     }
 
-case "stats": {
+    case stats": {
       data = await rpc("tx_stats", {
         p_actor: tid,
       });
