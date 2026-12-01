@@ -80,7 +80,7 @@ async function findRefundInStarHistory(token: string, chargeId: string, userId: 
 
 export async function processPromotionRefunds(token: string) {
   const claims = await dbRequest("rpc/tx_promotion_refund_claim", "POST", {
-    p_limit: 10,
+    p_limit: 1,
     p_lease_seconds: 180,
   });
   if (!Array.isArray(claims)) throw new Error("Promotion refund queue returned an invalid batch");
