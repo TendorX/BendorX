@@ -101,7 +101,7 @@ BEGIN
   FOR UPDATE;
 
   IF NOT FOUND THEN
-    RAISE EXCEPTION USING ERRCODE = 'TX403', MESSAGE = 'Можно продвигать только своё опубликованное сообщество';
+    RAISE EXCEPTION USING ERRCODE = 'TX404', MESSAGE = 'Можно продвигать только своё опубликованное сообщество';
   END IF;
 
   INSERT INTO public.promotions (
