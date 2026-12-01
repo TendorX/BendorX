@@ -260,3 +260,16 @@ API router сокращён до 595 строк. Из 51 API-действия т
 - Проверены состав action cases и импорты новых модулей.
 
 Для commit `ec9d8496b9bdde50ccf6e1ae924fe49ce545fd6a` GitHub Actions успешно выполнил production build, unit tests, Supabase Edge Functions type-check и проверку build output.
+
+
+## Результаты двенадцатого этапа: декомпозиция административных и пользовательских handlers
+
+- `community-admin.ts` сокращён с 419 до 24 строк; действия распределены по `community-admin-profile.ts`, `community-admin-status.ts` и `community-admin-list.ts`.
+- `community-submissions.ts` сокращён с 397 до 20 строк; создание публикации вынесено в `community-submission-create.ts`, редактирование и чтение редакций — в `community-submission-edits.ts`.
+- `support.ts` сокращён с 267 до 20 строк; пользовательские сценарии вынесены в `support-user.ts`, административные — в `support-admin.ts`.
+- Контексты этих доменов вынесены в отдельные типы. Все action names сохранены, `api/index.ts` продолжает импортировать прежние entry-point handlers.
+
+## Результаты тринадцатого этапа: дальнейшее разделение модерации
+
+- `moderation-submissions.ts` сокращён с 300 до 20 строк; отдельные действия вынесены в `moderation-edit.ts` и `moderation-application.ts`.
+- Сохранены action names `moderate_edit` и `moderate`; общий тип контекста продолжает использоваться через `moderation-context.ts`.
