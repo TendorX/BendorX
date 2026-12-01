@@ -1,0 +1,181 @@
+import { useCallback } from 'react';
+import { parseTelegramLink } from '../../utils/telegram.js';
+
+/** Управление публичными рекламными размещениями и их покупкой через Telegram Stars. */
+export default function usePromotionManagement({
+  api, notify, initData, me, tg, supabase,
+  promotionTelegramLink, promotionCommunityId, promotionDuration,
+  promotionAdminCommunityId, promotionAdminDuration, promotionAdminAllowReplacement,
+  promotionAdminSelected, promotionAdminDayDelta, promotionAdminForeverDraft,
+  promotionAdminFiniteDays, promotionAdminConfirm, promotionAdminConfirming,
+  setActivePromotions, setPromotionAdminRows, setPromotionAdminSelected,
+  setPromotionAdminConfirm, setPromotionPreviewLoading, setPromotionPreview,
+  setPromotionAvatarPath, setPromotionCommunityId, setPromotionPreviewMessage,
+  setPromotionPurchasing, setPromotionOpen, setPromotionAdminSaving,
+  setPromotionAdminCommunityId, setPromotionAdminAllowReplacement,
+  setPromotionAdminForeverDraft, setPromotionAdminFiniteDays,
+  setPromotionAdminConfirming,
+}) {
+  const loadPromotions = useCallback(async () => {
+    if (!initData) { setActivePromotions([]); return; }
+    const rows = await api('active_promotions');
+    setActivePromotions(rows || []);
+  }, [api, initData, setActivePromotions]);
+
+  const loadPromotionAdmin = useCallback(async () => {
+    if (!initData || !['master_admin', 'admin'].includes(me?.role)) return;
+    const rows = await api('promotion_admin_list');
+    setPromotionAdminRows(rows || []);
+  }, [api, initData, me?.role, setPromotionAdminRows]);
+
+  const removePromotion = async (promotionId) => {
+    try {
+      await api('promotion_remove', { id: promotionId });
+      await loadPromotions();
+      if (['master_admin', 'admin'].includes(me?.role)) await loadPromotionAdmin().catch(() => {});
+      setPromotionAdminSelected(null);
+      setPromotionAdminConfirm(null);
+      notify('Размещение удалено из баннера.');
+    } catch (err) {
+      notify(err.message || 'Не удалось убрать размещение.');
+    }
+  };
+
+  const fetchPromotionTelegramInfo = async () => {
+    const username = parseTelegramLink(promotionTelegramLink);
+    if (!username) return notify('Введи корректную публичную ссылку t.me или @username.');
+    setPromotionPreviewLoading(true);
+    setPromotionPreview(null);
+    setPromotionAvatarPath('');
+    setPromotionCommunityId('');
+    setPromotionPreviewMessage('');
+    try {
+      const info = await api('telegram_preview', { username });
+      let avatarPath = '';
+      if (info.avatar_data) {
+        const avatarBlob = await (await fetch(info.avatar_data)).blob();
+        const signed = await api('upload_url');
+        const { error: uploadError } = await supabase.storage.from('community-media').uploadToSignedUrl(
+          signed.path, signed.token, avatarBlob, { contentType: avatarBlob.type || 'image/jpeg' }
+        );
+        if (uploadError) throw new Error('Не удалось сохранить фотографию канала: ' + uploadError.message);
+        avatarPath = signed.path;
+      }
+      setPromotionAvatarPath(avatarPath);
+      setPromotionPreview(info);
+      setPromotionPreviewMessage('Данные загружены. Канал можно сразу разместить в баннере — публикация в каталоге не требуется.');
+    } catch (err) {
+      notify(err.message || 'Не удалось получить информацию из Telegram.');
+    } finally {
+      setPromotionPreviewLoading(false);
+    }
+  };
+
+  const startPromotionPurchase = async () => {
+    if (!promotionCommunityId) return notify('Сначала выберите опубликованное сообщество.');
+    if (!tg?.openInvoice) return notify('Откройте Bendor-X в актуальной версии Telegram, чтобы оплатить Stars.');
+    setPromotionPurchasing(true);
+    try {
+      const result = await api('promotion_invoice', {
+        community_id: Number(promotionCommunityId),
+        duration_days: Number(promotionDuration)
+      });
+      const expectedCommunityId = Number(promotionCommunityId);
+      tg.openInvoice(result.invoice_url, async (status) => {
+        if (status === 'paid') {
+          notify('Оплата получена. Проверяем активацию рекламы…');
+          setPromotionOpen(false);
+          let activated = false;
+          for (let attempt = 0; attempt < 7; attempt += 1) {
+            if (attempt > 0) await new Promise(resolve => window.setTimeout(resolve, 1200));
+            try {
+              const rows = await api('active_promotions');
+              setActivePromotions(rows || []);
+              if ((rows || []).some(item => Number(item.community_id) === expectedCommunityId)) {
+                activated = true;
+                break;
+              }
+            } catch {}
+          }
+          if (activated) notify('Реклама активирована и уже отображается на главной странице.');
+          else notify('Оплата прошла. Активация ещё обрабатывается — постер обновится автоматически.');
+        } else if (status === 'failed') notify('Не удалось провести оплату. Попробуйте ещё раз.');
+        else if (status === 'cancelled') notify('Оплата отменена.');
+      });
+    } catch (err) {
+      notify(err.message || 'Не удалось создать счёт');
+    } finally {
+      setPromotionPurchasing(false);
+    }
+  };
+
+  const createAdminPromotion = async () => {
+    if (!promotionAdminCommunityId) { notify('Выберите одобренное сообщество.'); return false; }
+    setPromotionAdminSaving(true);
+    try {
+      await api('promotion_admin_create', {
+        community_id: Number(promotionAdminCommunityId),
+        duration_days: Number(promotionAdminDuration),
+        allow_paid_replacement: promotionAdminAllowReplacement
+      });
+      setPromotionAdminCommunityId('');
+      setPromotionAdminAllowReplacement(false);
+      await Promise.all([loadPromotionAdmin(), loadPromotions()]);
+      notify('Баннер добавлен на главную.');
+      return true;
+    } catch (err) {
+      notify(err.message || 'Не удалось добавить баннер.');
+      return false;
+    } finally {
+      setPromotionAdminSaving(false);
+    }
+  };
+
+  const openPromotionAdminDetail = (row) => {
+    setPromotionAdminSelected(row);
+    setPromotionAdminDayDelta(0);
+    setPromotionAdminForeverDraft(Number(row.duration_days) === 0 || !row.ends_at);
+    setPromotionAdminFiniteDays(7);
+    setPromotionAdminConfirm(null);
+  };
+
+  const updateAdminPromotion = async (row, adjustDays, forever, finiteDays) => {
+    setPromotionAdminConfirming(true);
+    try {
+      await api('promotion_admin_update', {
+        id: row.id,
+        adjust_days: Number(adjustDays),
+        forever: Boolean(forever),
+        set_duration_days: Number(finiteDays),
+      });
+      await Promise.all([loadPromotionAdmin(), loadPromotions()]);
+      setPromotionAdminSelected(null);
+      setPromotionAdminConfirm(null);
+      notify('Изменения размещения сохранены.');
+    } catch (err) {
+      notify(err.message || 'Не удалось изменить баннер.');
+    } finally {
+      setPromotionAdminConfirming(false);
+    }
+  };
+
+  const confirmPromotionAdminAction = async () => {
+    if (!promotionAdminConfirm || promotionAdminConfirming) return;
+    if (promotionAdminConfirm.type === 'save') {
+      await updateAdminPromotion(
+        promotionAdminSelected, promotionAdminDayDelta,
+        promotionAdminForeverDraft, promotionAdminFiniteDays
+      );
+    } else if (promotionAdminConfirm.type === 'remove') {
+      setPromotionAdminConfirming(true);
+      try { await removePromotion(promotionAdminSelected.id); }
+      finally { setPromotionAdminConfirming(false); }
+    }
+  };
+
+  return {
+    loadPromotions, loadPromotionAdmin, removePromotion, fetchPromotionTelegramInfo,
+    startPromotionPurchase, createAdminPromotion, openPromotionAdminDetail,
+    updateAdminPromotion, confirmPromotionAdminAction,
+  };
+}
