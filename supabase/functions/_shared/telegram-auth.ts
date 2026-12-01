@@ -5,7 +5,7 @@ const encoder = new TextEncoder();
 async function hmac(keyBytes: Uint8Array, data: string) {
   const key = await crypto.subtle.importKey(
     "raw",
-    keyBytes,
+    new Uint8Array(keyBytes).buffer,
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign"],
