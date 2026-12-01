@@ -55,8 +55,8 @@ test("admin promotion create and update require expiry cleanup before reading or
   const updateCase = source.match(/case "promotion_admin_update": \{([\s\S]*?)\n\s*break;\n\s*\}/);
   assert.ok(createCase);
   assert.ok(updateCase);
-  assert.ok(createCase[1].indexOf("await expirePromotionRecords") < createCase[1].indexOf('.from("promotions").insert'));
-  assert.ok(updateCase[1].indexOf("await expirePromotionRecords") < updateCase[1].indexOf('.from("promotions")'));
+  assert.ok(createCase[1].indexOf("await expirePromotionRecords") < createCase[1].indexOf('rpc("tx_admin_create_promotion"'));
+  assert.ok(updateCase[1].indexOf("await expirePromotionRecords") < updateCase[1].indexOf('rpc("tx_admin_update_promotion"'));
 });
 
 
