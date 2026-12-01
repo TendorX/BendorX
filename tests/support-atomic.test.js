@@ -51,3 +51,18 @@ test('support SQL RPCs serialize ticket caps and keep message/status writes atom
   assert.match(migration, /notify pgrst, 'reload schema'/i);
   assert.match(api, /error\.code === "TX410"[\s\S]*new ApiError\(404/);
 });
+
+test('user support read marker is updated in one ownership-scoped statement', async () => {
+  const user = await readFile(
+    path.join(root, 'supabase/functions/api/handlers/support-user.ts'),
+    'utf8',
+  );
+  const action = user.match(/case "support_mark_read": \{([\s\S]*?)\n\s*break;\n\s*\}/)?.[1] ?? '';
+
+  assert.ok(action.length, 'support read-marker action must exist');
+  assert.match(action, /\.update\(\{ user_read_at: now \}\)/);
+  assert.match(action, /\.eq\("id", ticketId\)[\s\S]*?\.eq\("user_tid", tid\)/);
+  assert.match(action, /\.select\("id,user_read_at"\)[\s\S]*?\.maybeSingle\(\)/);
+  assert.doesNotMatch(action, /\.select\("id"\)[\s\S]*?\.update\(/);
+  assert.match(action, /if \(!ticket\) throw new ApiError\(404/);
+});
