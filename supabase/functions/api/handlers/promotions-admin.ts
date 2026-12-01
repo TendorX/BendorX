@@ -7,6 +7,7 @@ import { expirePromotionRecords } from "./promotions-expiry.ts";
 type PromotionAdminContext = {
   db: any;
   tid: number;
+  rpc: (...args: any[]) => Promise<any>;
   body: any;
   getAdminActorLabel: () => Promise<{ role: string; label: string }>;
   sendAdminReport: (eventName: string, message: string) => Promise<void>;
@@ -102,27 +103,17 @@ export async function handlePromotionAdminAction(
       }
 
       case "promotion_remove": {
-        const { data: promotionActor, error: promotionActorError } = await db.from("profiles")
-          .select("role,banned").eq("tid", tid).maybeSingle();
-        if (promotionActorError) throw new ApiError(500, "Не удалось проверить права администратора.");
-        if (!promotionActor || promotionActor.banned || !["master_admin", "admin"].includes(String(promotionActor.role || "").toLowerCase())) {
-          throw new ApiError(403, "Управлять главными баннерами могут только администраторы.");
-        }
         const promotionId = positiveInteger(body.id);
-        const { data: target, error: targetError } = await db.from("promotions")
-          .select("id,channel_avatar_path").eq("id", promotionId).maybeSingle();
-        if (targetError) throw new ApiError(500, "Не удалось найти размещение.");
-        if (!target) throw new ApiError(404, "Размещение уже удалено.");
-        const { error: deleteError } = await db.from("promotions").delete().eq("id", promotionId);
-        if (deleteError) {
-          console.error("Promotion delete failed:", deleteError.code);
-          throw new ApiError(500, "Не удалось удалить размещение из баннера.");
-        }
+        const actor = await getAdminActorLabel();
+        const target = await rpc("tx_admin_remove_promotion", {
+          p_actor: tid,
+          p_promotion_id: promotionId,
+        });
+        if (!target?.id) throw new ApiError(500, "Не удалось подтвердить удаление размещения.");
         if (target.channel_avatar_path) {
           const { error: mediaError } = await db.storage.from("community-media").remove([target.channel_avatar_path]);
           if (mediaError) console.error("Promotion avatar cleanup failed:", mediaError.message);
         }
-        const actor = await getAdminActorLabel();
         await sendAdminReport("promotion_removed", [
           "🧹 Рекламное размещение удалено из баннера",
           "",
