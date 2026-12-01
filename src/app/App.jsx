@@ -50,6 +50,9 @@ import useAdminWorkspaceState from '../features/admin/useAdminWorkspaceState.js'
 import usePromoPostState from '../features/promotions/usePromoPostState.js';
 import usePublicationState from '../features/profile/usePublicationState.js';
 import useReportState from '../features/moderation/useReportState.js';
+import useCatalogState from '../features/catalog/useCatalogState.js';
+import useAccountState from '../features/app/useAccountState.js';
+import useAppNavigationState from '../features/navigation/useAppNavigationState.js';
 
 /**
  * Корневой координатор Bendor-X.
@@ -61,23 +64,18 @@ import useReportState from '../features/moderation/useReportState.js';
 
 export default function App() {
   // ── 1. Состояние приложения и навигация ───────────────────────────────
-  const [tab, setTab] = useState('home');
-  const [homeExitArmed, setHomeExitArmed] = useState(false);
-  const [showCatalogTopButton, setShowCatalogTopButton] = useState(false);
-  useEffect(() => {
-    // При переходе на другой раздел открываем его с начала страницы.
-    window.scrollTo(0, 0);
-    const updateCatalogTopButton = () => setShowCatalogTopButton(tab === 'catalog' && window.scrollY > 320);
-    updateCatalogTopButton();
-    window.addEventListener('scroll', updateCatalogTopButton, { passive: true });
-    return () => window.removeEventListener('scroll', updateCatalogTopButton);
-  }, [tab]);
-  const [categories, setCategories] = useState([]);
-  const [communities, setCommunities] = useState([]);
-  const [leaderboard, setLeaderboard] = useState([]);
-  const [leaderboardMetric, setLeaderboardMetric] = useState('votes');
-  const [leaderboardPeriod, setLeaderboardPeriod] = useState('all');
-  const [leaderboardLoading, setLeaderboardLoading] = useState(false);
+  const {
+    tab, setTab, homeExitArmed, setHomeExitArmed, showCatalogTopButton,
+    searchOpen, setSearchOpen, mobileMenu, setMobileMenu,
+    showAllHomeCategories, setShowAllHomeCategories,
+    profilePage, setProfilePage,
+  } = useAppNavigationState();
+  const {
+    categories, setCategories, communities, setCommunities,
+    leaderboard, setLeaderboard, leaderboardMetric, setLeaderboardMetric,
+    leaderboardPeriod, setLeaderboardPeriod, leaderboardLoading, setLeaderboardLoading,
+    media, setMedia, query, setQuery, category, setCategory, sort, setSort,
+  } = useCatalogState();
   const {
     promotionOpen, setPromotionOpen, promotionCommunityId, setPromotionCommunityId,
     promotionTelegramLink, setPromotionTelegramLink, promotionPreview, setPromotionPreview,
@@ -92,21 +90,11 @@ export default function App() {
     promotionAdminConfirm, setPromotionAdminConfirm, promotionAdminConfirming, setPromotionAdminConfirming,
     promotionAdminOpen, setPromotionAdminOpen, promotionAdminAddOpen, setPromotionAdminAddOpen,
   } = usePromotionState();
-  const [media, setMedia] = useState({});
-  const [me, setMe] = useState(null);
-  const [subscription, setSubscription] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [loaderAnimationDone, setLoaderAnimationDone] = useState(false);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setLoaderAnimationDone(true), 2200);
-    return () => window.clearTimeout(timer);
-  }, []);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState('');
-  const [toast, setToast] = useState('');
-  const [query, setQuery] = useState('');
-  const [category, setCategory] = useState('all');
-  const [sort, setSort] = useState('top');
+  const {
+    me, setMe, subscription, setSubscription, loading, setLoading,
+    loaderAnimationDone, refreshing, setRefreshing, error, setError, toast, setToast,
+  } = useAccountState();
+
   const [details, setDetails] = useState(null);
   const {
     reportOpen, setReportOpen, reportMode, setReportMode,
@@ -119,7 +107,7 @@ export default function App() {
     editDraft, setEditDraft, editImageFile, setEditImageFile,
     editImagePreview, setEditImagePreview, editSubmitting, setEditSubmitting,
   } = usePublicationState();
-  const [profilePage, setProfilePage] = useState('main');
+
   const {
     add, setAdd, connectedCommunities, setConnectedCommunities,
     connectedCommunitiesOpen, setConnectedCommunitiesOpen, connectedCommunitiesLoading, setConnectedCommunitiesLoading,
@@ -150,9 +138,7 @@ export default function App() {
     adminInsights, setAdminInsights, adminInsightsLoading, setAdminInsightsLoading,
     adminEditReason, setAdminEditReason,
   } = useAdminWorkspaceState();
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [mobileMenu, setMobileMenu] = useState(false);
-  const [showAllHomeCategories, setShowAllHomeCategories] = useState(false);
+
   const [surpriseState, setSurpriseState] = useState({ phase: 'idle', item: null, preview: null });
   const surpriseWindowRef = useRef(null);
   const surpriseWinnerRef = useRef(null);
