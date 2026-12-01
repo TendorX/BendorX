@@ -11,7 +11,7 @@ export async function handleCommunityReportsAction(
 ): Promise<{ handled: boolean; data?: any }> {
   let data: any;
   switch (action) {
-    case report_submit": {
+    case "report_submit": {
       const communityId = positiveInteger(body.community_id);
       const category = cleanText(body.category, 32).toLowerCase();
       const allowedCategories = new Set(["spam", "scam", "impersonation", "dangerous", "harassment", "broken_link", "other"]);
@@ -94,7 +94,7 @@ export async function handleCommunityReportsAction(
       break;
     }
 
-    case report_resolve": {
+    case "report_resolve": {
       const reportId = positiveInteger(body.report_id);
       const status = cleanText(body.status, 16).toLowerCase();
       const reviewComment = cleanText(body.comment, 500);
