@@ -184,6 +184,10 @@ Deno.serve(async (req: Request) => {
           throw new ApiError(403, "Недостаточно прав");
         }
 
+        if (error.code === "TX404") {
+          throw new ApiError(403, error.message || "Сообщество больше недоступно для продвижения");
+        }
+
         if (error.code === "TX429") {
           throw new ApiError(
             429,
