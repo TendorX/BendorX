@@ -16,7 +16,7 @@ type PromotionAdminContext = {
 /** Административное управление рекламными размещениями. */
 export async function handlePromotionAdminAction(
   action: string,
-  { db, tid, body, getAdminActorLabel, sendAdminReport }: PromotionAdminContext,
+  { db, tid, body, rpc, getAdminActorLabel, sendAdminReport }: PromotionAdminContext,
 ): Promise<{ handled: boolean; data?: any }> {
   let data: any;
 
