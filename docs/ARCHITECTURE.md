@@ -42,6 +42,7 @@ src/
 │   ├── rating/
 │   │   └── RatingPage.jsx
 │   ├── support/
+│   │   ├── SupportPage.jsx
 │   │   ├── useSupportState.js
 │   │   └── useSupportActions.js
 │   └── promotions/
