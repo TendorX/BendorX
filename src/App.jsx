@@ -121,8 +121,6 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
       window.clearTimeout(autoplayTimerRef.current);
       autoplayTimerRef.current = 0;
     }
-    // Захватываем указатель сразу: дочерние элементы баннера не должны обрывать жест.
-    event.currentTarget.setPointerCapture?.(event.pointerId);
     dragRef.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
@@ -147,6 +145,8 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
         drag.axis = 'horizontal';
         movingRef.current = true;
         track.style.transition = 'none';
+        // Захват нужен только для настоящего горизонтального свайпа, не для обычного тапа по кнопке.
+        event.currentTarget.setPointerCapture?.(event.pointerId);
       } else if (absY > 10 && absY > absX * 1.15) {
         drag.axis = 'vertical';
       } else {
