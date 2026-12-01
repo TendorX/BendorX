@@ -30,7 +30,7 @@ test('all remaining admin community RPCs lock the staff profile before business 
 
     assert.match(
       body,
-      /from public\.profiles p[\s\S]*where p\.tid = p_actor[\s\S]*and p\.role in \('master_admin','admin','moderator'\)[\s\S]*and not p\.banned[\s\S]*for update/i,
+      /from public\.profiles(?: p)?[\s\S]*where (?:p\.)?tid = p_actor[\s\S]*and (?:p\.)?role in \('master_admin','admin','moderator'\)[\s\S]*and not (?:p\.)?banned[\s\S]*for update/i,
       `${name} must validate and lock the actor profile in one statement`,
     );
 
