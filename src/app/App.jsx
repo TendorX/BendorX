@@ -16,7 +16,16 @@ import CommunityCard from '../features/communities/components/CommunityCard.jsx'
 import HomePage from '../features/home/HomePage.jsx';
 import CatalogPage from '../features/catalog/CatalogPage.jsx';
 import RatingPage from '../features/rating/RatingPage.jsx';
+/**
+ * Корневой координатор Bendor-X.
+ *
+ * Здесь связываются состояние приложения, загрузка данных и пользовательские действия.
+ * Повторно используемые компоненты и основные страницы вынесены в src/components и src/features.
+ * Новые крупные сценарии следует оформлять отдельными hooks или feature-модулями.
+ */
+
 export default function App() {
+  // ── 1. Состояние приложения и навигация ───────────────────────────────
   const [tab, setTab] = useState('home');
   const [homeExitArmed, setHomeExitArmed] = useState(false);
   const [showCatalogTopButton, setShowCatalogTopButton] = useState(false);
@@ -182,6 +191,7 @@ export default function App() {
     profilePage !== 'main' || tab !== 'home'
   );
 
+  // ── 2. Жизненный цикл Telegram Mini App и системная навигация ────────
   const handleAppBack = () => {
     if (supportAdminSelectedId) { setSupportAdminSelectedId(null); setSupportAdminReplyDraft(''); return; }
     if (supportAdminOpen) { setSupportAdminOpen(false); setSupportAdminSelectedId(null); setSupportAdminReplyDraft(''); return; }
@@ -277,7 +287,8 @@ export default function App() {
   useEffect(() => {
     if (!initData || !subscription?.subscribed || !me) return undefined;
     let busy = false;
-    const syncNotes = async () => {
+    // ── 3. Уведомления и фоновые обновления ──────────────────────────────
+  const syncNotes = async () => {
       if (busy || document.visibilityState !== 'visible') return;
       busy = true;
       try {
@@ -305,6 +316,7 @@ export default function App() {
     setActivePromotions(rows || []);
   }, [api, initData]);
 
+  // ── 4. Рекламные размещения и покупки ────────────────────────────────
   const removePromotion = async (promotionId) => {
     try {
       await api('promotion_remove', { id: promotionId });
@@ -411,6 +423,7 @@ export default function App() {
     setMedia(map);
   }, [query, category, sort]);
 
+  // ── 5. Переключение основных разделов ────────────────────────────────
   const openHome = () => {
     setTab('home');
     setQuery('');
@@ -468,6 +481,7 @@ export default function App() {
     setPromotionAdminRows(rows || []);
   }, [api, initData, me?.role]);
 
+  // ── 6. Администрирование рекламных размещений ───────────────────────
   const createAdminPromotion = async () => {
     if (!promotionAdminCommunityId) { notify("Выберите одобренное сообщество."); return false; }
     setPromotionAdminSaving(true);
@@ -539,6 +553,7 @@ export default function App() {
     finally { setSupportLoading(false); }
   }, [api, initData]);
 
+  // ── 7. Техническая поддержка ────────────────────────────────────────
   const openSupportTicket = async (ticketId) => {
     try {
       await api('support_mark_read', { ticket_id: ticketId });
@@ -619,6 +634,7 @@ export default function App() {
     finally { setStaffLoading(false); }
   }, [api, initData, me?.role]);
 
+  // ── 8. Управление ролями и сотрудниками ─────────────────────────────
   const searchStaff = async () => {
     if (!staffQuery.trim()) return notify('Введи Telegram ID или username.');
     setStaffLoading(true);
@@ -691,7 +707,8 @@ export default function App() {
     if (!window.history.state?.bendorxBack) {
       window.history.pushState({ ...(window.history.state || {}), bendorxBack: true }, '');
     }
-    const onPopState = () => {
+    // ── 9. История браузера, обновление и синхронизация ─────────────────
+  const onPopState = () => {
       if (canHandleAppBack) {
         handleAppBack();
         window.history.pushState({ ...(window.history.state || {}), bendorxBack: true }, '');
@@ -797,6 +814,7 @@ export default function App() {
     if (tab === 'support') loadSupportTickets().catch((err) => notify(err.message));
   }, [tab, loadLeaderboard, loadSupportTickets, notify]);
 
+  // ── 10. Действия пользователя и работа с сообществами ────────────────
   const reloadEverything = async () => {
     await loadPublic();
     if (initData) await loadMe();
@@ -867,6 +885,7 @@ export default function App() {
     else window.open(value, '_blank', 'noopener,noreferrer');
   };
 
+  // ── 11. Административные операции над сообществами ──────────────────
   const openAdminCommunity = async (item) => {
     setDetails({ ...item, is_admin_preview: true });
     setAdminInsights(null);
@@ -1027,6 +1046,7 @@ export default function App() {
     }
   };
 
+  // ── 12. Интеграция с Telegram и публикации ──────────────────────────
   const openTelegram = (target) => {
     const value = String(target || '').trim();
     if (!value) return notify('У сообщества нет доступной ссылки Telegram.');
@@ -1259,6 +1279,7 @@ export default function App() {
     }
   };
 
+  // ── 13. Модерация, жалобы и действия над публикациями ───────────────
   const moderate = async (item, status, reason = '') => {
     try {
       await api('moderate', { id: item.id, status, reason });
@@ -1431,7 +1452,8 @@ export default function App() {
   }).filter(Boolean).sort((a, b) => Number(a.slot_number || 99) - Number(b.slot_number || 99)), [activePromotions]);
   const promotionSlides = useMemo(() => {
     const slides = activePromotedCommunities.slice(0, 5);
-    const paidPromotionCount = (activePromotions || []).filter((promotion) => Number(promotion.stars_amount || 0) > 0).length;
+    // ── 14. Производные данные и представление каталога ─────────────────
+  const paidPromotionCount = (activePromotions || []).filter((promotion) => Number(promotion.stars_amount || 0) > 0).length;
     // Кнопка размещения доступна, пока не заняты все пять платных мест.
     // Админский баннер не должен скрывать CTA, даже если вместе с ним уже пять карточек.
     if (paidPromotionCount < 5) slides.push({ id: 'promotion-ad-placeholder', isAdPlaceholder: true });
@@ -1514,12 +1536,14 @@ export default function App() {
   const avatarUrl = (item) => { const path = media[item.id] || item.avatar_path; return path ? `${CFG.url}/storage/v1/object/public/community-media/${path}` : ''; };
 
   const communityCardProps = { avatarUrl, categoryNames, openCommunity, openTelegram, changeVote, voteNoticeIds, votedIds };
+  // ── 15. Общие компоненты и подготовка экранов ────────────────────────
   const PageHeader = (props) => <PageHeaderComponent {...props} tab={tab} setTab={setTab} />;
 
   const nav = [
     ['home', Home, 'Главная'], ['catalog', List, 'Категории'], ['add', Plus, 'Добавить'], ['rating', Trophy, 'Рейтинг'], ['profile', Users, 'Профиль']
   ];
 
+  // ── 16. Сценарий «Удиви меня» ───────────────────────────────────────
   const startSurprise = () => {
     if (surpriseState.phase !== 'idle') return;
     if (!surpriseCommunities.length) return notify('Пока нет сообществ с доступной ссылкой Telegram.');
@@ -1534,6 +1558,7 @@ export default function App() {
     setSurpriseState({ phase: 'spinning', item: winner, track, winnerIndex, animate: false, stopOffset: 0 });
   };
 
+  // ── 17. Страницы приложения ─────────────────────────────────────────
   const renderHome = () => (
     <HomePage
       promotionSlides={promotionSlides}
@@ -1580,6 +1605,7 @@ export default function App() {
     />
   );
 
+  // Экран добавления сообщества.
   const renderAdd = () => (
     <>
       <PageHeader eyebrow="РАСШИРЯЙ АУДИТОРИЮ" title="Добавить сообщество" subtitle="Отправь заявку. После проверки модератором публикация появится в каталоге."/>
@@ -1681,6 +1707,7 @@ export default function App() {
     />
   );
 
+  // Личный кабинет и пользовательские публикации.
   const renderProfile = () => (
     <>
       <PageHeader eyebrow="ЛИЧНЫЙ КАБИНЕТ" title="Профиль" subtitle="Твои публикации, голоса и сохранённые сообщества."/>
@@ -1799,6 +1826,7 @@ export default function App() {
     <div className="community-list">{favCommunities.length ? favCommunities.map((item)=><CommunityCard {...communityCardProps} key={item.id} item={item} compact/>) : <EmptyState text="В избранном пока пусто. Сохраняй понравившиеся сообщества закладкой."/>}</div>
   );
 
+  // Уведомления, поддержка и административные экраны.
   const deleteAllNotes = async () => {
     if (!window.confirm('Удалить все уведомления?')) return;
     setNotesDeleting(true);
@@ -1831,6 +1859,7 @@ export default function App() {
     payments: 'Оплата и продвижение', technical: 'Техническая проблема', other: 'Другое',
   }[category] || 'Другое');
 
+  // Экран технической поддержки.
   const renderSupport = () => {
     const selected = supportTickets.find((ticket) => Number(ticket.id) === Number(supportSelectedTicketId));
     return (
@@ -1880,6 +1909,7 @@ export default function App() {
     );
   };
 
+  // Панель управления платформой.
   const renderAdmin = () => (
     <>
       <PageHeader eyebrow="УПРАВЛЕНИЕ ПЛАТФОРМОЙ" title="Панель управления" subtitle="Управление платформой, персоналом, публикациями и заявками." action={<button className="icon-button" onClick={()=>loadAdmin().catch(e=>notify(e.message))}><RefreshCw size={17}/></button>}/>
