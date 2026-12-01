@@ -1,3 +1,4 @@
+
 create or replace function public.tx_stats(p_actor bigint)
 returns jsonb
 language plpgsql
