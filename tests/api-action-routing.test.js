@@ -143,3 +143,13 @@ test('community avatar is validated before the submission RPC', async () => {
   assert.ok(avatarLookup < submitRpc, 'uploaded file must be verified before creating the community');
   assert.ok(submitRpc < avatarSave, 'verified avatar path must be saved with the community design');
 });
+
+
+test('community submission preserves the supergroup kind', async () => {
+  const source = await readFile(
+    path.join(root, 'supabase/functions/api/handlers/community-submission-create.ts'),
+    'utf8',
+  );
+
+  assert.match(source, /body\.kind === "channel" \|\| body\.kind === "supergroup" \? body\.kind : "group"/);
+});
