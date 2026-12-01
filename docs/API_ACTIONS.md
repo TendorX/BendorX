@@ -71,7 +71,14 @@
 - `support_mark_read`, `support_admin_mark_read`
 - `support_admin_status`
 
-## Администрирование сообществ: `supabase/functions/api/handlers/community-admin.ts`.
+## Администрирование сообществ
+
+Точка входа: `supabase/functions/api/handlers/community-admin.ts`; она делегирует операции специализированным модулям:
+
+- `community-admin-profile.ts`: `admin_set_owner_verified`, `admin_community_insights`, `admin_edit_community`.
+- `community-admin-status.ts`: `admin_freeze`, `admin_delete`, `admin_purge`, `admin_restore`.
+- `community-admin-list.ts`: `admin_list`.
+- `community-admin-context.ts`: общий тип контекста обработчиков.
 
 ## Администрирование и персонал
 
