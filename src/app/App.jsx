@@ -11,18 +11,16 @@ import { buildAppScreenData, buildAppAdminProps, buildAppModalProps } from '../f
 import useAppNavigation from '../features/navigation/useAppNavigation.js';
 import useNotificationSync from '../features/notifications/useNotificationSync.js';
 import useTelegramActions from '../features/telegram/useTelegramActions.js';
-import useAppRefresh from '../features/app/useAppRefresh.js';
 import useAppLifecycle from '../features/app/useAppLifecycle.js';
-import useAppDataLoaders from '../features/app/useAppDataLoaders.js';
 import useToast from '../features/notifications/useToast.js';
 import useApiClient from '../services/useApiClient.js';
-import useAppReload from '../features/app/useAppReload.js';
 import useAppCommunityFeatures from '../features/app/useAppCommunityFeatures.js';
 import useAppAdminFeatures from '../features/app/useAppAdminFeatures.js';
 import useAppSupportFeatures from '../features/app/useAppSupportFeatures.js';
 import useAppCatalogFeatures from '../features/app/useAppCatalogFeatures.js';
 import useAppPromotionFeatures from '../features/app/useAppPromotionFeatures.js';
 import useAppPublicationFeatures from '../features/app/useAppPublicationFeatures.js';
+import useAppDataRuntime from '../features/app/useAppDataRuntime.js';
 import AppHeader from '../features/app/AppHeader.jsx';
 import AppBottomNavigation from '../features/navigation/AppBottomNavigation.jsx';
 import AppModalLayer from '../features/app/AppModalLayer.jsx';
@@ -40,6 +38,7 @@ import AppStatusOverlays from '../features/app/AppStatusOverlays.jsx';
 
 export default function App() {
   // Состояние приложения сгруппировано по крупным функциональным областям.
+  const coreState = useAppCoreState();
   const {
     tab, setTab, homeExitArmed, setHomeExitArmed, showCatalogTopButton,
     searchOpen, setSearchOpen, mobileMenu, setMobileMenu,
@@ -70,7 +69,8 @@ export default function App() {
     publicationStatsLoading, setPublicationStatsLoading, editingPublication, setEditingPublication,
     editDraft, setEditDraft, editImageFile, setEditImageFile,
     editImagePreview, setEditImagePreview, editSubmitting, setEditSubmitting,
-  } = useAppCoreState();
+  } = coreState;
+  const workflowState = useAppWorkflowState();
   const {
     add, setAdd, connectedCommunities, setConnectedCommunities,
     connectedCommunitiesOpen, setConnectedCommunitiesOpen, connectedCommunitiesLoading, setConnectedCommunitiesLoading,
@@ -97,7 +97,7 @@ export default function App() {
     surpriseState, setSurpriseState,
     surpriseWindowRef, surpriseWinnerRef, surprisePopupRef,
     voteNoticeIds, setVoteNoticeIds, notesDeleting, setNotesDeleting,
-  } = useAppWorkflowState();
+  } = workflowState;
   const supportState = useAppSupportState();
   const initData = tg?.initData || '';
   const telegramUser = tg?.initDataUnsafe?.user || null;
@@ -187,21 +187,13 @@ export default function App() {
     },
   });
 
-  const { loadMe, loadAdmin, loadSupportTickets } = useAppDataLoaders({
-    api, initData, me, canManage, loadPromotionAdmin,
-    setMe, setSupportTickets, setSupportUnread,
-    setQueue, setStats, setAdminItems, setSupportAdminTickets,
-    setSupportAdminUnread, setSupportLoading,
+  const {
+    loadMe, loadAdmin, loadSupportTickets, refresh, reloadEverything,
+  } = useAppDataRuntime({
+    api, initData, coreState, workflowState, supportState,
+    canManage, isStaff, loadPromotionAdmin, loadPublic, loadPromotions,
   });
 
-  // ── 7. Техническая поддержка ────────────────────────────────────────
-  const refresh = useAppRefresh({
-    api, initData, loadPublic, loadMe, loadPromotions,
-    setRefreshing, setLoading, setError, setSubscription, setMe,
-  });
-
-  // ── 10. Действия пользователя и работа с сообществами ────────────────
-  const reloadEverything = useAppReload({ loadPublic, initData, loadMe, isStaff, loadAdmin });
 
   const { openAdminEdit, openEditPublication, uploadEditAvatar, submitCommunityEdit } = useAppPublicationFeatures({
     api, notify, supabase, editingPublication, editDraft, editImageFile, adminEditReason,
