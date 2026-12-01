@@ -4,16 +4,11 @@ import { STAFF, REPORT_CATEGORIES } from '../config/appConfig.js';
 import { fmt, parseTelegramLink } from '../utils/telegram.js';
 import { SubscriptionGate } from '../components/common/AppOverlays.jsx';
 import useCommunityPresentation from '../features/communities/hooks/useCommunityPresentation.js';
-import useCatalogData from '../features/catalog/useCatalogData.js';
 import useCatalogViewData from '../features/catalog/useCatalogViewData.js';
 import useSupportState from '../features/support/useSupportState.js';
-import usePromoPostActions from '../features/promotions/usePromoPostActions.js';
-import usePromotionManagement from '../features/promotions/usePromotionManagement.js';
-import useCommunityEditFlow from '../features/communities/hooks/useCommunityEditFlow.js';
 import useAppNavigation from '../features/navigation/useAppNavigation.js';
 import useNotificationSync from '../features/notifications/useNotificationSync.js';
 import useTelegramActions from '../features/telegram/useTelegramActions.js';
-import useSectionNavigation from '../features/navigation/useSectionNavigation.js';
 import useAppRefresh from '../features/app/useAppRefresh.js';
 import useAppLifecycle from '../features/app/useAppLifecycle.js';
 import useAppDataLoaders from '../features/app/useAppDataLoaders.js';
@@ -36,6 +31,9 @@ import useTransientUiState from '../features/app/useTransientUiState.js';
 import useAppCommunityFeatures from '../features/app/useAppCommunityFeatures.js';
 import useAppAdminFeatures from '../features/app/useAppAdminFeatures.js';
 import useAppSupportFeatures from '../features/app/useAppSupportFeatures.js';
+import useAppCatalogFeatures from '../features/app/useAppCatalogFeatures.js';
+import useAppPromotionFeatures from '../features/app/useAppPromotionFeatures.js';
+import useAppPublicationFeatures from '../features/app/useAppPublicationFeatures.js';
 import AppHeader from '../features/app/AppHeader.jsx';
 import AppBottomNavigation from '../features/navigation/AppBottomNavigation.jsx';
 import AppModalLayer from '../features/app/AppModalLayer.jsx';
@@ -195,41 +193,41 @@ export default function App() {
     api, initData, tg, notify,
   });
 
-  const { loadPublic, loadLeaderboard } = useCatalogData({
-    supabase,
-    query,
-    category,
-    sort,
-    leaderboardMetric,
-    leaderboardPeriod,
-    setCategories,
-    setCommunities,
-    setMedia,
-    setLeaderboard,
-    setLeaderboardLoading,
-  });
-
-  const { openHome, openCategories } = useSectionNavigation({
-    tab, query, loadPublic, notify, setTab, setQuery, setCategory, setSort,
+  const {
+    loadPublic, loadLeaderboard, openHome, openCategories,
+  } = useAppCatalogFeatures({
+    catalog: {
+      supabase, query, category, sort, leaderboardMetric, leaderboardPeriod,
+      setCategories, setCommunities, setMedia, setLeaderboard, setLeaderboardLoading,
+    },
+    navigation: { tab, query, notify, setTab, setQuery, setCategory, setSort },
   });
 
   const {
     loadPromotions, loadPromotionAdmin, removePromotion, fetchPromotionTelegramInfo,
     startPromotionPurchase, createAdminPromotion, openPromotionAdminDetail,
     updateAdminPromotion, confirmPromotionAdminAction,
-  } = usePromotionManagement({
-    api, notify, initData, me, tg, supabase,
-    promotionTelegramLink, promotionCommunityId, promotionDuration,
-    promotionAdminCommunityId, promotionAdminDuration, promotionAdminAllowReplacement,
-    promotionAdminSelected, promotionAdminDayDelta, promotionAdminForeverDraft,
-    promotionAdminFiniteDays, promotionAdminConfirm, promotionAdminConfirming,
-    setActivePromotions, setPromotionAdminRows, setPromotionAdminSelected,
-    setPromotionAdminConfirm, setPromotionPreviewLoading, setPromotionPreview,
-    setPromotionAvatarPath, setPromotionCommunityId, setPromotionPreviewMessage,
-    setPromotionPurchasing, setPromotionOpen, setPromotionAdminSaving,
-    setPromotionAdminCommunityId, setPromotionAdminAllowReplacement,
-    setPromotionAdminDayDelta, setPromotionAdminForeverDraft, setPromotionAdminFiniteDays,
-    setPromotionAdminConfirming,
+    openPromoPostForCommunity, startPromoPost, choosePromoPostChat, publishPromoPost,
+  } = useAppPromotionFeatures({
+    promotion: {
+      api, notify, initData, me, tg, supabase,
+      promotionTelegramLink, promotionCommunityId, promotionDuration,
+      promotionAdminCommunityId, promotionAdminDuration, promotionAdminAllowReplacement,
+      promotionAdminSelected, promotionAdminDayDelta, promotionAdminForeverDraft,
+      promotionAdminFiniteDays, promotionAdminConfirm, promotionAdminConfirming,
+      setActivePromotions, setPromotionAdminRows, setPromotionAdminSelected,
+      setPromotionAdminConfirm, setPromotionPreviewLoading, setPromotionPreview,
+      setPromotionAvatarPath, setPromotionCommunityId, setPromotionPreviewMessage,
+      setPromotionPurchasing, setPromotionOpen, setPromotionAdminSaving,
+      setPromotionAdminCommunityId, setPromotionAdminAllowReplacement,
+      setPromotionAdminDayDelta, setPromotionAdminForeverDraft, setPromotionAdminFiniteDays,
+      setPromotionAdminConfirming,
+    },
+    promoPost: {
+      api, notify, promoPostCommunity, setPromoPostChats, setPromoPostChatId,
+      setPromoPostText, setPromoPostStep, setPromoPostLoading, setPromoPostPublishing,
+      setPromoPostResult, setPromoPostOpen, setPromoPostCommunity,
+    },
   });
 
   const { loadMe, loadAdmin, loadSupportTickets } = useAppDataLoaders({
@@ -248,21 +246,13 @@ export default function App() {
   // ── 10. Действия пользователя и работа с сообществами ────────────────
   const reloadEverything = useAppReload({ loadPublic, initData, loadMe, isStaff, loadAdmin });
 
-  const { openAdminEdit, openEditPublication, uploadEditAvatar, submitCommunityEdit } = useCommunityEditFlow({
+  const { openAdminEdit, openEditPublication, uploadEditAvatar, submitCommunityEdit } = useAppPublicationFeatures({
     api, notify, supabase, editingPublication, editDraft, editImageFile, adminEditReason,
     selectedPublication, setEditingPublication, setEditDraft, setEditImageFile,
     setEditImagePreview, setEditSubmitting, setAdminEditReason, setDetails,
     setSelectedPublication, reloadEverything,
   });
 
-
-  const {
-    openPromoPostForCommunity, startPromoPost, choosePromoPostChat, publishPromoPost,
-  } = usePromoPostActions({
-    api, notify, promoPostCommunity, setPromoPostChats, setPromoPostChatId,
-    setPromoPostText, setPromoPostStep, setPromoPostLoading, setPromoPostPublishing,
-    setPromoPostResult, setPromoPostOpen, setPromoPostCommunity,
-  });
 
   const {
     changeVote, changeFavorite, openCommunity,
