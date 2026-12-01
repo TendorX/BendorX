@@ -73,21 +73,21 @@ test('promotion activation creates durable notification jobs with leased retry R
   assert.ok(activated >= 0);
   assert.ok(settle.indexOf("'buyer_promotion_activated'") > activated);
   assert.ok(settle.indexOf("'admin_promotion_activated'") > activated);
-  assert.match(sql, /CREATE TABLE IF NOT EXISTS private\.promotion_payment_outbox/);
-  assert.match(sql, /FOR UPDATE SKIP LOCKED/);
-  assert.match(sql, /tx_promotion_outbox_claim/);
-  assert.match(sql, /tx_promotion_outbox_sent/);
-  assert.match(sql, /tx_promotion_outbox_failed/);
-  assert.match(sql, /ON CONFLICT \(event_key\) DO NOTHING/);
-  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.tx_promotion_payment_create/);
-  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.tx_promotion_payment_invoice_failed/);
+  assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS private.promotion_payment_outbox'));
+  assert.ok(sql.includes('FOR UPDATE SKIP LOCKED'));
+  assert.ok(sql.includes('tx_promotion_outbox_claim'));
+  assert.ok(sql.includes('tx_promotion_outbox_sent'));
+  assert.ok(sql.includes('tx_promotion_outbox_failed'));
+  assert.ok(sql.includes('ON CONFLICT (event_key) DO NOTHING'));
+  assert.ok(sql.includes('GRANT EXECUTE ON FUNCTION public.tx_promotion_payment_create'));
+  assert.ok(sql.includes('GRANT EXECUTE ON FUNCTION public.tx_promotion_payment_invoice_failed'));
 });
 
 test('payment webhook drains the outbox instead of sending notifications inline', async () => {
   const source = await read('supabase/functions/bot-webhook/payments.ts');
-  assert.match(source, /rpc\/tx_promotion_outbox_claim/);
-  assert.match(source, /rpc\/tx_promotion_outbox_sent/);
-  assert.match(source, /rpc\/tx_promotion_outbox_failed/);
-  assert.match(source, /p_buyer_chat_id: buyerChatId/);
-  assert.doesNotMatch(source, /telegram\(token, "sendMessage"/);
+  assert.ok(source.includes('rpc/tx_promotion_outbox_claim'));
+  assert.ok(source.includes('rpc/tx_promotion_outbox_sent'));
+  assert.ok(source.includes('rpc/tx_promotion_outbox_failed'));
+  assert.ok(source.includes('p_buyer_chat_id: buyerChatId'));
+  assert.ok(!source.includes('telegram(token, "sendMessage"'));
 });
