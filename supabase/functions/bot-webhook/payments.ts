@@ -78,7 +78,7 @@ async function findRefundInStarHistory(token: string, chargeId: string, userId: 
   return "incomplete" as const;
 }
 
-async function processPromotionRefunds(token: string) {
+export async function processPromotionRefunds(token: string) {
   const claims = await dbRequest("rpc/tx_promotion_refund_claim", "POST", {
     p_limit: 10,
     p_lease_seconds: 180,
@@ -135,7 +135,7 @@ async function processPromotionRefunds(token: string) {
   }
 }
 
-async function drainPromotionOutbox(token: string) {
+export async function drainPromotionOutbox(token: string) {
   const events = await dbRequest("rpc/tx_promotion_outbox_claim", "POST", { p_limit: 20, p_lease_seconds: 120 });
   if (!Array.isArray(events)) throw new Error("Promotion notification outbox returned an invalid batch");
   const moscowDate = (value: unknown) => {
