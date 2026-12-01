@@ -9,12 +9,13 @@ type StaffContext = {
   body: any;
   displayName: string;
   sendAdminReport: (eventName: string, message: string) => Promise<void>;
+  rpc: (functionName: string, args: Record<string, unknown>) => Promise<any>;
 };
 
 /** Поиск пользователей и управление ролями персонала. */
 export async function handleStaffAction(
   action: string,
-  { db, tid, body, displayName, sendAdminReport }: StaffContext,
+  { db, tid, body, displayName, sendAdminReport, rpc }: StaffContext,
 ): Promise<{ handled: boolean; data?: any }> {
   let data: any;
 
@@ -64,31 +65,13 @@ export async function handleStaffAction(
       }
 
       case "staff_set_role": {
-        const { data: actor, error: actorError } = await db
-          .from("profiles").select("role,banned").eq("tid", tid).maybeSingle();
-        if (actorError || actor?.role !== "master_admin" || actor?.banned) {
-          throw new ApiError(403, "Выдавать и снимать роли может только главный администратор");
-        }
         const targetTid = positiveInteger(body.target_tid);
         const nextRole = cleanText(body.role, 20);
-        if (!["user", "admin", "moderator"].includes(nextRole)) {
-          throw new ApiError(400, "Недопустимая роль");
-        }
-        if (targetTid === tid) throw new ApiError(400, "Нельзя изменить собственную роль из этой панели");
-        const { data: target, error: targetError } = await db
-          .from("profiles").select("tid,name,username,role").eq("tid", targetTid).maybeSingle();
-        if (targetError) throw new ApiError(500, "Не удалось проверить пользователя");
-        if (!target) throw new ApiError(404, "Пользователь не найден");
-        if (target.role === "master_admin") throw new ApiError(403, "Нельзя изменить роль главного администратора");
-        const { error: updateError } = await db.from("profiles").update({ role: nextRole }).eq("tid", targetTid);
-        if (updateError) throw new ApiError(500, "Не удалось изменить роль пользователя");
-        const { error: auditError } = await db.from("audit_log").insert({
-          actor_tid: tid,
-          action: "staff_role_change",
-          target: "user:" + targetTid,
-          details: { from: target.role, to: nextRole, username: target.username ?? null }
-        });
-        if (auditError) console.error("Staff role audit write failed:", auditError.code);
+        const target = await rpc("tx_staff_set_role", {
+          p_actor: tid,
+          p_target: targetTid,
+          p_role: nextRole,
+        }) as { tid: number; name: string; username: string | null; from_role: string; role: string };
         const roleLabels: Record<string, string> = {
           user: "пользователь",
           moderator: "модератор",
@@ -100,7 +83,7 @@ export async function handleStaffAction(
           "Пользователь: " + cleanText(target.name || "Пользователь", 80),
           ...(target.username ? ["Username: @" + cleanText(target.username, 32)] : []),
           "Telegram ID: " + targetTid,
-          "Прежняя роль: " + (roleLabels[target.role] || target.role),
+          "Прежняя роль: " + (roleLabels[target.from_role] || target.from_role),
           "Новая роль: " + (roleLabels[nextRole] || nextRole),
           "",
           "Кто изменил: главный администратор " + displayName,
