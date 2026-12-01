@@ -83,13 +83,16 @@ supabase/
 │   │   └── handlers/
 │   │       ├── community-actions.ts
 │   │       ├── community-admin.ts
+│   │       ├── connected-chats.ts
 │   │       ├── community-submissions.ts
 │   │       ├── connected-chats.ts
 │   │       ├── moderation.ts
 │   │       ├── notifications.ts
 │   │       ├── promotions-admin.ts
 │   │       ├── promotions-public.ts
+│   │       ├── promotions-public.ts
 │   │       ├── staff.ts
+│   │       ├── storage.ts
 │   │       ├── storage.ts
 │   │       ├── support.ts
 │   │       └── telegram-preview.ts
