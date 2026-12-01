@@ -8,15 +8,8 @@ import useAppWorkflowState from '../features/app/useAppWorkflowState.js';
 import useAppSupportState from '../features/app/useAppSupportState.js';
 import useAppViewFeatures from '../features/app/useAppViewFeatures.js';
 import { buildAppScreenProps, buildAppModalLayerProps } from '../features/app/appViewProps.js';
-import useAppLifecycle from '../features/app/useAppLifecycle.js';
-import useAppCommunityFeatures from '../features/app/useAppCommunityFeatures.js';
-import useAppAdminFeatures from '../features/app/useAppAdminFeatures.js';
-import useAppSupportFeatures from '../features/app/useAppSupportFeatures.js';
-import useAppCatalogFeatures from '../features/app/useAppCatalogFeatures.js';
-import useAppPromotionFeatures from '../features/app/useAppPromotionFeatures.js';
-import useAppPublicationFeatures from '../features/app/useAppPublicationFeatures.js';
-import useAppDataRuntime from '../features/app/useAppDataRuntime.js';
 import useAppRuntimeServices from '../features/app/useAppRuntimeServices.js';
+import useAppFeatureActions from '../features/app/useAppFeatureActions.js';
 import AppHeader from '../features/app/AppHeader.jsx';
 import AppBottomNavigation from '../features/navigation/AppBottomNavigation.jsx';
 import AppModalLayer from '../features/app/AppModalLayer.jsx';
@@ -134,125 +127,27 @@ export default function App() {
     tg, initData, api, notify,
   });
 
+  const featureActions = useAppFeatureActions({
+    coreState, workflowState, supportState, api, notify, initData, tg, supabase,
+    votedIds, favoriteIds, isStaff,
+  });
   const {
     loadPublic, loadLeaderboard, openHome, openCategories,
-  } = useAppCatalogFeatures({
-    catalog: {
-      supabase, query, category, sort, leaderboardMetric, leaderboardPeriod,
-      setCategories, setCommunities, setMedia, setLeaderboard, setLeaderboardLoading,
-    },
-    navigation: { tab, query, notify, setTab, setQuery, setCategory, setSort },
-  });
-
-  const {
     loadPromotions, loadPromotionAdmin, removePromotion, fetchPromotionTelegramInfo,
     startPromotionPurchase, createAdminPromotion, openPromotionAdminDetail,
     updateAdminPromotion, confirmPromotionAdminAction,
     openPromoPostForCommunity, startPromoPost, choosePromoPostChat, publishPromoPost,
-  } = useAppPromotionFeatures({
-    promotion: {
-      api, notify, initData, me, tg, supabase,
-      promotionTelegramLink, promotionCommunityId, promotionDuration,
-      promotionAdminCommunityId, promotionAdminDuration, promotionAdminAllowReplacement,
-      promotionAdminSelected, promotionAdminDayDelta, promotionAdminForeverDraft,
-      promotionAdminFiniteDays, promotionAdminConfirm, promotionAdminConfirming,
-      setActivePromotions, setPromotionAdminRows, setPromotionAdminSelected,
-      setPromotionAdminConfirm, setPromotionPreviewLoading, setPromotionPreview,
-      setPromotionAvatarPath, setPromotionCommunityId, setPromotionPreviewMessage,
-      setPromotionPurchasing, setPromotionOpen, setPromotionAdminSaving,
-      setPromotionAdminCommunityId, setPromotionAdminAllowReplacement,
-      setPromotionAdminDayDelta, setPromotionAdminForeverDraft, setPromotionAdminFiniteDays,
-      setPromotionAdminConfirming,
-    },
-    promoPost: {
-      api, notify, promoPostCommunity, setPromoPostChats, setPromoPostChatId,
-      setPromoPostText, setPromoPostStep, setPromoPostLoading, setPromoPostPublishing,
-      setPromoPostResult, setPromoPostOpen, setPromoPostCommunity,
-    },
-  });
-
-  const {
     loadMe, loadAdmin, loadSupportTickets, refresh, reloadEverything,
-  } = useAppDataRuntime({
-    api, initData, coreState, workflowState, supportState,
-    canManage, isStaff, loadPromotionAdmin, loadPublic, loadPromotions,
-  });
-
-
-  const { openAdminEdit, openEditPublication, uploadEditAvatar, submitCommunityEdit } = useAppPublicationFeatures({
-    api, notify, supabase, editingPublication, editDraft, editImageFile, adminEditReason,
-    selectedPublication, setEditingPublication, setEditDraft, setEditImageFile,
-    setEditImagePreview, setEditSubmitting, setAdminEditReason, setDetails,
-    setSelectedPublication, reloadEverything,
-  });
-
-
-  const {
-    changeVote, changeFavorite, openCommunity,
-    loadConnectedCommunities, selectConnectedCommunity, fetchTelegramInfo, submitCommunity,
-  } = useAppCommunityFeatures({
-    communityActions: {
-      api, initData, votedIds, favoriteIds, setMe, setVoteNoticeIds, setDetails,
-      notify, reloadEverything, loadMe,
-    },
-    addCommunityFlow: {
-      api, notify, supabase, add, setAdd, imageFile, setImageFile, setImagePreview,
-      privateCommunityChatId, setPrivateCommunityChatId, connectedCommunityChatId,
-      setConnectedCommunityChatId, setAddCategoriesOpen, setSubmitting, reloadEverything,
-      setTab, setPromoPostCommunity, setPromoPostChats, setPromoPostChatId,
-      setPromoPostText, setPromoPostResult, setPromoPostStep, setPromoPostOpen,
-      telegramPreviewRequestRef, setFetchingTelegramInfo, setTelegramInfoLoaded,
-      setTelegramAvatarLoaded, setConnectedCommunitiesLoading, setConnectedCommunitiesOpen,
-      setConnectedCommunities,
-    },
-  });
-
-  const {
+    openAdminEdit, openEditPublication, uploadEditAvatar, submitCommunityEdit,
+    changeVote, changeFavorite, openCommunity, loadConnectedCommunities,
+    selectConnectedCommunity, fetchTelegramInfo, submitCommunity,
     moderate, openCommunityReport, startOwnerCommunityRequest, submitCommunityReport,
     resolveCommunityReport, moderateEdit, openCommunityAction, adminDelete, adminFreeze,
     adminRestore, adminPurge, submitCommunityAction, openAdminCommunity,
     setAdminOwnerVerified, openPublication, filteredAdminItems, adminCommunityCounts,
     loadStaff, searchStaff, changeStaffRole,
-  } = useAppAdminFeatures({
-    moderation: {
-      api, notify, reloadEverything, setRejecting, setRejectReason, setSelectedQueueItem,
-      details, setDetails, setReportCategory, setReportReason, setReportMode, setReportOpen,
-      setSupportSelectedTicketId, setSupportCategory, setSupportSubject, setSupportMessage,
-      setSupportCreateOpen, setTab, reportSubmitting, setReportSubmitting, reportCategory,
-      reportReason, reportReviewComment, setReportReviewComment, setReportActionItem,
-      setReportActionReason, communityAction, communityActionReason, setCommunityAction,
-      setCommunityActionReason, setCommunityActionSaving,
-    },
-    communityAdmin: {
-      api, notify, me, ownerVerifiedSaving, setOwnerVerifiedSaving,
-      setDetails, setAdminInsights, setAdminInsightsLoading, setAdminItems,
-      setSelectedPublication, setPublicationStats, setPublicationStatsLoading, setTab,
-    },
-    communityData: [adminItems, adminCommunityTab, adminCommunityQuery],
-    staff: {
-      api, notify, initData, me, staffQuery, setStaffQuery, setStaffResult, setStaffMembers,
-      setStaffLoading, setStaffSaving, loadMe,
-    },
-  });
-
-  useAppLifecycle({
-    tg, refresh, initData, loadPromotions, details, setDetails, tab,
-    loadAdmin, isStaff, me, loadStaff, loadLeaderboard, notify, loadSupportTickets,
-  });
-
-  // Уведомления, поддержка и административные экраны.
-
-  const {
     supportActions, deleteAllNotes, supportStatusLabel, supportCategoryLabel,
-  } = useAppSupportFeatures({
-    support: { api, notify, initData, isStaff, loadSupportTickets, loadAdmin, state: supportState },
-    notifications: { api, loadMe, notify, setNotesDeleting },
-  });
-
-  const {
-    openSupportTicket, openAdminSupportTicket, createSupportTicket,
-    replySupportTicket, replyAdminSupportTicket, setAdminSupportStatus,
-  } = supportActions;
+  } = featureActions;
 
   const appContent = subscription?.subscribed ? (
     <AppScreenRenderer
