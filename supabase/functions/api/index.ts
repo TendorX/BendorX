@@ -88,6 +88,17 @@ function cleanText(value: unknown, maxLength: number) {
     .slice(0, maxLength);
 }
 
+function cleanWebsiteUrl(value: unknown) {
+  const raw = cleanText(value, 500);
+  if (!raw) return null;
+  let parsed: URL;
+  try { parsed = new URL(raw); } catch { throw new ApiError(400, "Укажите полную ссылку на сайт, начиная с https://"); }
+  if (parsed.protocol !== "https:" || !parsed.hostname || parsed.username || parsed.password) {
+    throw new ApiError(400, "Ссылка на сайт должна быть безопасной HTTPS-ссылкой.");
+  }
+  return parsed.toString();
+}
+
 function positiveInteger(value: unknown) {
   const number = Number(value);
 
@@ -736,6 +747,15 @@ Deno.serve(async (req: Request) => {
       }
 
 
+      case "community_website": {
+        const communityId = positiveInteger(body.id);
+        const { data: community, error } = await db.from("communities")
+          .select("website_url").eq("id", communityId).eq("status", "approved").is("deleted_at", null).maybeSingle();
+        if (error) throw new ApiError(500, "Не удалось загрузить ссылку на сайт.");
+        data = { website_url: community?.website_url || "" };
+        break;
+      }
+
       case "active_promotions": {
         const now = new Date().toISOString();
         await db.from("promotions").update({ status: "expired" })
@@ -743,7 +763,7 @@ Deno.serve(async (req: Request) => {
         await db.from("promotions").update({ status: "failed" })
           .eq("status", "pending").lte("expires_at", now);
         const { data: active, error: activeError } = await db.from("promotions")
-          .select("id,community_id,duration_days,slot_number,starts_at,ends_at,stars_amount,channel_title,channel_username,channel_link,channel_description,channel_kind,channel_avatar_path,community:communities(id,title,username,link,description,kind,avatar_path,card_theme,card_emoji,card_frame,clicks,status,deleted_at)")
+          .select("id,community_id,duration_days,slot_number,starts_at,ends_at,stars_amount,channel_title,channel_username,channel_link,channel_description,channel_kind,channel_avatar_path,community:communities(id,title,username,link,website_url,description,kind,avatar_path,card_theme,card_emoji,card_frame,clicks,status,deleted_at)")
           .eq("status", "active")
           .or("ends_at.is.null,ends_at.gt." + now)
           .order("slot_number", { ascending: true }).limit(5);
@@ -1324,6 +1344,7 @@ Deno.serve(async (req: Request) => {
           kind: cleanText(body.kind, 12),
           category_ids: categories,
           avatar_path: avatar || null,
+          website_url: cleanWebsiteUrl(body.website_url),
         };
         data = await rpc("tx_submit_community_edit", {
           p_tid: tid,
@@ -1404,6 +1425,7 @@ Deno.serve(async (req: Request) => {
 
       case "submit": {
         const submittedLink = cleanText(body.link, 300);
+        const websiteUrl = cleanWebsiteUrl(body.website_url);
         const privateChatId = body.private_chat_id ? String(body.private_chat_id) : "";
         const connectedChatId = body.connected_chat_id ? String(body.connected_chat_id) : privateChatId;
         let botVerifiedConnection = false;
@@ -1562,7 +1584,7 @@ Deno.serve(async (req: Request) => {
         const communityKind = body.kind === "channel" ? "channel" : "group";
         const { error: designError, count: designCount } = await db
           .from("communities")
-          .update({ card_theme: cardTheme, card_frame: cardFrame, card_emoji: cardEmoji, kind: communityKind }, { count: "exact" })
+          .update({ card_theme: cardTheme, card_frame: cardFrame, card_emoji: cardEmoji, kind: communityKind, website_url: websiteUrl }, { count: "exact" })
           .eq("id", communityId)
           .eq("owner_tid", tid);
 
@@ -2256,7 +2278,7 @@ Deno.serve(async (req: Request) => {
         await db.from("promotions").update({ status: "expired" }).eq("status", "active").not("ends_at", "is", null).lte("ends_at", now);
         await db.from("promotions").update({ status: "failed" }).eq("status", "pending").lte("expires_at", now);
         const { data: rows, error } = await db.from("promotions")
-          .select("id,community_id,telegram_user_id,duration_days,stars_amount,status,created_at,paid_at,starts_at,ends_at,slot_number,channel_title,channel_username,channel_link,allow_paid_replacement,preempted_by_promotion_id,return_slot_number,preempted_at,community:communities(id,title,username,link,description,kind,avatar_path,card_theme,card_emoji,card_frame,clicks,status,deleted_at)")
+          .select("id,community_id,telegram_user_id,duration_days,stars_amount,status,created_at,paid_at,starts_at,ends_at,slot_number,channel_title,channel_username,channel_link,allow_paid_replacement,preempted_by_promotion_id,return_slot_number,preempted_at,community:communities(id,title,username,link,website_url,description,kind,avatar_path,card_theme,card_emoji,card_frame,clicks,status,deleted_at)")
           .order("created_at", { ascending: false }).limit(100);
         if (error) throw new ApiError(500, "Не удалось загрузить управление баннерами.");
         data = rows ?? [];
@@ -2751,7 +2773,7 @@ Deno.serve(async (req: Request) => {
         const { data: actor, error: actorError } = await db.from("profiles").select("role,banned,name,username").eq("tid", tid).maybeSingle();
         if (actorError || !actor || actor.banned || !["master_admin", "admin", "moderator"].includes(actor.role)) throw new ApiError(403, "Недостаточно прав");
         const { data: current, error: currentError } = await db.from("communities")
-          .select("id,title,description,kind,category_id,category_ids,avatar_path,username,link,status,deleted_at")
+          .select("id,title,description,kind,category_id,category_ids,avatar_path,username,link,website_url,status,deleted_at")
           .eq("id", communityId).maybeSingle();
         if (currentError || !current) throw new ApiError(404, "Сообщество не найдено");
         if (current.deleted_at || current.status === "deleted") throw new ApiError(400, "Сначала восстанови сообщество из архива.");
@@ -2766,12 +2788,13 @@ Deno.serve(async (req: Request) => {
           category_id: categories[0],
           category_ids: categories,
           avatar_path: avatarPath,
+          website_url: cleanWebsiteUrl(body.website_url),
         };
         const { data: updatedCommunity, error: updateError } = await db.from("communities")
           .update(changes)
           .eq("id", communityId)
           .is("deleted_at", null)
-          .select("id,title,description,kind,category_id,category_ids,avatar_path")
+          .select("id,title,description,kind,category_id,category_ids,avatar_path,website_url")
           .maybeSingle();
         if (updateError || !updatedCommunity) {
           console.error("Admin community edit was not confirmed:", {
