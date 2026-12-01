@@ -35,36 +35,20 @@ export async function handlePromotionAdminAction(
         break;
       }
       case "promotion_admin_create": {
-        const { data: actor, error: actorError } = await db.from("profiles").select("role,banned").eq("tid", tid).maybeSingle();
-        if (actorError || !actor || actor.banned || !["master_admin", "admin"].includes(actor.role)) throw new ApiError(403, "Добавлять баннеры могут только администраторы.");
         await expirePromotionRecords(db);
         const communityId = positiveInteger(body.community_id);
         const durationDays = Number(body.duration_days);
         if (![0, 1, 3, 7].includes(durationDays)) throw new ApiError(400, "Выберите срок 1, 3, 7 дней или навсегда.");
-        const { data: community, error: communityError } = await db.from("communities")
-          .select("id,title,status,deleted_at").eq("id", communityId).eq("status", "approved").is("deleted_at", null).maybeSingle();
-        if (communityError) throw new ApiError(500, "Не удалось проверить сообщество.");
-        if (!community) throw new ApiError(400, "Можно добавить только одобренное и активное сообщество.");
-        const now = new Date();
-        const { data: created, error } = await db.from("promotions").insert({
-          community_id: communityId, telegram_user_id: tid, duration_days: durationDays, stars_amount: 0,
-          invoice_payload: "bendorx_admin_manual_" + crypto.randomUUID(), status: "active",
-          allow_paid_replacement: body.allow_paid_replacement === true,
-          paid_at: now.toISOString(), starts_at: now.toISOString(),
-          ends_at: durationDays === 0 ? null : new Date(now.getTime() + durationDays * 86400000).toISOString(),
-        }).select("id,slot_number").single();
-        if (error || !created) {
-          const message = String(error?.message || "");
-          if (message.includes("PROMOTION_ADMIN_SLOT_OCCUPIED")) throw new ApiError(409, "Четвёртая позиция уже занята рекламой. Освободите её, чтобы добавить админский баннер.");
-          if (error?.code === "23505" || message.includes("PROMOTION_SLOTS_FULL")) throw new ApiError(409, "Все пять рекламных мест заняты.");
-          throw new ApiError(500, "Не удалось добавить баннер.");
-        }
-        data = created;
+        data = await rpc("tx_admin_create_promotion", {
+          p_actor: tid,
+          p_community_id: communityId,
+          p_duration_days: durationDays,
+          p_allow_paid_replacement: body.allow_paid_replacement === true,
+          p_invoice_payload: "bendorx_admin_manual_" + crypto.randomUUID(),
+        });
         break;
       }
       case "promotion_admin_update": {
-        const { data: actor, error: actorError } = await db.from("profiles").select("role,banned").eq("tid", tid).maybeSingle();
-        if (actorError || !actor || actor.banned || !["master_admin", "admin"].includes(actor.role)) throw new ApiError(403, "Редактировать баннеры могут только администраторы.");
         await expirePromotionRecords(db);
         const promotionId = positiveInteger(body.id);
         const adjustDays = Number(body.adjust_days ?? 0);
@@ -88,17 +72,14 @@ export async function handlePromotionAdminAction(
           nextEndsAt = new Date(nextEnd).toISOString();
           nextDurationDays = Math.max(1, Math.ceil((nextEnd - new Date(startsAt).getTime()) / 86400000));
         }
-        let updateQuery = db.from("promotions").update({
-          duration_days: nextDurationDays,
-          ends_at: nextEndsAt,
-        }).eq("id", promotionId).eq("status", "active").eq("duration_days", current.duration_days);
-        updateQuery = current.ends_at === null
-          ? updateQuery.is("ends_at", null)
-          : updateQuery.eq("ends_at", current.ends_at);
-        const { data: updated, error } = await updateQuery.select("id").maybeSingle();
-        if (error) throw new ApiError(500, "Не удалось обновить срок баннера.");
-        if (!updated) throw new ApiError(409, "Размещение уже завершилось или было изменено. Обновите список.");
-        data = true;
+        data = await rpc("tx_admin_update_promotion", {
+          p_actor: tid,
+          p_promotion_id: promotionId,
+          p_expected_duration_days: current.duration_days,
+          p_expected_ends_at: current.ends_at,
+          p_next_duration_days: nextDurationDays,
+          p_next_ends_at: nextEndsAt,
+        });
         break;
       }
 
