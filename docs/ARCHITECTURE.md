@@ -34,6 +34,8 @@ src/
 │   │   └── hooks/
 │   │       ├── useCommunityActions.js
 │   │       └── useCommunityPresentation.js
+│   ├── profile/
+│   │   └── PublicationAnalyticsPage.jsx
 │   ├── home/
 │   │   └── HomePage.jsx
 │   ├── rating/
@@ -77,6 +79,7 @@ supabase/
 │   ├── api/
 │   │   ├── index.ts            # Проверка запроса, Telegram auth и маршрутизация
 │   │   └── handlers/
+│   │       ├── community-actions.ts
 │   │       ├── community-admin.ts
 │   │       ├── community-submissions.ts
 │   │       ├── moderation.ts
