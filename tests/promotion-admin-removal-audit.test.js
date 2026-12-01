@@ -33,13 +33,13 @@ test('admin promotion RPCs lock actor authorization and write audit records in t
     assert.notEqual(start, -1, name + ' function must exist');
     const end = sql.indexOf('$function$;', start);
     const fn = sql.slice(start, end);
-    assert.match(fn, /role IN \\('master_admin', 'admin'\\)/);
-    assert.match(fn, /AND NOT banned[\\s\\S]*FOR UPDATE/);
+    assert.match(fn, /role IN \('master_admin', 'admin'\)/);
+    assert.match(fn, /AND NOT banned[\s\S]*FOR UPDATE/);
     assert.ok(fn.indexOf('FOR UPDATE;') < fn.indexOf('INSERT INTO public.audit_log'));
     assert.ok(fn.includes('promotion_'));
     assert.ok(fn.includes('INSERT INTO public.audit_log'));
   }
-  assert.match(sql, /REVOKE ALL ON FUNCTION public\\.tx_admin_create_promotion[\\s\\S]*FROM PUBLIC, anon, authenticated/);
-  assert.match(sql, /REVOKE ALL ON FUNCTION public\\.tx_admin_update_promotion[\\s\\S]*FROM PUBLIC, anon, authenticated/);
-  assert.match(sql, /REVOKE ALL ON FUNCTION public\\.tx_admin_remove_promotion[\\s\\S]*FROM PUBLIC, anon, authenticated/);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.tx_admin_create_promotion[\s\S]*FROM PUBLIC, anon, authenticated/);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.tx_admin_update_promotion[\s\S]*FROM PUBLIC, anon, authenticated/);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.tx_admin_remove_promotion[\s\S]*FROM PUBLIC, anon, authenticated/);
 });
