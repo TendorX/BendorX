@@ -43,6 +43,8 @@ test('successful payment is journaled before checking whether promotion can stil
   assert.match(settle, /payment_state = 'refund_pending'/);
   assert.match(settle, /v_promotion\.expires_at <= now\(\)/);
   assert.match(settle, /v_community\.status <> 'approved'/);
+  assert.ok(settle.indexOf('FROM public.communities') < settle.indexOf('FROM public.promotions'));
+  assert.match(settle, /Lock the parent community before its promotion row/);
   assert.match(settle, /detail = 'ledger_entry_missing'/);
   assert.match(settle, /detail = 'charge_id_conflict'/);
 });
