@@ -7,7 +7,7 @@ import useAppCoreState from '../features/app/useAppCoreState.js';
 import useAppWorkflowState from '../features/app/useAppWorkflowState.js';
 import useAppSupportState from '../features/app/useAppSupportState.js';
 import useAppViewFeatures from '../features/app/useAppViewFeatures.js';
-import { buildAppScreenData, buildAppAdminProps, buildAppModalProps } from '../features/app/appViewProps.js';
+import { buildAppScreenData, buildAppAdminProps, buildAppModalLayerProps } from '../features/app/appViewProps.js';
 import useAppLifecycle from '../features/app/useAppLifecycle.js';
 import useAppCommunityFeatures from '../features/app/useAppCommunityFeatures.js';
 import useAppAdminFeatures from '../features/app/useAppAdminFeatures.js';
@@ -354,45 +354,22 @@ export default function App() {
         refreshing={refreshing}
       />
       <AppModalLayer
-        {...buildAppModalProps({
-          promotion: {
-            promoPostOpen, setPromoPostOpen, promoPostStep, promoPostCommunity,
-            promoPostLoading, startPromoPost, promoPostChats, choosePromoPostChat,
-            promoPostText, setPromoPostText, promoPostChatId, promoPostPublishing,
-            publishPromoPost, promoPostResult, promotionOpen, setPromotionOpen,
-            initData, promotionCommunityId, setPromotionCommunityId, myCommunities,
-            promotionDuration, setPromotionDuration, promotionPurchasing,
-            startPromotionPurchase,
+        {...buildAppModalLayerProps({
+          coreState, workflowState, supportState, initData,
+          view: {
+            myCommunities, avatarUrl, categoryLabel,
+            supportStatusLabel, supportCategoryLabel,
           },
-          communityEdit: {
-            editingPublication, editDraft, setEditingPublication, editSubmitting,
-            submitCommunityEdit, adminEditReason, setAdminEditReason, categories,
-            setEditDraft, notify, editImagePreview, avatarUrl, setEditImageFile,
-            setEditImagePreview,
-          },
-          moderation: {
-            selectedQueueItem, setSelectedQueueItem, CFG, canModerate,
-            reportReviewComment, setReportReviewComment, setReportActionItem,
-            setReportActionChoice, setReportActionReason, openTelegram,
-            openTelegramUser, categoryLabel, moderateEdit, moderate, setRejecting,
-            setRejectReason, resolveCommunityReport, reportOpen, details,
-            setReportOpen, reportSubmitting, reportMode, startOwnerCommunityRequest,
-            setReportMode, REPORT_CATEGORIES, reportCategory, setReportCategory,
-            reportReason, setReportReason, submitCommunityReport, rejecting,
-            rejectReason, reportActionItem, reportActionChoice, reportActionReason,
-            communityAction, communityActionSaving, setCommunityAction,
-            communityActionReason, setCommunityActionReason, submitCommunityAction,
-          },
-          support: {
-            supportAdminOpen, setSupportAdminOpen, supportAdminSelectedId,
-            setSupportAdminSelectedId, setSupportAdminReplyDraft, supportAdminUnread,
-            loadAdmin, notify, supportAdminView, setSupportAdminView,
-            supportAdminTickets, openAdminSupportTicket, supportStatusLabel,
-            supportCategoryLabel, canManage, replyAdminSupportTicket,
-            supportAdminReplyDraft, supportAdminSending, setAdminSupportStatus,
+          config: { CFG, canModerate, canManage, REPORT_CATEGORIES },
+          actions: {
+            startPromoPost, choosePromoPostChat, publishPromoPost,
+            startPromotionPurchase, submitCommunityEdit, notify,
+            openTelegram, openTelegramUser, moderateEdit, moderate,
+            resolveCommunityReport, startOwnerCommunityRequest,
+            submitCommunityReport, submitCommunityAction, loadAdmin,
+            openAdminSupportTicket, replyAdminSupportTicket, setAdminSupportStatus,
           },
         })}
-      />
-    </div>
+      />    </div>
   );
 }
