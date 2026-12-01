@@ -229,9 +229,18 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
         <div className="promotion-carousel-viewport"
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
-          onPointerUp={(event) => finishPointer(event)}
-          onPointerCancel={(event) => finishPointer(event, true)}
-          onLostPointerCapture={(event) => finishPointer(event, true)}>
+          onPointerUp={(event) => {
+            if (event.target.closest?.('.featured-visit-button')) return;
+            finishPointer(event);
+          }}
+          onPointerCancel={(event) => {
+            if (event.target.closest?.('.featured-visit-button')) return;
+            finishPointer(event, true);
+          }}
+          onLostPointerCapture={(event) => {
+            if (event.target.closest?.('.featured-visit-button')) return;
+            finishPointer(event, true);
+          }}>
           <div ref={trackRef} className="promotion-carousel-track" onTransitionEnd={handleTransitionEnd}>
             {loopSlides.map((item, slideIndex) => item.isAdPlaceholder ? (
               <div className="promotion-carousel-slide" key={`${item.id}-loop-${slideIndex}`}>
@@ -1764,7 +1773,7 @@ export default function App() {
         </span>
       </button>
       {featured && <div className="featured-actions">
-        <button type="button" className="featured-visit-button" onClick={() => openCommunity(item)}>Смотреть</button>
+        <button type="button" className="featured-visit-button" onPointerDown={(event) => event.stopPropagation()} onPointerUp={(event) => event.stopPropagation()} onPointerCancel={(event) => event.stopPropagation()} onClick={() => openCommunity(item)}>Смотреть</button>
         {!item.is_external_promotion && <button type="button" className={`favorite-button ${favoriteIds.has(Number(item.id)) ? 'favorite-selected' : ''}`} onClick={() => changeFavorite(item.id)} aria-label={favoriteIds.has(Number(item.id)) ? 'Убрать из избранного' : 'Добавить в избранное'} title={favoriteIds.has(Number(item.id)) ? 'Убрать из избранного' : 'Добавить в избранное'}><Bookmark size={16}/></button>}
       </div>}
       {!featured && <div className="community-actions">
