@@ -1,11 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { CFG, supabase, tg } from '../services/supabase/client.js';
 import { STAFF, REPORT_CATEGORIES } from '../config/appConfig.js';
 import { fmt, parseTelegramLink } from '../utils/telegram.js';
 import { SubscriptionGate } from '../components/common/AppOverlays.jsx';
+import useAppCoreState from '../features/app/useAppCoreState.js';
+import useAppWorkflowState from '../features/app/useAppWorkflowState.js';
+import useAppSupportState from '../features/app/useAppSupportState.js';
 import useCommunityPresentation from '../features/communities/hooks/useCommunityPresentation.js';
 import useCatalogViewData from '../features/catalog/useCatalogViewData.js';
-import useSupportState from '../features/support/useSupportState.js';
 import useAppNavigation from '../features/navigation/useAppNavigation.js';
 import useNotificationSync from '../features/notifications/useNotificationSync.js';
 import useTelegramActions from '../features/telegram/useTelegramActions.js';
@@ -13,21 +15,9 @@ import useAppRefresh from '../features/app/useAppRefresh.js';
 import useAppLifecycle from '../features/app/useAppLifecycle.js';
 import useAppDataLoaders from '../features/app/useAppDataLoaders.js';
 import useSurpriseDiscovery from '../features/home/useSurpriseDiscovery.js';
-import usePromotionState from '../features/promotions/usePromotionState.js';
-import useCommunityFormState from '../features/communities/hooks/useCommunityFormState.js';
-import useAdminWorkspaceState from '../features/admin/useAdminWorkspaceState.js';
-import usePromoPostState from '../features/promotions/usePromoPostState.js';
-import usePublicationState from '../features/profile/usePublicationState.js';
-import useReportState from '../features/moderation/useReportState.js';
-import useCatalogState from '../features/catalog/useCatalogState.js';
-import useAccountState from '../features/app/useAccountState.js';
-import useAppNavigationState from '../features/navigation/useAppNavigationState.js';
 import useToast from '../features/notifications/useToast.js';
 import useApiClient from '../services/useApiClient.js';
 import useAppReload from '../features/app/useAppReload.js';
-import useCommunityDetailsState from '../features/communities/hooks/useCommunityDetailsState.js';
-import useSurpriseState from '../features/home/useSurpriseState.js';
-import useTransientUiState from '../features/app/useTransientUiState.js';
 import useAppCommunityFeatures from '../features/app/useAppCommunityFeatures.js';
 import useAppAdminFeatures from '../features/app/useAppAdminFeatures.js';
 import useAppSupportFeatures from '../features/app/useAppSupportFeatures.js';
@@ -50,19 +40,15 @@ import AppStatusOverlays from '../features/app/AppStatusOverlays.jsx';
  */
 
 export default function App() {
-  // ── 1. Состояние приложения и навигация ───────────────────────────────
+  // Состояние приложения сгруппировано по крупным функциональным областям.
   const {
     tab, setTab, homeExitArmed, setHomeExitArmed, showCatalogTopButton,
     searchOpen, setSearchOpen, mobileMenu, setMobileMenu,
     profilePage, setProfilePage,
-  } = useAppNavigationState();
-  const {
     categories, setCategories, communities, setCommunities,
     leaderboard, setLeaderboard, leaderboardMetric, setLeaderboardMetric,
     leaderboardPeriod, setLeaderboardPeriod, leaderboardLoading, setLeaderboardLoading,
     media, setMedia, query, setQuery, category, setCategory, sort, setSort,
-  } = useCatalogState();
-  const {
     promotionOpen, setPromotionOpen, promotionCommunityId, setPromotionCommunityId,
     promotionTelegramLink, setPromotionTelegramLink, promotionPreview, setPromotionPreview,
     promotionAvatarPath, setPromotionAvatarPath, promotionPreviewLoading, setPromotionPreviewLoading,
@@ -75,25 +61,17 @@ export default function App() {
     promotionAdminForeverDraft, setPromotionAdminForeverDraft, promotionAdminFiniteDays, setPromotionAdminFiniteDays,
     promotionAdminConfirm, setPromotionAdminConfirm, promotionAdminConfirming, setPromotionAdminConfirming,
     promotionAdminOpen, setPromotionAdminOpen, promotionAdminAddOpen, setPromotionAdminAddOpen,
-  } = usePromotionState();
-  const {
     me, setMe, subscription, setSubscription, loading, setLoading,
     loaderAnimationDone, refreshing, setRefreshing, error, setError, toast, setToast,
-  } = useAccountState();
-
-  const { details, setDetails } = useCommunityDetailsState();
-  const {
+    details, setDetails,
     reportOpen, setReportOpen, reportMode, setReportMode,
     reportCategory, setReportCategory, reportReason, setReportReason,
     reportSubmitting, setReportSubmitting,
-  } = useReportState();
-  const {
     selectedPublication, setSelectedPublication, publicationStats, setPublicationStats,
     publicationStatsLoading, setPublicationStatsLoading, editingPublication, setEditingPublication,
     editDraft, setEditDraft, editImageFile, setEditImageFile,
     editImagePreview, setEditImagePreview, editSubmitting, setEditSubmitting,
-  } = usePublicationState();
-
+  } = useAppCoreState();
   const {
     add, setAdd, connectedCommunities, setConnectedCommunities,
     connectedCommunitiesOpen, setConnectedCommunitiesOpen, connectedCommunitiesLoading, setConnectedCommunitiesLoading,
@@ -102,17 +80,11 @@ export default function App() {
     imageFile, setImageFile, imagePreview, setImagePreview, submitting, setSubmitting,
     fetchingTelegramInfo, setFetchingTelegramInfo, telegramInfoLoaded, setTelegramInfoLoaded,
     telegramAvatarLoaded, setTelegramAvatarLoaded, telegramPreviewRequestRef,
-  } = useCommunityFormState();
-
-  const {
     promoPostCommunity, setPromoPostCommunity, promoPostOpen, setPromoPostOpen,
     promoPostStep, setPromoPostStep, promoPostChats, setPromoPostChats,
     promoPostChatId, setPromoPostChatId, promoPostText, setPromoPostText,
     promoPostLoading, setPromoPostLoading, promoPostPublishing, setPromoPostPublishing,
     promoPostResult, setPromoPostResult,
-  } = usePromoPostState();
-
-  const {
     queue, setQueue, selectedQueueItem, setSelectedQueueItem, stats, setStats, adminItems, setAdminItems,
     ownerVerifiedSaving, setOwnerVerifiedSaving, adminCommunityTab, setAdminCommunityTab,
     adminCommunityQuery, setAdminCommunityQuery, staffQuery, setStaffQuery, staffResult, setStaffResult,
@@ -123,36 +95,11 @@ export default function App() {
     communityActionReason, setCommunityActionReason, communityActionSaving, setCommunityActionSaving,
     adminInsights, setAdminInsights, adminInsightsLoading, setAdminInsightsLoading,
     adminEditReason, setAdminEditReason,
-  } = useAdminWorkspaceState();
-
-  const {
     surpriseState, setSurpriseState,
     surpriseWindowRef, surpriseWinnerRef, surprisePopupRef,
-  } = useSurpriseState();
-  const {
     voteNoticeIds, setVoteNoticeIds, notesDeleting, setNotesDeleting,
-  } = useTransientUiState();
-  const supportState = useSupportState();
-  const {
-    supportTickets, setSupportTickets,
-    supportUnread, setSupportUnread,
-    supportAdminUnread, setSupportAdminUnread,
-    supportLoading, setSupportLoading,
-    supportCreateOpen, setSupportCreateOpen,
-    supportSubject, setSupportSubject,
-    supportCategory, setSupportCategory,
-    supportMessage, setSupportMessage,
-    supportReplyDraft, setSupportReplyDraft,
-    supportSelectedTicketId, setSupportSelectedTicketId,
-    supportSending, setSupportSending,
-    supportAdminTickets, setSupportAdminTickets,
-    supportAdminSelectedId, setSupportAdminSelectedId,
-    supportAdminOpen, setSupportAdminOpen,
-    supportAdminView, setSupportAdminView,
-    supportAdminReplyDraft, setSupportAdminReplyDraft,
-    supportAdminSending, setSupportAdminSending,
-  } = supportState;
-
+  } = useAppWorkflowState();
+  const supportState = useAppSupportState();
   const initData = tg?.initData || '';
   const telegramUser = tg?.initDataUnsafe?.user || null;
   const isStaff = STAFF.includes(me?.role);
