@@ -4,7 +4,7 @@ CREATE OR REPLACE FUNCTION public.tx_submit_multi(p_tid bigint, p_username text,
  RETURNS bigint
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO 'public', 'pg_temp'
+ SET search_path TO ''
 AS $function$
 declare
   u text;
