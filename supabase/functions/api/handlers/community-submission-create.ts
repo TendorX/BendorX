@@ -32,7 +32,7 @@ export async function handleCommunitySubmissionCreateAction(
             throw new ApiError(400, "Некорректное подключённое Telegram-сообщество.");
           }
           const { data: trackedChat, error: trackedChatError } = await db.from("bot_connected_chats")
-            .select("chat_id,chat_type").eq("chat_id", connectedChatId).eq("bot_status", "administrator").maybeSingle();
+            .select("chat_id,chat_type").eq("chat_id", connectedChatId).in("bot_status", ["creator", "administrator"]).maybeSingle();
           if (trackedChatError || !trackedChat) {
             throw new ApiError(403, "Бот больше не подключён к этому сообществу как администратор. Обнови список.");
           }
