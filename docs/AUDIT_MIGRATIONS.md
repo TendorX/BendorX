@@ -62,11 +62,18 @@
 
 После сопоставления не только timestamp, но и нормализованного имени получаются три группы.
 
+### Старые файлы без timestamp в имени
+
+| Запись production ledger | Кандидат в текущей ветке | Дополнительное подтверждение |
+|---|---|---|
+| `20261123100920_005_leaderboard_visits` | `005_leaderboard_visits.sql` | В файле описаны `community_click_events`, `tx_click`, `tx_track_click`, `tx_leaderboard` |
+| `20261123101039_006_storage_limit_and_event_trigger_acl` | `006_storage_limit_and_event_trigger_acl.sql` | В файле описаны JPEG/8 MB ограничения bucket и отзыв клиентского EXECUTE у `rls_auto_enable()` |
+| `20261127190839_card_frame_styles` | `010_card_frame_styles.sql` | В production есть `card_theme`, `card_emoji`, `card_frame` и соответствующие CHECK |
+
 ### Имя файла совпадает, timestamp отличается
 
 | Запись production ledger | Кандидат в текущей ветке | Дополнительное подтверждение |
 |---|---|---|
-| `20261127190839_card_frame_styles` | `010_card_frame_styles.sql` | В production есть `card_theme`, `card_emoji`, `card_frame` и соответствующие CHECK |
 | `20261129181055_community_freeze_and_report_actions` | `20261129170000_community_freeze_and_report_actions.sql` | В production статусный CHECK включает `frozen`; текущие freeze/restore/report RPC проверялись ранее |
 | `20261129192625_add_profile_photo_urls` | `20261129210000_profile_photo_urls.sql` | В production есть `profiles.photo_url` |
 | `20261129194618_add_humor_category` | `20261129224500_add_humor_category.sql` | В production есть категория со slug `humor` |
