@@ -73,15 +73,23 @@ export async function handlePublicPromotionAction(
         }
         const invoicePayload = "bendorx_promo_" + crypto.randomUUID();
         const starsAmount = prices[durationDays];
-        const { data: order, error: orderError } = await db.from("promotions").insert({
-          community_id: communityId, telegram_user_id: tid, duration_days: durationDays,
-          stars_amount: starsAmount, invoice_payload: invoicePayload, status: "pending",
-        }).select("id,slot_number").single();
-        if (orderError || !order) {
-          console.error("Promotion order insert failed:", orderError?.code, orderError?.message);
-          if (String(orderError?.message || "").includes("PROMOTION_SLOTS_FULL") || orderError?.code === "23505") {
+        let order: any;
+        try {
+          order = await rpc("tx_promotion_payment_create", {
+            p_community_id: communityId,
+            p_tid: tid,
+            p_duration_days: durationDays,
+            p_stars_amount: starsAmount,
+            p_invoice_payload: invoicePayload,
+          });
+        } catch (orderError) {
+          const message = orderError instanceof Error ? orderError.message : "";
+          if (message.includes("PROMOTION_SLOTS_FULL")) {
             throw new ApiError(409, "Все пять рекламных мест уже зарезервированы. Попробуйте немного позже.");
           }
+          throw orderError;
+        }
+        if (!order?.id || !Number.isInteger(Number(order.slot_number))) {
           throw new ApiError(500, "Не удалось создать заказ на продвижение.");
         }
         const invoiceResponse = await fetch("https://api.telegram.org/bot" + verifiedBotToken + "/createInvoiceLink", {
@@ -95,7 +103,7 @@ export async function handlePublicPromotionAction(
         });
         const invoiceResult = await invoiceResponse.json().catch(() => null);
         if (!invoiceResponse.ok || invoiceResult?.ok !== true || !invoiceResult?.result) {
-          await db.from("promotions").update({ status: "failed" }).eq("id", order.id);
+          await rpc("tx_promotion_payment_invoice_failed", { p_invoice_payload: invoicePayload });
           console.error("Telegram createInvoiceLink failed:", invoiceResult?.error_code ?? invoiceResponse.status);
           throw new ApiError(502, "Telegram не смог создать счёт. Попробуйте ещё раз.");
         }
