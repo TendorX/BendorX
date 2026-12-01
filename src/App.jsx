@@ -117,6 +117,12 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
 
   const handlePointerDown = (event) => {
     if (slides.length <= 1 || !event.isPrimary || event.button !== 0 || movingRef.current) return;
+    if (autoplayTimerRef.current) {
+      window.clearTimeout(autoplayTimerRef.current);
+      autoplayTimerRef.current = 0;
+    }
+    // Захватываем указатель сразу: дочерние элементы баннера не должны обрывать жест.
+    event.currentTarget.setPointerCapture?.(event.pointerId);
     dragRef.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
@@ -133,12 +139,18 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
     if (!drag.dragging || drag.pointerId !== event.pointerId || !track) return;
     const delta = event.clientX - drag.startX;
     const deltaY = event.clientY - drag.startY;
-    if (!drag.axis && Math.max(Math.abs(delta), Math.abs(deltaY)) > 8) {
-      drag.axis = Math.abs(delta) > Math.abs(deltaY) ? 'horizontal' : 'vertical';
-      if (drag.axis === 'horizontal') {
+    if (!drag.axis) {
+      const absX = Math.abs(delta);
+      const absY = Math.abs(deltaY);
+      // Не фиксируем направление из-за первых нескольких пикселей дрожания пальца.
+      if (absX > 10 && absX > absY * 1.15) {
+        drag.axis = 'horizontal';
         movingRef.current = true;
         track.style.transition = 'none';
-        event.currentTarget.setPointerCapture?.(event.pointerId);
+      } else if (absY > 10 && absY > absX * 1.15) {
+        drag.axis = 'vertical';
+      } else {
+        return;
       }
     }
     if (drag.axis === 'vertical') {
