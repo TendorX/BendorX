@@ -16,12 +16,14 @@ import useCommunityPresentation from '../features/communities/hooks/useCommunity
 import HomePage from '../features/home/HomePage.jsx';
 import CatalogPage from '../features/catalog/CatalogPage.jsx';
 import useCatalogData from '../features/catalog/useCatalogData.js';
+import useCatalogViewData from '../features/catalog/useCatalogViewData.js';
 import RatingPage from '../features/rating/RatingPage.jsx';
 import PublicationAnalyticsPage from '../features/profile/PublicationAnalyticsPage.jsx';
 import ProfilePage from '../features/profile/ProfilePage.jsx';
 import useSupportState from '../features/support/useSupportState.js';
 import useSupportActions from '../features/support/useSupportActions.js';
 import SupportPage from '../features/support/SupportPage.jsx';
+import SupportAdminModals from '../features/support/SupportAdminModals.jsx';
 import NotificationsPage from '../features/notifications/NotificationsPage.jsx';
 import AddCommunityPage from '../features/communities/AddCommunityPage.jsx';
 import AdminPage from '../features/admin/AdminPage.jsx';
@@ -43,6 +45,7 @@ import useSectionNavigation from '../features/navigation/useSectionNavigation.js
 import useNotificationActions from '../features/notifications/useNotificationActions.js';
 import useAppRefresh from '../features/app/useAppRefresh.js';
 import useAppLifecycle from '../features/app/useAppLifecycle.js';
+import useAppDataLoaders from '../features/app/useAppDataLoaders.js';
 import useSurpriseDiscovery from '../features/home/useSurpriseDiscovery.js';
 
 /**
@@ -280,13 +283,7 @@ export default function App() {
     tab, query, loadPublic, notify, setTab, setQuery, setCategory, setSort,
   });
 
-  const loadMe = useCallback(async () => {
-    if (!initData) { setMe(null); return; }
-    const [data, edits, tickets] = await Promise.all([api('me'), api('my_edits'), api('support_list')]);
-    setMe(data ? { ...data, community_edits: edits || [] } : null);
-    setSupportTickets(tickets || []);
-    setSupportUnread((tickets || []).some(ticket => ticket.unread_for_user));
-  }, [api, initData]);
+
 
   const {
     loadPromotions, loadPromotionAdmin, removePromotion, fetchPromotionTelegramInfo,
@@ -309,22 +306,14 @@ export default function App() {
 
 
 
-  const loadAdmin = useCallback(async () => {
-    if (!initData || !STAFF.includes(me?.role)) return;
-    const [q, s, support] = await Promise.all([api('queue'), api('stats'), api('support_admin_list')]);
-    const all = canManage ? await api('admin_list', { deleted: false }) : [];
-    setQueue(q || []); setStats(s || null); setAdminItems(all || []);
-    setSupportAdminTickets(support || []);
-    setSupportAdminUnread((support || []).some(ticket => ticket.unread_for_staff));
-    if (["master_admin", "admin"].includes(me?.role)) await loadPromotionAdmin().catch(() => {});
-  }, [api, initData, me?.role, canManage, loadPromotionAdmin]);
+  const { loadMe, loadAdmin, loadSupportTickets } = useAppDataLoaders({
+    api, initData, me, canManage, loadPromotionAdmin,
+    setMe, setSupportTickets, setSupportUnread,
+    setQueue, setStats, setAdminItems, setSupportAdminTickets,
+    setSupportAdminUnread, setSupportLoading,
+  });
 
-  const loadSupportTickets = useCallback(async () => {
-    if (!initData) return;
-    setSupportLoading(true);
-    try { const tickets = await api('support_list') || []; setSupportTickets(tickets); setSupportUnread(tickets.some(ticket => ticket.unread_for_user)); }
-    finally { setSupportLoading(false); }
-  }, [api, initData]);
+
 
   // ── 7. Техническая поддержка ────────────────────────────────────────
   const supportActions = useSupportActions({
@@ -434,43 +423,10 @@ export default function App() {
 
   const { filteredAdminItems, adminCommunityCounts } = useAdminCommunityData(adminItems, adminCommunityTab, adminCommunityQuery);
 
-  const homeCommunities = useMemo(() => [...communities].sort((a, b) => Number(b.votes || 0) - Number(a.votes || 0)), [communities]);
-  const activePromotedCommunities = useMemo(() => (activePromotions || []).map((promotion) => {
-    if (promotion.community) {
-      return { ...promotion.community, promotion_id: promotion.id, slot_number: promotion.slot_number, votes: 0, growth: 0, promotion: true };
-    }
-    if (promotion.channel_title) {
-      return {
-        id: `promotion-${promotion.id}`,
-        promotion_id: promotion.id,
-        slot_number: promotion.slot_number,
-        title: promotion.channel_title,
-        username: promotion.channel_username,
-        link: promotion.channel_link,
-        description: promotion.channel_description || '',
-        kind: promotion.channel_kind || 'channel',
-        avatar_path: promotion.channel_avatar_path || '',
-        votes: 0,
-        growth: 0,
-        category: 'Telegram-канал',
-        card_theme: 'default',
-        is_external_promotion: true,
-      };
-    }
-    return null;
-  }).filter(Boolean).sort((a, b) => Number(a.slot_number || 99) - Number(b.slot_number || 99)), [activePromotions]);
-  const promotionSlides = useMemo(() => {
-    const slides = activePromotedCommunities.slice(0, 5);
-    // ── 14. Производные данные и представление каталога ─────────────────
-  const paidPromotionCount = (activePromotions || []).filter((promotion) => Number(promotion.stars_amount || 0) > 0).length;
-    // Кнопка размещения доступна, пока не заняты все пять платных мест.
-    // Админский баннер не должен скрывать CTA, даже если вместе с ним уже пять карточек.
-    if (paidPromotionCount < 5) slides.push({ id: 'promotion-ad-placeholder', isAdPlaceholder: true });
-    return slides;
-  }, [activePromotedCommunities, activePromotions]);
-  const filtered = communities;
-  const filteredCategories = categories;
-  const surpriseCommunities = useMemo(() => communities.filter((item) => Boolean(item.username || parseTelegramLink(item.link) || isTelegramDestination(item.link))), [communities]);
+  const {
+    homeCommunities, activePromotedCommunities, promotionSlides,
+    paidPromotionCount, surpriseCommunities,
+  } = useCatalogViewData({ communities, activePromotions });
 
   const { startSurprise } = useSurpriseDiscovery({
     surpriseCommunities, surpriseState, setSurpriseState,
@@ -695,33 +651,13 @@ export default function App() {
       <PromotionModals {...{ promoPostOpen, setPromoPostOpen, promoPostStep, promoPostCommunity, promoPostLoading, startPromoPost, promoPostChats, choosePromoPostChat, promoPostText, setPromoPostText, promoPostChatId, promoPostPublishing, publishPromoPost, promoPostResult, promotionOpen, setPromotionOpen, initData, promotionCommunityId, setPromotionCommunityId, myCommunities, promotionDuration, setPromotionDuration, promotionPurchasing, startPromotionPurchase }} />
       <CommunityEditModal {...{ editingPublication, editDraft, setEditingPublication, editSubmitting, submitCommunityEdit, adminEditReason, setAdminEditReason, categories, setEditDraft, notify, editImagePreview, avatarUrl, setEditImageFile, setEditImagePreview }} />
       <ModerationModals {...{ selectedQueueItem, setSelectedQueueItem, CFG, canModerate, reportReviewComment, setReportReviewComment, setReportActionItem, setReportActionChoice, setReportActionReason, openTelegram, openTelegramUser, categoryLabel, moderateEdit, moderate, setRejecting, setRejectReason, resolveCommunityReport, reportOpen, details, setReportOpen, reportSubmitting, reportMode, startOwnerCommunityRequest, setReportMode, REPORT_CATEGORIES, reportCategory, setReportCategory, reportReason, setReportReason, submitCommunityReport, rejecting, rejectReason, reportActionItem, reportActionChoice, reportActionReason, communityAction, communityActionSaving, setCommunityAction, communityActionReason, setCommunityActionReason, submitCommunityAction }} />
-      {supportAdminOpen && <div className="modal-backdrop support-center-backdrop" onClick={()=>{setSupportAdminOpen(false);setSupportAdminSelectedId(null);setSupportAdminReplyDraft('');}}>
-        <section className="support-center-modal" role="dialog" aria-modal="true" aria-label="Техподдержка" onClick={e=>e.stopPropagation()}>
-          <button type="button" className="modal-close" onClick={()=>{setSupportAdminOpen(false);setSupportAdminSelectedId(null);setSupportAdminReplyDraft('');}} aria-label="Закрыть"><X size={18}/></button>
-          <div className="support-center-heading"><div><span className="support-ticket-number">РАБОТА С ОБРАЩЕНИЯМИ</span><h2><Headset size={20}/> Техподдержка {supportAdminUnread && <i className="support-unread-dot"/>}</h2><p>Новые обращения остаются в рабочей очереди, решённые — в архиве.</p></div><button type="button" className="text-action" onClick={()=>loadAdmin().catch(err=>notify(err.message))}><RefreshCw size={14}/> Обновить</button></div>
-          <div className="support-admin-tabs">
-            <button type="button" className={supportAdminView==='active'?'active':''} onClick={()=>setSupportAdminView('active')}>Активные <span>{supportAdminTickets.filter(t=>!['resolved','closed'].includes(t.status)).length}</span></button>
-            <button type="button" className={supportAdminView==='archive'?'active':''} onClick={()=>setSupportAdminView('archive')}>Архив <span>{supportAdminTickets.filter(t=>['resolved','closed'].includes(t.status)).length}</span></button>
-          </div>
-          {supportAdminTickets.filter(ticket=>supportAdminView==='archive'?['resolved','closed'].includes(ticket.status):!['resolved','closed'].includes(ticket.status)).length ? <div className="support-admin-list support-center-list">
-            {supportAdminTickets.filter(ticket=>supportAdminView==='archive'?['resolved','closed'].includes(ticket.status):!['resolved','closed'].includes(ticket.status)).map(ticket=><button type="button" key={ticket.id} className="support-admin-row" onClick={()=>openAdminSupportTicket(ticket.id)}>
-              <span><b>{ticket.subject}</b><small>№{ticket.id} · {ticket.user_name}{ticket.user_username?' · @'+ticket.user_username:''} · {new Date(ticket.updated_at||ticket.created_at).toLocaleDateString('ru-RU')}</small></span>
-              <span className={'support-status support-status-'+ticket.status}>{supportStatusLabel(ticket.status)}</span><ChevronRight size={17}/>
-            </button>)}
-          </div> : <EmptyState text={supportAdminView==='archive'?'В архиве пока нет обращений.':'Активных обращений нет.'}/>}
-        </section>
-      </div>}
-      {supportAdminOpen && supportAdminSelectedId && supportAdminTickets.filter(ticket=>Number(ticket.id)===Number(supportAdminSelectedId)).map(ticket=><div className="modal-backdrop support-ticket-modal-backdrop" key={ticket.id} onClick={()=>{setSupportAdminSelectedId(null);setSupportAdminReplyDraft('');}}>
-        <section className="detail-modal support-ticket-dialog" role="dialog" aria-modal="true" aria-label={'Обращение '+ticket.id} onClick={e=>e.stopPropagation()}>
-          <button type="button" className="modal-close" onClick={()=>{setSupportAdminSelectedId(null);setSupportAdminReplyDraft('');}} aria-label="Закрыть"><X size={18}/></button>
-          <div className="support-admin-detail-head"><div><span className="support-ticket-number">ОБРАЩЕНИЕ №{ticket.id}</span><h2>{ticket.subject}</h2><small>{ticket.user_name}{ticket.user_username?' · @'+ticket.user_username:''} · {supportCategoryLabel(ticket.category)}</small></div><span className={'support-status support-status-'+ticket.status}>{supportStatusLabel(ticket.status)}</span></div>
-          <div className="support-conversation support-admin-conversation">{(ticket.messages||[]).map(message=><article className={'support-message '+(message.sender_role==='staff'?'support-message-staff':'support-message-user')} key={message.id}><div className="support-message-meta"><b>{message.sender_role==='staff'?'Техподдержка':ticket.user_name}</b><time>{new Date(message.created_at).toLocaleString('ru-RU')}</time></div><p>{message.body}</p></article>)}</div>
-          {canManage ? <>
-            <form className="support-reply-form" onSubmit={replyAdminSupportTicket}><textarea rows={3} maxLength={4000} value={supportAdminReplyDraft} onChange={e=>setSupportAdminReplyDraft(e.target.value)} placeholder="Ответ пользователю…"/><div><small>{supportAdminReplyDraft.length}/4000</small><button className="primary-button" type="submit" disabled={supportAdminSending||supportAdminReplyDraft.trim().length<2}>{supportAdminSending?<LoaderCircle className="spin" size={15}/>:<Send size={15}/>} Ответить</button></div></form>
-            <div className="support-admin-actions">{['resolved','closed'].includes(ticket.status) ? <button className="approve-button" onClick={()=>setAdminSupportStatus(ticket.id,'in_progress')}><RefreshCw size={15}/> Вернуть в работу</button> : <><button className="secondary-button" onClick={()=>setAdminSupportStatus(ticket.id,'in_progress')}>В работу</button><button className="approve-button" onClick={()=>setAdminSupportStatus(ticket.id,'resolved')}><Check size={15}/> Решено</button></>}</div>
-          </> : <small className="staff-footnote">Просмотр обращений доступен в режиме чтения.</small>}
-        </section>
-      </div>)}
+      <SupportAdminModals {...{
+        supportAdminOpen, setSupportAdminOpen, supportAdminSelectedId, setSupportAdminSelectedId,
+        setSupportAdminReplyDraft, supportAdminUnread, loadAdmin, notify,
+        supportAdminView, setSupportAdminView, supportAdminTickets, openAdminSupportTicket,
+        supportStatusLabel, supportCategoryLabel, canManage, replyAdminSupportTicket,
+        supportAdminReplyDraft, supportAdminSending, setAdminSupportStatus,
+      }} />
       <footer className="footer-note">Bendor-X · Каталог Telegram-сообществ</footer>
     </div>
   );
