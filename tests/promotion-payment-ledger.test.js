@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import test from 'node:test';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = (file) => readFile(path.join(root, file), 'utf8');
+
+test('payment ledger is independent of community and promotion foreign-key deletion', async () => {
+  const sql = await read('supabase/migrations/20261201160000_durable_promotion_payment_ledger.sql');
+  const ledger = sql.slice(
+    sql.indexOf('CREATE TABLE IF NOT EXISTS private.promotion_payment_ledger'),
+    sql.indexOf('CREATE INDEX IF NOT EXISTS promotion_payment_ledger_state_created_idx'),
+  );
+  assert.match(sql, /CREATE SCHEMA IF NOT EXISTS private/);
+  assert.doesNotMatch(ledger, /REFERENCES\s+public\.(communities|promotions)/i);
+  assert.match(ledger, /invoice_payload text NOT NULL UNIQUE/);
+  assert.match(ledger, /telegram_payment_charge_id text UNIQUE/);
+  assert.match(sql, /REVOKE ALL ON SCHEMA private FROM PUBLIC, anon, authenticated/);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.tx_promotion_payment_success[\s\S]*TO service_role/);
+});
+
+test('invoice creation and ledger reservation are committed in one database function', async () => {
+  const sql = await read('supabase/migrations/20261201160000_durable_promotion_payment_ledger.sql');
+  const create = sql.slice(
+    sql.indexOf('CREATE OR REPLACE FUNCTION public.tx_promotion_payment_create'),
+    sql.indexOf('CREATE OR REPLACE FUNCTION public.tx_promotion_payment_invoice_failed'),
+  );
+  assert.ok(create.indexOf('INSERT INTO public.promotions') < create.indexOf('INSERT INTO private.promotion_payment_ledger'));
+  assert.match(create, /FOR UPDATE/);
+  assert.match(create, /status = 'approved' AND deleted_at IS NULL/);
+  assert.match(create, /p_duration_days = 1 AND p_stars_amount = 50/);
+  assert.match(create, /p_duration_days = 3 AND p_stars_amount = 120/);
+  assert.match(create, /p_duration_days = 7 AND p_stars_amount = 250/);
+});
+
+test('successful payment is journaled before checking whether promotion can still activate', async () => {
+  const sql = await read('supabase/migrations/20261201160000_durable_promotion_payment_ledger.sql');
+  const settle = sql.slice(sql.indexOf('CREATE OR REPLACE FUNCTION public.tx_promotion_payment_success'));
+  assert.ok(settle.indexOf('INSERT INTO private.promotion_payment_events') < settle.indexOf('SELECT * INTO v_ledger'));
+  assert.ok(settle.indexOf('SET telegram_payment_charge_id = p_charge_id') < settle.indexOf('SELECT * INTO v_promotion'));
+  assert.match(settle, /payment_state = 'refund_pending'/);
+  assert.match(settle, /v_promotion\.expires_at <= now\(\)/);
+  assert.match(settle, /v_community\.status <> 'approved'/);
+  assert.match(settle, /detail = 'ledger_entry_missing'/);
+  assert.match(settle, /detail = 'charge_id_conflict'/);
+});
+
+test('API invoice path uses the atomic RPC instead of a direct promotions insert', async () => {
+  const source = await read('supabase/functions/api/handlers/promotions-public.ts');
+  const handler = source.slice(source.indexOf('case "promotion_invoice"'));
+  assert.match(handler, /tx_promotion_payment_create/);
+  assert.match(handler, /tx_promotion_payment_invoice_failed/);
+  assert.doesNotMatch(handler, /db\.from\("promotions"\)\.insert/);
+});
+
+test('Telegram successful_payment delegates to the durable settlement RPC', async () => {
+  const source = await read('supabase/functions/bot-webhook/payments.ts');
+  const handler = source.slice(source.indexOf('export async function handleSuccessfulPayment'));
+  assert.match(handler, /rpc\/tx_promotion_payment_success/);
+  assert.match(handler, /p_charge_id: chargeId/);
+  assert.match(handler, /state === "refund_pending"/);
+  assert.match(handler, /state === "review_required"/);
+  assert.doesNotMatch(handler, /promotions\?invoice_payload=/);
+});
