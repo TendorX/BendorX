@@ -160,7 +160,7 @@ ACL всех SECURITY DEFINER-функций схемы `public` провере�
 - Успешный CI не означает, что уже проведён Telegram E2E или завершён полный аудит бизнес-логики всех привилегированных SQL-функций.
 
 
-Последний CI для актуального коммита `387d9d6ae1e2e74e199a2f4e788c520b7773fc88` завершился успешно: [проверка push](https://github.com/TendorX/BendorX/actions/runs/46624959427) и [проверка pull request](https://github.com/TendorX/BendorX/actions/runs/46624968584).
+Актуальный статус автоматических проверок см. в [GitHub Actions для ветки refactor/project-structure](https://github.com/TendorX/BendorX/actions?query=branch%3Arefactor%2Fproject-structure). История конкретных запусков и их commit SHA хранится в GitHub Actions; этот аудит не дублирует её.
 
 
 ### Жизненный цикл сообщества: архив, восстановление и окончательное удаление
