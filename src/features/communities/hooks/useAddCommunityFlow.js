@@ -10,7 +10,7 @@ export default function useAddCommunityFlow({
   setPromoPostText, setPromoPostResult, setPromoPostStep, setPromoPostOpen,
   telegramPreviewRequestRef, setFetchingTelegramInfo, setTelegramInfoLoaded,
   setTelegramAvatarLoaded, setConnectedCommunitiesLoading, setConnectedCommunitiesOpen,
-  setConnectedCommunities, setAddCategoriesOpen,
+  setConnectedCommunities,
 }) {
   const uploadAvatar = async () => {
     if (!imageFile) return '';
