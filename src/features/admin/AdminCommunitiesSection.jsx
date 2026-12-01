@@ -11,7 +11,7 @@ export default function AdminCommunitiesSection({
   if (!canManage) return null;
 
   return (
-              {canManage && <section className="admin-communities-section">
+              <section className="admin-communities-section">
                 <div className="section-head"><div><h3>Сообщества</h3><p className="staff-caption">Удалённые сообщества остаются в архиве и резервируют ссылку. Повторная подача станет возможна только после окончательного удаления.</p></div><button className="text-action" onClick={()=>loadAdmin().catch(e=>notify(e.message))}>Обновить</button></div>
                 <div className="admin-community-tabs">
                   {[
@@ -38,6 +38,6 @@ export default function AdminCommunitiesSection({
                     </div>
                   </div>;
                 }) : <EmptyState text={adminCommunityQuery ? "Ничего не найдено." : adminCommunityTab==='deleted' ? "Архив удалённых сообществ пуст." : adminCommunityTab==='frozen' ? "Замороженных сообществ нет." : "Активных сообществ нет."}/>} 
-              </section>}
+      </section>
   );
 }
