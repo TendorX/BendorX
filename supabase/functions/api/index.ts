@@ -1069,7 +1069,7 @@ Deno.serve(async (req: Request) => {
           if (oldestKey) telegramPreviewCache.delete(oldestKey);
         }
         const cacheData = {
-          ...data,
+          ...(data as Record<string, unknown>),
           avatar_data: typeof avatarData === "string" && avatarData.length <= 350_000
             ? avatarData
             : null,
@@ -1083,8 +1083,8 @@ Deno.serve(async (req: Request) => {
 
       case "submit_edit": {
         const communityId = positiveInteger(body.id);
-        const categories = Array.isArray(body.categories)
-          ? [...new Set(body.categories.map((value: unknown) => Number(value)).filter((value: number) => Number.isSafeInteger(value) && value > 0))]
+        const categories: number[] = Array.isArray(body.categories)
+          ? [...new Set<number>(body.categories.map((value: unknown) => Number(value)).filter((value: number) => Number.isSafeInteger(value) && value > 0))]
           : [];
         if (categories.length < 1 || categories.length > 3) {
           throw new ApiError(400, "Выбери от 1 до 3 действующих категорий.");
@@ -1443,10 +1443,10 @@ Deno.serve(async (req: Request) => {
       }
 
       case "queue": {
-        const q = ((await rpc("tx_queue", { p_actor: tid })) ?? []) as Array<{ id: number }>;
+        const q = ((await rpc("tx_queue", { p_actor: tid })) ?? []) as Array<{ id: number; kind?: string | null; owner_tid?: number }>;
         const edits = ((await rpc("tx_edit_queue", { p_actor: tid })) ?? []) as Array<Record<string, unknown>>;
         const m: any = q.length ? await db.from("communities").select("id,avatar_path,kind").in("id", q.map((x) => x.id)) : { data: [] };
-        const mp = new Map((m.data ?? []).map((x: any) => [x.id, { avatar_path: x.avatar_path, kind: x.kind }]));
+        const mp = new Map<number, { avatar_path: string | null; kind: string | null }>((m.data ?? []).map((x: any) => [Number(x.id), { avatar_path: x.avatar_path ?? null, kind: x.kind ?? null }] as const));
         const originalQueue = q.map((x) => {
           const extra = mp.get(x.id);
           return { ...x, type: "submission", avatar_path: extra?.avatar_path ?? null, kind: extra?.kind ?? x.kind ?? null };
@@ -2605,7 +2605,7 @@ Deno.serve(async (req: Request) => {
           "Telegram ID: " + tid,
           "Дата: " + new Date().toLocaleString("ru-RU", { timeZone: "Europe/Moscow" }) + " МСК",
         ].join("\n"));
-        data = { id: communityId, ...updatedCommunity };
+        data = { ...updatedCommunity, id: communityId };
         break;
       }
 
