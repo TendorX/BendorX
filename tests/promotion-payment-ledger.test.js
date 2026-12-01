@@ -17,7 +17,8 @@ test('payment ledger is independent of community and promotion foreign-key delet
   assert.doesNotMatch(ledger, /REFERENCES\s+public\.(communities|promotions)/i);
   assert.match(ledger, /invoice_payload text NOT NULL UNIQUE/);
   assert.match(ledger, /telegram_payment_charge_id text UNIQUE/);
-  assert.match(sql, /REVOKE ALL ON SCHEMA private FROM PUBLIC, anon, authenticated/);
+  assert.match(sql, /REVOKE ALL ON SCHEMA private FROM PUBLIC, anon, authenticated, service_role/);
+  assert.doesNotMatch(sql, /GRANT USAGE ON SCHEMA private TO service_role/i);
   assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.tx_promotion_payment_success[\s\S]*TO service_role/);
 });
 
