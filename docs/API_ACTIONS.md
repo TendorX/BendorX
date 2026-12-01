@@ -27,12 +27,11 @@
 
 ## Публикации и редактирование профиля
 
-Обработчики: `supabase/functions/api/handlers/community-submissions.ts`.
+Точка входа: `supabase/functions/api/handlers/community-submissions.ts`; действия разделены по сценариям:
 
-- `submit` — новая публикация сообщества.
-- `submit_edit` — отправка изменений профиля на модерацию.
-- `community_edit_detail` — подробности редактируемого сообщества.
-- `my_edits` — список редакций пользователя.
+- `community-submission-create.ts`: `submit` — новая публикация сообщества и проверка подключения Telegram-бота.
+- `community-submission-edits.ts`: `submit_edit`, `community_edit_detail`, `my_edits` — отправка и чтение редакций профиля.
+- `community-submissions-context.ts`: общий тип контекста обработчиков.
 
 ## Модерация и жалобы
 
