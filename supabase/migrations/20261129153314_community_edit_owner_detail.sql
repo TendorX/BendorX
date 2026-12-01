@@ -1,9 +1,11 @@
-CREATE OR REPLACE FUNCTION public.tx_owner_community_edit_detail(p_tid bigint, p_community_id bigint)
- RETURNS jsonb
- LANGUAGE plpgsql
- STABLE SECURITY DEFINER
- SET search_path TO ''
-AS $function$
+
+create or replace function public.tx_owner_community_edit_detail(p_tid bigint, p_community_id bigint)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path to ''
+as $function$
 declare
   v_community public.communities%rowtype;
 begin
@@ -31,7 +33,7 @@ begin
     'status', v_community.status
   );
 end;
-$function$
+$function$;
 
 revoke all on function public.tx_owner_community_edit_detail(bigint,bigint) from public, anon, authenticated;
 grant execute on function public.tx_owner_community_edit_detail(bigint,bigint) to service_role;
