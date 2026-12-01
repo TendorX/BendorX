@@ -53,7 +53,6 @@ export default function App() {
 
   const { notify, api } = useAppRuntimeServices({
     tg, initData, coreState, workflowState, supportState,
-    tab, unreadNoteCount, subscription, me,
   });
 
   const {
