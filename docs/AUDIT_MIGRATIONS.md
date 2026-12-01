@@ -110,8 +110,8 @@
 | Оформление карточек | `communities.card_frame`, `card_theme`, `card_emoji`; ограничения для рамок и расширенной палитры тем | Миграции оформления/расширения палитры оставили свои объекты в схеме. Это не доказывает идентичность текущего SQL историческому SQL |
 | Фото профилей | `profiles.photo_url` | Колонка фото профиля существует |
 | Подтверждение владельца | `communities.owner_verified boolean NOT NULL DEFAULT false` | Подтверждён именно boolean-флаг; колонок `owner_verified_at/by` в таблице нет |
-| Архив сообществ | `communities.deleted_at`, `admin_action_at`, `admin_action_by`, `admin_action_reason`; статусный CHECK включает `frozen` и `deleted` | Текущая схема поддерживает архивирование и фиксацию админского действия |
-| Жалобы | Таблица `community_reports` и её status CHECK существуют | Таблица жалоб присутствует |
+| Архив сообществ | `communities.deleted_at`, `admin_action_at`, `admin_action_by`, `admin_action_reason`; статусный CHECK включает `frozen` и `deleted` | Текущая схема поддерживает архивирование и фиксацию админского действия; сейчас в production нет строк со статусом `frozen/deleted`, поэтому фактический backfill старых записей проверить нельзя |
+| Жалобы | Таблица `community_reports` и её status CHECK существуют; RLS включён; у `service_role` есть CRUD, у `anon/authenticated` CRUD нет (у них остаются только REFERENCES/TRIGGER/TRUNCATE) | Таблица и ожидаемая серверная модель доступа присутствуют; исторический grant SQL всё равно не восстановлен |
 | Техподдержка | `support_tickets.user_read_at`, `staff_read_at` | Колонки маркеров прочтения присутствуют |
 | Telegram-подключения | Таблица `bot_connected_chats` существует | Таблица подключённых чатов присутствует |
 | Платные размещения | `promotions.slot_number`, `allow_paid_replacement`, `preempted_by_promotion_id`, `return_slot_number`, `preempted_at`; ограничения слотов/статусов; функция `assign_promotion_slot()` | Схема слотов и временного замещения существует |
@@ -127,6 +127,8 @@
 Это уже не просто предположение о часовом поясе: история Git прямо подтверждает исправление конкретных имён/версий. При этом для других несовпадений требуется отдельная проверка.
 
 ### Что ещё не доказано
+
+Проверка данных показала, что сейчас нет строк `frozen` или `deleted`; поэтому нулевое число строк с отсутствующими admin metadata не подтверждает корректность исторического backfill — проверять его пока не на чем.
 
 Наличие объекта в production подтверждает текущее состояние схемы, но не отвечает на вопросы:
 
