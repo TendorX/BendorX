@@ -88,7 +88,7 @@ async function drainPromotionOutbox(token: string) {
         `Начало: ${moscowDate(data.starts_at)}`,
         ...(data.ends_at ? [`Окончание: ${moscowDate(data.ends_at)}`] : []), "",
         "Статус: оплата подтверждена, реклама активирована.",
-      ].join("\\n");
+      ].join("\n");
     } else {
       await dbRequest("rpc/tx_promotion_outbox_failed", "POST", { p_id: event.id, p_lease_token: event.lease_token, p_error: "Unknown event type" });
       continue;
