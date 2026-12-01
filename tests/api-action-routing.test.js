@@ -177,3 +177,13 @@ test('community edit notifications include website URL changes', async () => {
   assert.match(moderationSource, /select\("id,title,description,kind,category_ids,avatar_path,website_url"\)/);
   assert.match(moderationSource, /beforeEdit\.website_url[\s\S]*proposedEdit\.website_url[\s\S]*ссылка на сайт/);
 });
+
+
+test('direct admin community edit labels website URL changes in Russian', async () => {
+  const source = await readFile(
+    path.join(root, 'supabase/functions/api/handlers/community-admin-profile.ts'),
+    'utf8',
+  );
+
+  assert.match(source, /website_url:\s*"ссылка на сайт"/);
+});
