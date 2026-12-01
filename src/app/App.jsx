@@ -26,79 +26,20 @@ import AppStatusOverlays from '../features/app/AppStatusOverlays.jsx';
  */
 
 export default function App() {
-  // Состояние приложения сгруппировано по крупным функциональным областям.
+  // Состояние сгруппировано по базовым данным, пользовательским сценариям и поддержке.
   const coreState = useAppCoreState();
   const {
-    tab, setTab, homeExitArmed, setHomeExitArmed, showCatalogTopButton,
-    searchOpen, setSearchOpen, mobileMenu, setMobileMenu,
-    profilePage, setProfilePage,
-    categories, setCategories, communities, setCommunities,
-    leaderboard, setLeaderboard, leaderboardMetric, setLeaderboardMetric,
-    leaderboardPeriod, setLeaderboardPeriod, leaderboardLoading, setLeaderboardLoading,
-    media, setMedia, query, setQuery, category, setCategory, sort, setSort,
-    promotionOpen, setPromotionOpen, promotionCommunityId, setPromotionCommunityId,
-    promotionTelegramLink, setPromotionTelegramLink, promotionPreview, setPromotionPreview,
-    promotionAvatarPath, setPromotionAvatarPath, promotionPreviewLoading, setPromotionPreviewLoading,
-    promotionPreviewMessage, setPromotionPreviewMessage, promotionDuration, setPromotionDuration,
-    promotionPurchasing, setPromotionPurchasing, activePromotions, setActivePromotions,
-    promotionAdminRows, setPromotionAdminRows, promotionAdminCommunityId, setPromotionAdminCommunityId,
-    promotionAdminCommunityQuery, setPromotionAdminCommunityQuery, promotionAdminDuration, setPromotionAdminDuration,
-    promotionAdminAllowReplacement, setPromotionAdminAllowReplacement, promotionAdminSaving, setPromotionAdminSaving,
-    promotionAdminSelected, setPromotionAdminSelected, promotionAdminDayDelta, setPromotionAdminDayDelta,
-    promotionAdminForeverDraft, setPromotionAdminForeverDraft, promotionAdminFiniteDays, setPromotionAdminFiniteDays,
-    promotionAdminConfirm, setPromotionAdminConfirm, promotionAdminConfirming, setPromotionAdminConfirming,
-    promotionAdminOpen, setPromotionAdminOpen, promotionAdminAddOpen, setPromotionAdminAddOpen,
-    me, setMe, subscription, setSubscription, loading, setLoading,
-    loaderAnimationDone, refreshing, setRefreshing, error, setError, toast, setToast,
-    details, setDetails,
-    reportOpen, setReportOpen, reportMode, setReportMode,
-    reportCategory, setReportCategory, reportReason, setReportReason,
-    reportSubmitting, setReportSubmitting,
-    selectedPublication, setSelectedPublication, publicationStats, setPublicationStats,
-    publicationStatsLoading, setPublicationStatsLoading, editingPublication, setEditingPublication,
-    editDraft, setEditDraft, editImageFile, setEditImageFile,
-    editImagePreview, setEditImagePreview, editSubmitting, setEditSubmitting,
+    tab, setTab, showCatalogTopButton, searchOpen, setSearchOpen,
+    mobileMenu, setMobileMenu, categories, communities, media, query,
+    setQuery, setCategory, setSort, activePromotions, me, subscription,
+    loading, loaderAnimationDone, refreshing, error, toast,
   } = coreState;
   const workflowState = useAppWorkflowState();
   const {
-    add, setAdd, connectedCommunities, setConnectedCommunities,
-    connectedCommunitiesOpen, setConnectedCommunitiesOpen, connectedCommunitiesLoading, setConnectedCommunitiesLoading,
-    privateCommunityChatId, setPrivateCommunityChatId, connectedCommunityChatId, setConnectedCommunityChatId,
-    addCategoriesOpen, setAddCategoriesOpen, showThemePicker, setShowThemePicker,
-    imageFile, setImageFile, imagePreview, setImagePreview, submitting, setSubmitting,
-    fetchingTelegramInfo, setFetchingTelegramInfo, telegramInfoLoaded, setTelegramInfoLoaded,
-    telegramAvatarLoaded, setTelegramAvatarLoaded, telegramPreviewRequestRef,
-    promoPostCommunity, setPromoPostCommunity, promoPostOpen, setPromoPostOpen,
-    promoPostStep, setPromoPostStep, promoPostChats, setPromoPostChats,
-    promoPostChatId, setPromoPostChatId, promoPostText, setPromoPostText,
-    promoPostLoading, setPromoPostLoading, promoPostPublishing, setPromoPostPublishing,
-    promoPostResult, setPromoPostResult,
-    queue, setQueue, selectedQueueItem, setSelectedQueueItem, stats, setStats, adminItems, setAdminItems,
-    ownerVerifiedSaving, setOwnerVerifiedSaving, adminCommunityTab, setAdminCommunityTab,
-    adminCommunityQuery, setAdminCommunityQuery, staffQuery, setStaffQuery, staffResult, setStaffResult,
-    staffMembers, setStaffMembers, staffLoading, setStaffLoading, staffSaving, setStaffSaving,
-    rejecting, setRejecting, rejectReason, setRejectReason, reportReviewComment, setReportReviewComment,
-    reportActionItem, setReportActionItem, reportActionChoice, setReportActionChoice,
-    reportActionReason, setReportActionReason, communityAction, setCommunityAction,
-    communityActionReason, setCommunityActionReason, communityActionSaving, setCommunityActionSaving,
-    adminInsights, setAdminInsights, adminInsightsLoading, setAdminInsightsLoading,
-    adminEditReason, setAdminEditReason,
-    surpriseState, setSurpriseState,
-    surpriseWindowRef, surpriseWinnerRef, surprisePopupRef,
-    voteNoticeIds, setVoteNoticeIds, notesDeleting, setNotesDeleting,
+    surpriseState, setSurpriseState, surpriseWindowRef, surpriseWinnerRef,
+    surprisePopupRef, setSelectedQueueItem, setReportActionItem, setCommunityAction,
   } = workflowState;
   const supportState = useAppSupportState();
-  const {
-    supportTickets, setSupportTickets, supportUnread, setSupportUnread,
-    supportCreateOpen, setSupportCreateOpen, supportSubject, setSupportSubject,
-    supportCategory, setSupportCategory, supportMessage, setSupportMessage,
-    supportReplyDraft, setSupportReplyDraft, supportSelectedTicketId, setSupportSelectedTicketId,
-    supportSending, setSupportSending, supportAdminTickets, setSupportAdminTickets,
-    supportAdminSelectedId, setSupportAdminSelectedId, supportAdminOpen, setSupportAdminOpen,
-    supportAdminView, setSupportAdminView, supportAdminReplyDraft, setSupportAdminReplyDraft,
-    supportAdminSending, setSupportAdminSending, supportAdminUnread, setSupportAdminUnread,
-    supportLoading, setSupportLoading,
-  } = supportState;
   const initData = tg?.initData || '';
   const telegramUser = tg?.initDataUnsafe?.user || null;
   const isStaff = STAFF.includes(me?.role);
@@ -234,7 +175,9 @@ export default function App() {
             openTelegram, openTelegramUser, moderateEdit, moderate,
             resolveCommunityReport, startOwnerCommunityRequest,
             submitCommunityReport, submitCommunityAction, loadAdmin,
-            openAdminSupportTicket, replyAdminSupportTicket, setAdminSupportStatus,
+            openAdminSupportTicket: supportActions.openAdminSupportTicket,
+            replyAdminSupportTicket: supportActions.replyAdminSupportTicket,
+            setAdminSupportStatus: supportActions.setAdminSupportStatus,
           },
         })}
       />    </div>
