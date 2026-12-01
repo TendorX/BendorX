@@ -153,3 +153,17 @@ test('community submission preserves the supergroup kind', async () => {
 
   assert.match(source, /body\.kind === "channel" \|\| body\.kind === "supergroup" \? body\.kind : "group"/);
 });
+
+
+test('category count migration excludes soft-deleted communities and pins search path', async () => {
+  const migration = await readFile(
+    path.join(root, 'supabase/migrations/20261201110000_harden_tx_categories.sql'),
+    'utf8',
+  );
+
+  assert.match(migration, /security definer/i);
+  assert.match(migration, /set search_path = ''/i);
+  assert.match(migration, /m\.deleted_at is null/i);
+  assert.match(migration, /public\.communities/);
+  assert.match(migration, /public\.categories/);
+});
