@@ -298,3 +298,15 @@ Current production contains zero profiles with role analyst (roles observed: one
 Also noted for hardening: production tx_queue and tx_stats remain SECURITY DEFINER with search_path public, pg_temp and unqualified public object references. Current anon/authenticated/service_role roles have no CREATE privilege on public, and the RPCs are service_role-only, so this was not established as an exploitable search-path vulnerability. Consider replacing these definitions with empty search_path and fully qualified references in a future migration.
 
 Status: PR contains the role-alignment fix; production remains unchanged pending approved release. No production SQL was executed beyond SELECT catalog/profile queries.
+
+### AUDIT-007 — Telegram webhook выполнял getMe до проверки секретного заголовка
+
+В bot-webhook/index.ts исходный порядок был таким: сначала getBotToken(), который перебирал токены окружения и выполнял Telegram getMe для каждого кандидата, затем вычислялся ожидаемый webhook secret и сравнивался с заголовком запроса. Публичный webhook тем самым позволял инициировать внешние Telegram API-запросы до аутентификации.
+
+Исправлено в ветке PR:
+- добавлен getBotTokenForWebhook(): локально вычисляет ожидаемый SHA-256 webhook secret для настроенных токенов и сравнивает его с заголовком;
+- webhook теперь отвергает неверный секрет до чтения тела запроса и до любых внешних вызовов;
+- для сравнения используется constant-time byte/character loop;
+- добавлен регрессионный тест порядка проверки и отсутствия fetch в ветке аутентификации.
+
+Обычный getBotToken() оставлен для подписанного promotion-maintenance endpoint, который сначала проверяет собственную HMAC-подпись запроса. Production webhook не менялся. Ожидается CI для нового commit.
