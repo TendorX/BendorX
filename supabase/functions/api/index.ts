@@ -513,6 +513,7 @@ Deno.serve(async (req: Request) => {
           body,
           displayName,
           user,
+          rpc,
           sendAdminReport,
         });
         if (!supportResult.handled) {
