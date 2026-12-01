@@ -46,3 +46,24 @@ test('API actions are routed exactly once', async () => {
   assert.deepEqual(unhandled, [], 'Some API actions have no domain handler');
   assert.deepEqual(unregistered, [], 'Some domain handlers are not reachable from the API router');
 });
+
+
+test('favorite action checks account restrictions before changing favorites', async () => {
+  const source = await readFile(
+    path.join(root, 'supabase/functions/api/handlers/community-actions.ts'),
+    'utf8',
+  );
+  const match = source.match(/case "fav": \{([\\s\\S]*?)\\n\\s*break;\\n\\s*\}/);
+  assert.ok(match, 'favorite action handler must exist');
+
+  const action = match[1];
+  const profileLookup = action.indexOf('.from("profiles")');
+  const bannedCheck = action.indexOf('if (!actor || actor.banned)');
+  const favoriteRpc = action.indexOf('rpc("tx_fav"');
+
+  assert.notEqual(profileLookup, -1, 'favorite action must load the current profile');
+  assert.notEqual(bannedCheck, -1, 'favorite action must reject banned or missing profiles');
+  assert.notEqual(favoriteRpc, -1, 'favorite action must still call the database RPC');
+  assert.ok(profileLookup < bannedCheck, 'profile lookup must happen before the ban check');
+  assert.ok(bannedCheck < favoriteRpc, 'ban check must happen before the favorite mutation');
+});
