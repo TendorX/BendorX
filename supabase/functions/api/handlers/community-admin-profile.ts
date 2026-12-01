@@ -14,25 +14,11 @@ export async function handleCommunityAdminProfileAction(
       case "admin_set_owner_verified": {
         const communityId = positiveInteger(body.id);
         const verified = body.verified === true;
-        const { data: actor, error: actorError } = await db.from("profiles")
-          .select("role,banned").eq("tid", tid).maybeSingle();
-        if (actorError || !actor || actor.banned || !["master_admin", "admin"].includes(actor.role)) {
-          throw new ApiError(403, "Изменять подтверждение владельца может только администратор.");
-        }
-        const { data: community, error: updateError } = await db.from("communities")
-          .update({ owner_verified: verified })
-          .eq("id", communityId)
-          .select("id,owner_verified")
-          .maybeSingle();
-        if (updateError || !community) throw new ApiError(updateError ? 500 : 404, "Не удалось изменить подтверждение владельца.");
-        const { error: auditError } = await db.from("audit_log").insert({
-          actor_tid: tid,
-          action: verified ? "community_owner_verified" : "community_owner_unverified",
-          target: "community:" + communityId,
-          details: { source: "admin_panel" },
+        data = await rpc("tx_admin_set_owner_verified", {
+          p_actor: tid,
+          p_community_id: communityId,
+          p_verified: verified,
         });
-        if (auditError) console.warn("Owner verification audit failed:", auditError.code);
-        data = { id: community.id, owner_verified: Boolean(community.owner_verified) };
         break;
       }
 
