@@ -246,3 +246,16 @@ test('favorite toggle serializes on the community row before changing favorites'
   assert.match(migration, /set search_path = ''/i);
   assert.match(migration, /using errcode = 'TX002'/i);
 });
+
+test('moderation decisions require a pending community and stale decisions return HTTP 409', async () => {
+  const migration = await readFile(
+    path.join(root, 'supabase/migrations/20261201180000_guard_moderation_pending_status.sql'),
+    'utf8',
+  );
+  const api = await readFile(apiPath, 'utf8');
+
+  assert.match(migration, /where id = p_id\s+and status = 'pending'\s+and deleted_at is null/i);
+  assert.match(migration, /using errcode = 'TX409'/i);
+  assert.match(migration, /Заявка уже рассмотрена другим модератором/);
+  assert.match(api, /error\.code === "TX409"[\s\S]*new ApiError\(409/);
+});
