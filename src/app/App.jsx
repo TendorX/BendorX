@@ -40,6 +40,7 @@ import useNotificationSync from '../features/notifications/useNotificationSync.j
 import useTelegramActions from '../features/telegram/useTelegramActions.js';
 import useCommunityAdminActions from '../features/admin/useCommunityAdminActions.js';
 import useSectionNavigation from '../features/navigation/useSectionNavigation.js';
+import useNotificationActions from '../features/notifications/useNotificationActions.js';
 
 /**
  * Корневой координатор Bendor-X.
@@ -772,19 +773,9 @@ export default function App() {
   );
 
   // Уведомления, поддержка и административные экраны.
-  const deleteAllNotes = async () => {
-    if (!window.confirm('Удалить все уведомления?')) return;
-    setNotesDeleting(true);
-    try {
-      const count = await api('notes_delete_all');
-      await loadMe();
-      notify(count ? `Удалено уведомлений: ${count}` : 'Уведомлений нет.');
-    } catch (err) {
-      notify(err.message || 'Не удалось удалить уведомления.');
-    } finally {
-      setNotesDeleting(false);
-    }
-  };
+  const { deleteAllNotes, supportStatusLabel, supportCategoryLabel } = useNotificationActions({
+    api, loadMe, notify, setNotesDeleting,
+  });
 
   const renderNotifications = () => (
     <NotificationsPage
@@ -795,15 +786,6 @@ export default function App() {
       deleteAllNotes={deleteAllNotes}
     />
   );
-
-  const supportStatusLabel = (status) => ({
-    open: 'Ожидает ответа', in_progress: 'В работе', waiting_user: 'Нужен ваш ответ',
-    resolved: 'Решено', closed: 'Закрыто',
-  }[status] || 'Открыто');
-  const supportCategoryLabel = (category) => ({
-    account: 'Аккаунт и вход', community: 'Сообщества и публикации',
-    payments: 'Оплата и продвижение', technical: 'Техническая проблема', other: 'Другое',
-  }[category] || 'Другое');
 
   // Экран технической поддержки.
   const renderSupport = () => (
