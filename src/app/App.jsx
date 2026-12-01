@@ -15,6 +15,7 @@ import PageHeaderComponent from '../components/common/PageHeader.jsx';
 import CommunityCard from '../features/communities/components/CommunityCard.jsx';
 import HomePage from '../features/home/HomePage.jsx';
 import CatalogPage from '../features/catalog/CatalogPage.jsx';
+import useCatalogData from '../features/catalog/useCatalogData.js';
 import RatingPage from '../features/rating/RatingPage.jsx';
 import useSupportState from '../features/support/useSupportState.js';
 import useSupportActions from '../features/support/useSupportActions.js';
@@ -31,7 +32,6 @@ export default function App() {
   const [tab, setTab] = useState('home');
   const [homeExitArmed, setHomeExitArmed] = useState(false);
   const [showCatalogTopButton, setShowCatalogTopButton] = useState(false);
-  const publicRequestIdRef = useRef(0);
   useEffect(() => {
     // При переходе на другой раздел открываем его с начала страницы.
     window.scrollTo(0, 0);
@@ -272,6 +272,20 @@ export default function App() {
     return result.data;
   }, [initData]);
 
+  const { loadPublic, loadLeaderboard } = useCatalogData({
+    supabase,
+    query,
+    category,
+    sort,
+    leaderboardMetric,
+    leaderboardPeriod,
+    setCategories,
+    setCommunities,
+    setMedia,
+    setLeaderboard,
+    setLeaderboardLoading,
+  });
+
   useEffect(() => {
     if (tab !== 'notifications' || !initData || unreadNoteCount === 0) return;
     let active = true;
@@ -406,27 +420,6 @@ export default function App() {
     }
   };
 
-  const loadPublic = useCallback(async (opts = {}) => {
-    if (!supabase) throw new Error('Не найдена конфигурация Supabase. Проверь config.js.');
-    const requestId = ++publicRequestIdRef.current;
-    const q = opts.query ?? query;
-    const cat = opts.category ?? category;
-    const order = opts.sort ?? sort;
-    const [catResult, listResult, mediaResult] = await Promise.all([
-      supabase.rpc('tx_categories'),
-      supabase.rpc('tx_catalog', { p_q: q.trim() || null, p_cat: cat === 'all' ? null : Number(cat), p_sort: order, p_limit: 1000 }),
-      supabase.rpc('tx_media')
-    ]);
-    // Не позволяем более старому запросу перезаписать результаты нового выбора.
-    if (requestId !== publicRequestIdRef.current) return;
-    if (catResult.error) throw catResult.error;
-    if (listResult.error) throw listResult.error;
-    setCategories(catResult.data || []);
-    setCommunities(listResult.data || []);
-    const map = {};
-    (mediaResult.data || []).forEach((item) => { map[item.id] = item.avatar_path; });
-    setMedia(map);
-  }, [query, category, sort]);
 
   // ── 5. Переключение основных разделов ────────────────────────────────
   const openHome = () => {
@@ -454,23 +447,6 @@ export default function App() {
     loadPublic({ query, category: 'all', sort: 'top' }).catch((err) => notify(err.message));
   }, [tab]);
 
-  const loadLeaderboard = useCallback(async (opts = {}) => {
-    if (!supabase) throw new Error('Не найдена конфигурация Supabase. Проверь config.js.');
-    const metric = opts.metric || leaderboardMetric;
-    const period = opts.period || leaderboardPeriod;
-    setLeaderboardLoading(true);
-    try {
-      const { data, error: leaderboardError } = await supabase.rpc('tx_leaderboard', {
-        p_metric: metric,
-        p_period: period,
-        p_limit: 10
-      });
-      if (leaderboardError) throw leaderboardError;
-      setLeaderboard(data || []);
-    } finally {
-      setLeaderboardLoading(false);
-    }
-  }, [leaderboardMetric, leaderboardPeriod]);
 
   const loadMe = useCallback(async () => {
     if (!initData) { setMe(null); return; }
