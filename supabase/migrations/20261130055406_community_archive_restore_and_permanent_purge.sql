@@ -1,11 +1,17 @@
+
 drop index if exists public.communities_username_uq;
 create unique index communities_username_uq
   on public.communities (lower(username))
   where deleted_at is null;
 
 create or replace function public.tx_submit_multi(
-  p_tid bigint, p_username text, p_title text, p_desc text,
-  p_cats integer[], p_tags text[], p_kind text
+  p_tid bigint,
+  p_username text,
+  p_title text,
+  p_desc text,
+  p_cats integer[],
+  p_tags text[],
+  p_kind text
 )
 returns bigint
 language plpgsql
@@ -51,7 +57,8 @@ begin
   end if;
 
   if exists (
-    select 1 from unnest(p_cats) selected(id)
+    select 1
+    from unnest(p_cats) selected(id)
     left join public.categories c on c.id = selected.id and c.active
     where c.id is null
   ) then
@@ -96,7 +103,9 @@ end;
 $function$;
 
 create or replace function public.tx_admin_delete_with_reason(
-  p_actor bigint, p_id bigint, p_reason text
+  p_actor bigint,
+  p_id bigint,
+  p_reason text
 )
 returns jsonb
 language plpgsql
@@ -146,7 +155,9 @@ end;
 $function$;
 
 create or replace function public.tx_admin_restore_with_reason(
-  p_actor bigint, p_id bigint, p_reason text
+  p_actor bigint,
+  p_id bigint,
+  p_reason text
 )
 returns jsonb
 language plpgsql
@@ -205,7 +216,9 @@ end;
 $function$;
 
 create or replace function public.tx_admin_purge_with_reason(
-  p_actor bigint, p_id bigint, p_reason text
+  p_actor bigint,
+  p_id bigint,
+  p_reason text
 )
 returns jsonb
 language plpgsql
