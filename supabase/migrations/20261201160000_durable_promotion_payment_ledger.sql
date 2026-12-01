@@ -1,4 +1,6 @@
 -- Durable Telegram Stars payment journal, independent from community and slot lifecycles.
+
+begin;
 CREATE SCHEMA IF NOT EXISTS private;
 REVOKE ALL ON SCHEMA private FROM PUBLIC, anon, authenticated, service_role;
 -- All access to the private ledger is through SECURITY DEFINER RPCs owned by postgres.
@@ -560,3 +562,6 @@ REVOKE ALL ON FUNCTION public.tx_promotion_refund_claim(integer,integer) FROM PU
 REVOKE ALL ON FUNCTION public.tx_promotion_refund_finish(bigint,text,text,text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.tx_promotion_refund_claim(integer,integer) TO service_role;
 GRANT EXECUTE ON FUNCTION public.tx_promotion_refund_finish(bigint,text,text,text) TO service_role;
+
+notify pgrst, 'reload schema';
+commit;
