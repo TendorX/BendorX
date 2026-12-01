@@ -136,3 +136,22 @@
 - Не выполнен полный аудит всех SQL-функций, RLS-политик и конфигурации production Supabase.
 - Не проведён end-to-end тест приложения внутри Telegram на реальном устройстве.
 - Миграции и бизнес-правила не менялись.
+
+
+## Результаты третьего этапа реорганизации
+
+Для commit `91e4359e3f50505c8b2e4a9188c79698659a8bf4` GitHub Actions подтвердил успешное выполнение всех проверок: production build, unit-тесты, Deno type-check Edge Functions и проверка production output.
+
+Дополнительно выделены:
+- `api/handlers/community-actions.ts` — профиль, голоса, избранное, статистика и переходы.
+- `api/handlers/telegram-preview.ts` — Telegram-превью и его кэш.
+- `src/features/profile/PublicationAnalyticsPage.jsx` — экран аналитики публикации.
+- `src/features/communities/hooks/useCommunityPresentation.js` — подготовка данных карточек и списков.
+
+Текущие размеры основных координаторов:
+- `src/app/App.jsx` — 2 257 строк.
+- `supabase/functions/api/index.ts` — 1 021 строка.
+
+API-действия теперь распределены по отдельным доменным файлам в `api/handlers/`. Полный рефакторинг frontend ещё не завершён: в корневом компоненте остаются профиль, административные экраны, модальные окна и часть сценариев приложения.
+
+Проверка: https://github.com/TendorX/BendorX/actions/runs/46584056819
