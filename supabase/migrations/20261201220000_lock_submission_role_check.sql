@@ -1,4 +1,6 @@
 -- Serialize role-based direct approval with concurrent staff-role changes.
+begin;
+
 -- Keep the existing submission validation, archive policy, inserts and return contract intact.
 CREATE OR REPLACE FUNCTION public.tx_submit_multi(p_tid bigint, p_username text, p_title text, p_desc text, p_cats integer[], p_tags text[], p_kind text)
  RETURNS bigint
@@ -91,3 +93,5 @@ begin
   return v;
 end;
 $function$;
+
+commit;
