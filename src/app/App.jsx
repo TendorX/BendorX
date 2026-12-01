@@ -1613,7 +1613,7 @@ export default function App() {
           <input value={query} onChange={(e)=>setQuery(e.target.value)} onKeyDown={(e)=>e.key==='Enter'&&loadPublic({query:e.target.value,category,sort:'top'}).catch(err=>notify(err.message))} placeholder="Поиск сообществ, каналов и @username"/>
           <button onClick={()=>loadPublic({query,category,sort:'top'}).catch(err=>notify(err.message))}><ArrowRight size={17}/></button>
         </div>
-        {filtered.length ? <div className="community-list categories-community-list">{filtered.map(item=><CommunityCard key={item.id} item={item}/>)}</div> : <EmptyState text="Сообщества не найдены. Попробуй другую категорию или поисковый запрос."/>}
+        {filtered.length ? <div className="community-list categories-community-list">{filtered.map(item=><CommunityCard {...communityCardProps} key={item.id} item={item}/>)}</div> : <EmptyState text="Сообщества не найдены. Попробуй другую категорию или поисковый запрос."/>}
       </div>
     </>
   );
@@ -1852,7 +1852,7 @@ export default function App() {
 
   const renderMyFavorites = () => renderProfileSubpage(
     'favorites', 'Избранное', 'Сохранённые сообщества.',
-    <div className="community-list">{favCommunities.length ? favCommunities.map((item)=><CommunityCard key={item.id} item={item} compact/>) : <EmptyState text="В избранном пока пусто. Сохраняй понравившиеся сообщества закладкой."/>}</div>
+    <div className="community-list">{favCommunities.length ? favCommunities.map((item)=><CommunityCard {...communityCardProps} key={item.id} item={item} compact/>) : <EmptyState text="В избранном пока пусто. Сохраняй понравившиеся сообщества закладкой."/>}</div>
   );
 
   const deleteAllNotes = async () => {
