@@ -1,4 +1,3 @@
-import { STAFF } from '../../config/appConfig.js';
 import useAppCatalogFeatures from './useAppCatalogFeatures.js';
 import useAppPromotionFeatures from './useAppPromotionFeatures.js';
 import useAppDataRuntime from './useAppDataRuntime.js';
