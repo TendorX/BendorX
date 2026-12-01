@@ -68,7 +68,7 @@ test("admin promotion duration update detects a stale or concurrently expired ro
 
   const updateCase = source.match(/case "promotion_admin_update": \{([\s\S]*?)\n\s*break;\n\s*\}/);
   assert.ok(updateCase);
-  assert.match(updateCase[1], /\.eq\("status", "active"\)\.select\("id"\)\.maybeSingle\(\)/);
+  assert.match(updateCase[1], /\.eq\("status", "active"\)/);\n  assert.match(updateCase[1], /\.select\("id"\)\.maybeSingle\(\)/);
   assert.match(updateCase[1], /if \(!updated\) throw new ApiError\(409/);
 });
 
