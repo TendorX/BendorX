@@ -196,6 +196,10 @@ Deno.serve(async (req: Request) => {
           throw new ApiError(404, error.message || "Обращение не найдено.");
         }
 
+        if (error.code === "TX411") {
+          throw new ApiError(404, error.message || "Пользователь не найден.");
+        }
+
         if (error.code === "TX429") {
           throw new ApiError(
             429,
