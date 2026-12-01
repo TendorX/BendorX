@@ -202,3 +202,16 @@ API router сокращён до 595 строк. Из 51 API-действия т
 Для commit `8facda880e9db0aeb5a9c54ba89b0e26fec79919` GitHub Actions успешно выполнил production build, unit-тесты, Deno type-check и проверку production output.
 
 Проверка: https://github.com/TendorX/BendorX/actions/runs/46585308798
+
+
+## Результаты седьмого этапа: страницы добавления и уведомлений
+
+- Форма добавления сообщества вынесена в `src/features/communities/AddCommunityPage.jsx`.
+- Центр уведомлений вынесен в `src/features/notifications/NotificationsPage.jsx`.
+- Экран техподдержки уже вынесен в `src/features/support/SupportPage.jsx`.
+
+Для commit `e7790fa2a37022e66cbaa256193dd8907b862ecb` все проверки GitHub Actions прошли успешно: production build, unit-тесты, Deno type-check и проверка production output.
+
+Текущий размер корневого компонента — около 2 163 строк. Основной оставшийся крупный UI-блок — панель администрирования и связанные с ней модальные окна.
+
+Проверка: https://github.com/TendorX/BendorX/actions/runs/46585562723
