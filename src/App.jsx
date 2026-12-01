@@ -116,20 +116,23 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
   }, [slides.length]);
 
   const handlePointerDown = (event) => {
-    // Нажатие на CTA не должно запускать обработчик свайпа карусели.
-    if (event.target.closest?.('.featured-visit-button')) return;
-    if (slides.length <= 1 || !event.isPrimary || event.button !== 0 || movingRef.current) return;
+    if (slides.length <= 1 || !event.isPrimary || event.button !== 0) return;
     if (autoplayTimerRef.current) {
       window.clearTimeout(autoplayTimerRef.current);
       autoplayTimerRef.current = 0;
     }
-    // На сенсорных экранах браузер сам удерживает pointer для touch-жеста.
-    // Не захватываем его вручную: иначе первый тап после свайпа может не попасть в CTA.
+    const track = trackRef.current;
+    const transform = track ? window.getComputedStyle(track).transform : 'none';
+    const matrix = transform && transform !== 'none' ? transform.match(/^matrix(3d)?\\((.+)\\)$/) : null;
+    const values = matrix ? matrix[2].split(',').map(Number) : [];
+    const startTranslateX = matrix ? (matrix[1] ? values[12] : values[4]) : -(indexRef.current * (track?.clientWidth || 0));
+    if (event.currentTarget?.dataset) delete event.currentTarget.dataset.suppressClick;
     dragRef.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
       startTime: performance.now(),
+      startTranslateX,
       axis: null,
       dragging: true,
     };
@@ -147,8 +150,14 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
       // Не фиксируем направление из-за первых нескольких пикселей дрожания пальца.
       if (absX > 10 && absX > absY * 1.15) {
         drag.axis = 'horizontal';
-        movingRef.current = true;
+        const transform = window.getComputedStyle(track).transform;
+        const matrix = transform && transform !== 'none' ? transform.match(/^matrix(3d)?\\((.+)\\)$/) : null;
+        const values = matrix ? matrix[2].split(',').map(Number) : [];
+        drag.startTranslateX = matrix ? (matrix[1] ? values[12] : values[4]) : -(indexRef.current * track.clientWidth);
         track.style.transition = 'none';
+        track.style.transform = `translate3d(${drag.startTranslateX}px, 0, 0)`;
+        movingRef.current = false;
+        event.currentTarget.dataset.suppressClick = 'true';
       } else if (absY > 10 && absY > absX * 1.15) {
         drag.axis = 'vertical';
       } else {
@@ -168,7 +177,7 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
         dragFrameRef.current = 0;
         const currentTrack = trackRef.current;
         if (!currentTrack || !dragRef.current.dragging) return;
-        currentTrack.style.transform = `translate3d(calc(-${indexRef.current * 100}% + ${pendingDeltaRef.current}px), 0, 0)`;
+        currentTrack.style.transform = `translate3d(${dragRef.current.startTranslateX + pendingDeltaRef.current}px, 0, 0)`;
       });
     }
   };
@@ -189,17 +198,19 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
       dragFrameRef.current = 0;
     }
     if (!wasHorizontal) {
-      movingRef.current = false;
       restartAutoplay();
       return;
     }
+    const baseIndex = Math.round(-drag.startTranslateX / width);
     if (shouldChange) {
-      const nextIndex = indexRef.current + (delta < 0 ? 1 : -1);
+      const nextIndex = baseIndex + (delta < 0 ? 1 : -1);
       indexRef.current = nextIndex;
+      movingRef.current = true;
       setTrackPosition(nextIndex, true);
     } else {
-      movingRef.current = false;
-      setTrackPosition(indexRef.current, true);
+      indexRef.current = baseIndex;
+      movingRef.current = true;
+      setTrackPosition(baseIndex, true);
     }
     restartAutoplay();
   };
@@ -1773,7 +1784,15 @@ export default function App() {
         </span>
       </button>
       {featured && <div className="featured-actions">
-        <button type="button" className="featured-visit-button" onPointerDown={(event) => event.stopPropagation()} onPointerUp={(event) => event.stopPropagation()} onPointerCancel={(event) => event.stopPropagation()} onClick={() => openCommunity(item)}>Смотреть</button>
+        <button type="button" className="featured-visit-button" onClick={(event) => {
+          const viewport = event.currentTarget.closest('.promotion-carousel-viewport');
+          if (viewport?.dataset.suppressClick === 'true') {
+            delete viewport.dataset.suppressClick;
+            event.preventDefault();
+            return;
+          }
+          openCommunity(item);
+        }}>Смотреть</button>
         {!item.is_external_promotion && <button type="button" className={`favorite-button ${favoriteIds.has(Number(item.id)) ? 'favorite-selected' : ''}`} onClick={() => changeFavorite(item.id)} aria-label={favoriteIds.has(Number(item.id)) ? 'Убрать из избранного' : 'Добавить в избранное'} title={favoriteIds.has(Number(item.id)) ? 'Убрать из избранного' : 'Добавить в избранное'}><Bookmark size={16}/></button>}
       </div>}
       {!featured && <div className="community-actions">
