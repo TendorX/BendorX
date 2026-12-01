@@ -50,23 +50,9 @@ export async function ensureWelcomeWebhook(botToken: string) {
   const secretToken = toHex(new Uint8Array(digest));
   const requiredUpdates = ["message", "pre_checkout_query", "my_chat_member"];
 
-  const infoResponse = await fetch(`https://api.telegram.org/bot${botToken}/getWebhookInfo`);
-  const info = await infoResponse.json().catch(() => null);
-  if (!infoResponse.ok || info?.ok !== true) {
-    throw new Error(`Telegram getWebhookInfo failed: ${info?.error_code ?? infoResponse.status}`);
-  }
-
-  const currentUpdates = Array.isArray(info.result?.allowed_updates)
-    ? info.result.allowed_updates
-    : [];
-  const webhookIsReady = info.result?.url === webhookUrl &&
-    requiredUpdates.every((update) => currentUpdates.includes(update));
-
-  if (webhookIsReady) {
-    webhookReadyUntil = Date.now() + 10 * 60 * 1000;
-    return;
-  }
-
+  // getWebhookInfo does not expose secret_token, so URL/allowed_updates alone
+  // cannot prove that Telegram will send the header our webhook validates.
+  // Re-apply the complete configuration once per warm instance instead.
   const setResponse = await fetch(`https://api.telegram.org/bot${botToken}/setWebhook`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
