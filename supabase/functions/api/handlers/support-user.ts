@@ -7,7 +7,7 @@ import type { SupportContext } from "./support-context.ts";
 /** Пользовательские обращения в техподдержку. */
 export async function handleSupportUserAction(
   action: string,
-  { db, tid, body, displayName, user, sendAdminReport }: SupportContext,
+  { db, tid, body, displayName, user, sendAdminReport, rpc }: SupportContext,
 ): Promise<{ handled: boolean; data?: any }> {
   let data: any;
   switch (action) {
@@ -59,6 +59,15 @@ export async function handleSupportUserAction(
         if (subject.length < 4) throw new ApiError(400, "Тема обращения должна содержать не менее 4 символов.");
         if (!allowedCategories.has(category)) throw new ApiError(400, "Выбери категорию обращения.");
         if (message.length < 10) throw new ApiError(400, "Опиши проблему подробнее — минимум 10 символов.");
+
+        // Не позволяем одному аккаунту создавать поток обращений.
+        await rpc("tx_rate_limit_consume", {
+          p_action: "support_create",
+          p_actor: tid,
+          p_limit: 5,
+          p_window_seconds: 3600,
+        });
+
         const { count: openCount, error: countError } = await db.from("support_tickets")
           .select("id", { count: "exact", head: true }).eq("user_tid", tid).in("status", ["open", "in_progress", "waiting_user"]);
         if (countError) throw new ApiError(500, "Не удалось проверить текущие обращения.");
@@ -103,6 +112,15 @@ export async function handleSupportUserAction(
         const ticketId = positiveInteger(body.ticket_id);
         const message = cleanText(body.message, 4000);
         if (message.length < 2) throw new ApiError(400, "Напиши сообщение.");
+
+        // Ограничиваем частоту ответов, чтобы защитить очередь и уведомления.
+        await rpc("tx_rate_limit_consume", {
+          p_action: "support_reply",
+          p_actor: tid,
+          p_limit: 30,
+          p_window_seconds: 3600,
+        });
+
         const { data: ticket, error: ticketError } = await db.from("support_tickets")
           .select("id,status").eq("id", ticketId).eq("user_tid", tid).maybeSingle();
         if (ticketError || !ticket) throw new ApiError(404, "Обращение не найдено.");
@@ -110,7 +128,7 @@ export async function handleSupportUserAction(
           .insert({ ticket_id: ticketId, sender_tid: tid, sender_role: "user", body: message })
           .select("id,created_at").single();
         if (saveError) throw new ApiError(500, "Не удалось отправить сообщение.");
-        const nextStatus = ["resolved", "closed"].includes(ticket.status) ? "open" : "open";
+        const nextStatus = [ "resolved", "closed" ].includes(ticket.status) ? "open" : "open";
         const { error: updateError } = await db.from("support_tickets")
           .update({ status: nextStatus, updated_at: saved.created_at, closed_at: null }).eq("id", ticketId).eq("user_tid", tid);
         if (updateError) throw new ApiError(500, "Сообщение отправлено, но статус обращения не обновился.");
