@@ -1,9 +1,5 @@
-export const CFG = window.CFG || {};
-export const supabase = CFG.url && CFG.anon ? createClient(CFG.url, CFG.anon, {
   auth: { persistSession: false, autoRefreshToken: false }
 }) : null;
-export const tg = window.Telegram?.WebApp;
-export const API_URL = `${String(CFG.url || '').replace(/\/$/, '')}/functions/v1/api`;
 export const STAFF = ['master_admin', 'admin', 'moderator', 'analyst'];
 export const REPORT_CATEGORIES = [
   ['spam', 'Спам и навязчивая реклама'],
