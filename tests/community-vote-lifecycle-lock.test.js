@@ -36,6 +36,6 @@ test('vote and unvote serialize against account bans and community lifecycle cha
   }
 
   assert.match(vote, /public\.tx_rate_limit_consume\(/);
-  assert.match(vote, /insert into public\.notifications/);
+  assert.match(vote, /insert into public\.notifications/i);
   assert.match(unvote, /set valid = false,[\s\S]*?cancel_reason = 'user_unvote'/i);
 });
