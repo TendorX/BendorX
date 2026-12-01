@@ -6,15 +6,14 @@ import { SubscriptionGate } from '../components/common/AppOverlays.jsx';
 import useAppCoreState from '../features/app/useAppCoreState.js';
 import useAppWorkflowState from '../features/app/useAppWorkflowState.js';
 import useAppSupportState from '../features/app/useAppSupportState.js';
-import useCommunityPresentation from '../features/communities/hooks/useCommunityPresentation.js';
-import useCatalogViewData from '../features/catalog/useCatalogViewData.js';
+import useAppViewFeatures from '../features/app/useAppViewFeatures.js';
+import { buildAppScreenData, buildAppAdminProps, buildAppModalProps } from '../features/app/appViewProps.js';
 import useAppNavigation from '../features/navigation/useAppNavigation.js';
 import useNotificationSync from '../features/notifications/useNotificationSync.js';
 import useTelegramActions from '../features/telegram/useTelegramActions.js';
 import useAppRefresh from '../features/app/useAppRefresh.js';
 import useAppLifecycle from '../features/app/useAppLifecycle.js';
 import useAppDataLoaders from '../features/app/useAppDataLoaders.js';
-import useSurpriseDiscovery from '../features/home/useSurpriseDiscovery.js';
 import useToast from '../features/notifications/useToast.js';
 import useApiClient from '../services/useApiClient.js';
 import useAppReload from '../features/app/useAppReload.js';
@@ -131,6 +130,17 @@ export default function App() {
   });
 
   const api = useApiClient(initData);
+
+  const {
+    promotionSlides, avatarUrl, categoryNames, homeCommunities, categoryCountLabel,
+    filteredCategories, categoryLabel, filtered, myCommunities, votedCommunities,
+    favCommunities, startSurprise,
+  } = useAppViewFeatures({
+    categories, communities, media, me, favoriteIds, votedIds, storageUrl: CFG.url,
+    activePromotions, surpriseState, setSurpriseState,
+    surpriseWindowRef, surpriseWinnerRef, surprisePopupRef,
+    tg, initData, api, notify,
+  });
 
   useNotificationSync({
     tab, initData, unreadNoteCount, api, notify, setMe, subscription, me,
@@ -285,12 +295,15 @@ export default function App() {
         setSupportCreateOpen, selectedPublication, publicationStats,
         publicationStatsLoading, notesDeleting, supportState,
       }}
-      data={{
-        promotionSlides, avatarUrl, categoryNames, homeCommunities, categoryCountLabel,
-        filteredCategories, categoryLabel, filtered, initData, parseTelegramLink, fmt,
-        telegramUser, myCommunities, votedCommunities, favCommunities, unreadNoteCount,
+      data={buildAppScreenData({
+        view: {
+          promotionSlides, avatarUrl, categoryNames, homeCommunities, categoryCountLabel,
+          filteredCategories, categoryLabel, filtered,
+          myCommunities, votedCommunities, favCommunities,
+        },
+        initData, parseTelegramLink, fmt, telegramUser, unreadNoteCount,
         isStaff, unreadNotes, supportStatusLabel, supportCategoryLabel,
-        adminProps: {
+        adminProps: buildAppAdminProps({
           avatarUrl, categoryNames, stats, setSupportAdminOpen, supportAdminUnread, promotionAdminRows,
           setPromotionAdminOpen, setPromotionAdminAddOpen, loadPromotionAdmin,
           promotionAdminOpen, promotionAdminAddOpen, promotionAdminCommunityQuery,
@@ -308,8 +321,8 @@ export default function App() {
           adminCommunityCounts, adminCommunityTab, setAdminCommunityTab,
           adminCommunityQuery, setAdminCommunityQuery, filteredAdminItems,
           openAdminCommunity, adminFreeze, adminRestore, adminDelete, adminPurge,
-        },
-      }}
+        }),
+      })}
       actions={{
         setTab, notify, loadPublic, openCommunity, openTelegram, changeVote, startSurprise,
         loadConnectedCommunities, selectConnectedCommunity, fetchTelegramInfo,
@@ -365,43 +378,44 @@ export default function App() {
         refreshing={refreshing}
       />
       <AppModalLayer
-        promotionProps={{
-          promoPostOpen, setPromoPostOpen, promoPostStep, promoPostCommunity,
-          promoPostLoading, startPromoPost, promoPostChats, choosePromoPostChat,
-          promoPostText, setPromoPostText, promoPostChatId, promoPostPublishing,
-          publishPromoPost, promoPostResult, promotionOpen, setPromotionOpen,
-          initData, promotionCommunityId, setPromotionCommunityId, myCommunities,
-          promotionDuration, setPromotionDuration, promotionPurchasing,
-          startPromotionPurchase,
-        }}
-        communityEditProps={{
-          editingPublication, editDraft, setEditingPublication, editSubmitting,
-          submitCommunityEdit, adminEditReason, setAdminEditReason, categories,
-          setEditDraft, notify, editImagePreview, avatarUrl, setEditImageFile,
-          setEditImagePreview,
-        }}
-        moderationProps={{
-          selectedQueueItem, setSelectedQueueItem, CFG, canModerate,
-          reportReviewComment, setReportReviewComment, setReportActionItem,
-          setReportActionChoice, setReportActionReason, openTelegram,
-          openTelegramUser, categoryLabel, moderateEdit, moderate, setRejecting,
-          setRejectReason, resolveCommunityReport, reportOpen, details,
-          setReportOpen, reportSubmitting, reportMode, startOwnerCommunityRequest,
-          setReportMode, REPORT_CATEGORIES, reportCategory, setReportCategory,
-          reportReason, setReportReason, submitCommunityReport, rejecting,
-          rejectReason, reportActionItem, reportActionChoice, reportActionReason,
-          communityAction, communityActionSaving, setCommunityAction,
-          communityActionReason, setCommunityActionReason, submitCommunityAction,
-        }}
-        supportProps={{
-          supportAdminOpen, setSupportAdminOpen, supportAdminSelectedId,
-          setSupportAdminSelectedId, setSupportAdminReplyDraft, supportAdminUnread,
-          loadAdmin, notify, supportAdminView, setSupportAdminView,
-          supportAdminTickets, openAdminSupportTicket, supportStatusLabel,
-          supportCategoryLabel, canManage, replyAdminSupportTicket,
-          supportAdminReplyDraft, supportAdminSending, setAdminSupportStatus,
-        }}
-      />
-    </div>
+        {...buildAppModalProps({
+          promotion: {
+            promoPostOpen, setPromoPostOpen, promoPostStep, promoPostCommunity,
+            promoPostLoading, startPromoPost, promoPostChats, choosePromoPostChat,
+            promoPostText, setPromoPostText, promoPostChatId, promoPostPublishing,
+            publishPromoPost, promoPostResult, promotionOpen, setPromotionOpen,
+            initData, promotionCommunityId, setPromotionCommunityId, myCommunities,
+            promotionDuration, setPromotionDuration, promotionPurchasing,
+            startPromotionPurchase,
+          },
+          communityEdit: {
+            editingPublication, editDraft, setEditingPublication, editSubmitting,
+            submitCommunityEdit, adminEditReason, setAdminEditReason, categories,
+            setEditDraft, notify, editImagePreview, avatarUrl, setEditImageFile,
+            setEditImagePreview,
+          },
+          moderation: {
+            selectedQueueItem, setSelectedQueueItem, CFG, canModerate,
+            reportReviewComment, setReportReviewComment, setReportActionItem,
+            setReportActionChoice, setReportActionReason, openTelegram,
+            openTelegramUser, categoryLabel, moderateEdit, moderate, setRejecting,
+            setRejectReason, resolveCommunityReport, reportOpen, details,
+            setReportOpen, reportSubmitting, reportMode, startOwnerCommunityRequest,
+            setReportMode, REPORT_CATEGORIES, reportCategory, setReportCategory,
+            reportReason, setReportReason, submitCommunityReport, rejecting,
+            rejectReason, reportActionItem, reportActionChoice, reportActionReason,
+            communityAction, communityActionSaving, setCommunityAction,
+            communityActionReason, setCommunityActionReason, submitCommunityAction,
+          },
+          support: {
+            supportAdminOpen, setSupportAdminOpen, supportAdminSelectedId,
+            setSupportAdminSelectedId, setSupportAdminReplyDraft, supportAdminUnread,
+            loadAdmin, notify, supportAdminView, setSupportAdminView,
+            supportAdminTickets, openAdminSupportTicket, supportStatusLabel,
+            supportCategoryLabel, canManage, replyAdminSupportTicket,
+            supportAdminReplyDraft, supportAdminSending, setAdminSupportStatus,
+          },
+        })}
+      />    </div>
   );
 }
