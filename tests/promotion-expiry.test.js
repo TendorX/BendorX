@@ -1,0 +1,46 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import test from "node:test";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+test("promotion expiry cleanup checks both database updates and fails closed", async () => {
+  const helper = await readFile(
+    path.join(root, "supabase/functions/api/handlers/promotions-expiry.ts"),
+    "utf8",
+  );
+
+  assert.match(helper, /const \{ error: activeError \}/);
+  assert.match(helper, /if \(activeError\)[\s\S]*throw new ApiError\(500/);
+  assert.match(helper, /const \{ error: pendingError \}/);
+  assert.match(helper, /if \(pendingError\)[\s\S]*throw new ApiError\(500/);
+});
+
+test("public promotion actions require expiry cleanup before listing or reserving slots", async () => {
+  const source = await readFile(
+    path.join(root, "supabase/functions/api/handlers/promotions-public.ts"),
+    "utf8",
+  );
+
+  assert.match(source, /import \{ expirePromotionRecords \} from "\.\/promotions-expiry\.ts"/);
+  const listCase = source.match(/case "active_promotions": \{([\s\S]*?)\n\s*break;\n\s*\}/);
+  const invoiceCase = source.match(/case "promotion_invoice": \{([\s\S]*?)\n\s*break;\n\s*\}/);
+  assert.ok(listCase);
+  assert.ok(invoiceCase);
+  assert.ok(listCase[1].indexOf("await expirePromotionRecords") < listCase[1].indexOf('.from("promotions")'));
+  assert.ok(invoiceCase[1].indexOf("await expirePromotionRecords") < invoiceCase[1].indexOf('.from("promotions").insert'));
+});
+
+test("admin promotion listing requires expiry cleanup", async () => {
+  const source = await readFile(
+    path.join(root, "supabase/functions/api/handlers/promotions-admin.ts"),
+    "utf8",
+  );
+
+  const listCase = source.match(/case "promotion_admin_list": \{([\s\S]*?)\n\s*break;\n\s*\}/);
+  assert.ok(listCase);
+  assert.match(source, /import \{ expirePromotionRecords \} from "\.\/promotions-expiry\.ts"/);
+  assert.ok(listCase[1].indexOf("await expirePromotionRecords") < listCase[1].indexOf('.from("promotions")'));
+});
