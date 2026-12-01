@@ -67,3 +67,37 @@ test('favorite action checks account restrictions before changing favorites', as
   assert.ok(profileLookup < bannedCheck, 'profile lookup must happen before the ban check');
   assert.ok(bannedCheck < favoriteRpc, 'ban check must happen before the favorite mutation');
 });
+
+
+test('support staff access matches the four application roles', async () => {
+  const source = await readFile(
+    path.join(root, 'supabase/functions/api/handlers/support-admin.ts'),
+    'utf8',
+  );
+
+  assert.equal(source.includes('"analyst"'), false, 'legacy analyst role must not access support data');
+  assert.match(source, /\["master_admin",\s*"admin",\s*"moderator"\]/);
+});
+
+test('profile role migration preserves existing data and enforces four roles', async () => {
+  const migration = await readFile(
+    path.join(root, 'supabase/migrations/20261201090000_align_profile_roles.sql'),
+    'utf8',
+  );
+
+  assert.match(migration, /if exists\s*\([\s\S]*role not in \('user', 'moderator', 'admin', 'master_admin'\)/);
+  assert.match(migration, /raise exception 'Cannot tighten profiles_role_check/);
+  assert.match(migration, /check \(role in \('user', 'moderator', 'admin', 'master_admin'\)\)/);
+  assert.match(migration, /role in \('master_admin', 'admin', 'moderator'\)/);
+});
+
+test('community reports grants migration only revokes non-CRUD privileges', async () => {
+  const migration = await readFile(
+    path.join(root, 'supabase/migrations/20261201090100_revoke_excess_community_report_privileges.sql'),
+    'utf8',
+  );
+
+  assert.match(migration, /revoke truncate, references, trigger, maintain/i);
+  assert.match(migration, /alter default privileges for role postgres in schema public/i);
+  assert.doesNotMatch(migration, /revoke\s+(all|select|insert|update|delete)/i);
+});
