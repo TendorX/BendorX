@@ -66,8 +66,8 @@
 
 | Запись production ledger | Кандидат в текущей ветке | Дополнительное подтверждение |
 |---|---|---|
-| `20261123100920_005_leaderboard_visits` | `005_leaderboard_visits.sql` | В файле описаны `community_click_events`, `tx_click`, `tx_track_click`, `tx_leaderboard` |
-| `20261123101039_006_storage_limit_and_event_trigger_acl` | `006_storage_limit_and_event_trigger_acl.sql` | В файле описаны JPEG/8 MB ограничения bucket и отзыв клиентского EXECUTE у `rls_auto_enable()` |
+| `20261123100920_005_leaderboard_visits` | `005_leaderboard_visits.sql` | В production есть `community_click_events`, `tx_click`, `tx_leaderboard` |
+| `20261123101039_006_storage_limit_and_event_trigger_acl` | `006_storage_limit_and_event_trigger_acl.sql` | В production bucket `community-media` имеет лимит 8 MB и JPEG-only; `anon/authenticated` не имеют EXECUTE на `rls_auto_enable()` |
 | `20261127190839_card_frame_styles` | `010_card_frame_styles.sql` | В production есть `card_theme`, `card_emoji`, `card_frame` и соответствующие CHECK |
 
 ### Имя файла совпадает, timestamp отличается
@@ -98,6 +98,17 @@
 | `backfill_frozen_community_admin_metadata` | Admin action metadata присутствует; точный исторический backfill SQL не найден |
 
 Для этих записей наличие текущих объектов или более поздней логики не является доказательством того, что именно этот SQL был применён. Их происхождение остаётся неустановленным.
+
+
+### Новые SQL-файлы ветки, которых пока нет в production ledger
+
+Следующие три файла текущей ветки — подготовленные изменения, а не подтверждённые production-миграции:
+
+- `20261201090000_align_profile_roles.sql`
+- `20261201090100_revoke_excess_community_report_privileges.sql`
+- `20261201110000_harden_tx_categories.sql`
+
+Их отсутствие в ledger ожидаемо для ещё не применённых изменений. Не применять их до завершения общей сверки и отдельного согласования выпуска.
 
 ### Версии, которые Git подтверждает как исправленные
 
