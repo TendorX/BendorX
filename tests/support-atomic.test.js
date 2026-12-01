@@ -48,5 +48,6 @@ test('support SQL RPCs serialize ticket caps and keep message/status writes atom
   assert.match(migration, /set search_path = ''/i);
   assert.match(migration, /revoke all on function public\.tx_support_create[\s\S]*grant execute on function public\.tx_support_create/i);
   assert.match(migration, /using errcode = 'TX410'/i);
+  assert.match(migration, /notify pgrst, 'reload schema'/i);
   assert.match(api, /error\.code === "TX410"[\s\S]*new ApiError\(404/);
 });
