@@ -1736,7 +1736,7 @@ export default function App() {
   const CommunityCard = ({ item, compact = false, badge = '', featured = false }) => (
     <article className={`community-card ${compact ? 'compact' : ''} ${featured ? 'featured-promotion-card' : ''} card-theme-${CARD_THEMES.some((theme) => theme.id === item.card_theme) ? item.card_theme : 'default'} ${item.card_emoji ? 'has-card-emoji' : ''} ${avatarUrl(item) ? 'community-card-art' : ''}`} style={avatarUrl(item) ? {'--community-art': `url("${avatarUrl(item)}")`} : undefined}>
       {item.card_emoji && <div className="community-emoji-pattern" aria-hidden="true">{Array.from({length:12},(_,i)=><span key={i} className={`emoji-mark emoji-mark-${i+1}`}>{item.card_emoji}</span>)}</div>}
-      <button className="community-main" onClick={() => item.is_external_promotion ? openTelegram(item.link || item.username) : openCommunity(item)}>
+      <button className="community-main" onClick={() => featured ? openCommunity(item) : item.is_external_promotion ? openTelegram(item.link || item.username) : openCommunity(item)}>
         {avatarUrl(item) ? <img className="avatar" src={avatarUrl(item)} alt="" /> : <div className="avatar fallback">{(item.title || '?').slice(0, 1).toUpperCase()}</div>}
         <span className="community-copy">
           <strong>{item.title}</strong>
@@ -1746,9 +1746,8 @@ export default function App() {
           {!featured && !item.is_external_promotion && <span className="community-meta"><span><ThumbsUp size={13}/>{fmt(item.votes)}</span><span><Flame size={13}/>{fmt(item.growth)} за 7 дней</span></span>}
         </span>
       </button>
-      {featured && (item.username || item.link) && <div className="featured-actions">
-        <button type="button" className="featured-visit-button" onClick={() => openTelegram(item.link || item.username)}>Открыть сообщество</button>
-        {item.website_url && <button type="button" className="featured-site-button" onClick={() => openExternalSite(item.website_url)}><ExternalLink size={15}/> Открыть сайт</button>}
+      {featured && <div className="featured-actions">
+        <button type="button" className="featured-visit-button" onClick={() => openCommunity(item)}>Смотреть</button>
       </div>}
       {!featured && !item.is_external_promotion && <div className="community-actions">
         {voteNoticeIds.has(Number(item.id))
