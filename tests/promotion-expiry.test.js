@@ -71,3 +71,17 @@ test("admin promotion duration update detects a stale or concurrently expired ro
   assert.match(updateCase[1], /\.eq\("status", "active"\)\.select\("id"\)\.maybeSingle\(\)/);
   assert.match(updateCase[1], /if \(!updated\) throw new ApiError\(409/);
 });
+
+
+test("admin promotion duration update uses optimistic concurrency on the previous duration", async () => {
+  const source = await readFile(
+    path.join(root, "supabase/functions/api/handlers/promotions-admin.ts"),
+    "utf8",
+  );
+
+  const updateCase = source.match(/case "promotion_admin_update": \{([\s\S]*?)\n\s*break;\n\s*\}/);
+  assert.ok(updateCase);
+  assert.match(updateCase[1], /\.eq\("duration_days", current\.duration_days\)/);
+  assert.match(updateCase[1], /current\.ends_at === null[\s\S]*?\.is\("ends_at", null\)[\s\S]*?: updateQuery\.eq\("ends_at", current\.ends_at\)/);
+  assert.match(updateCase[1], /if \(!updated\) throw new ApiError\(409/);
+});
