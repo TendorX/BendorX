@@ -68,15 +68,11 @@ export async function handleSupportAdminAction(
       }
 
       case "support_admin_mark_read": {
-        const { data: actor, error: actorError } = await db.from("profiles").select("role,banned").eq("tid", tid).maybeSingle();
-        if (actorError || !actor || actor.banned || !["master_admin", "admin", "moderator"].includes(actor.role)) throw new ApiError(403, "Недостаточно прав.");
         const ticketId = positiveInteger(body.ticket_id);
-        const now = new Date().toISOString();
-        const { data: ticket, error: ticketError } = await db.from("support_tickets").select("id").eq("id", ticketId).maybeSingle();
-        if (ticketError || !ticket) throw new ApiError(404, "Обращение не найдено.");
-        const { error: updateError } = await db.from("support_tickets").update({ staff_read_at: now }).eq("id", ticketId);
-        if (updateError) throw new ApiError(500, "Не удалось отметить сообщения прочитанными.");
-        data = { id: ticketId, read_at: now };
+        data = await rpc("tx_support_admin_mark_read", {
+          p_tid: tid,
+          p_ticket_id: ticketId,
+        });
         break;
       }
 
