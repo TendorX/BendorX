@@ -226,3 +226,12 @@ API router сокращён до 595 строк. Из 51 API-действия т
 Для commit `e7790fa2a37022e66cbaa256193dd8907b862ecb` все этапы GitHub Actions завершились успешно.
 
 Проверка: https://github.com/TendorX/BendorX/actions/runs/46585562723
+
+
+## Результаты девятого этапа: очистка импортов
+
+После переноса экранов удалены неиспользуемые импорты из `src/app/App.jsx`, включая устаревшую прямую зависимость от карусели промоакций. Страницы подключаются через соответствующие feature-модули.
+
+Текущий размер `src/app/App.jsx` — 2 161 строка. Production build, unit-тесты, Deno type-check и проверка production output прошли успешно для commit `3fc907ab03b3b2abc98f331a90d914e737090c13`.
+
+Проверка: https://github.com/TendorX/BendorX/actions/runs/46585878862
