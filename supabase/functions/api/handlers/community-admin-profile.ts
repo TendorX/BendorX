@@ -102,58 +102,28 @@ export async function handleCommunityAdminProfileAction(
         if (reason.length < 3) throw new ApiError(400, "Укажи причину административного изменения.");
         if (!["channel", "group", "supergroup"].includes(kind)) throw new ApiError(400, "Некорректный тип сообщества.");
         if (categories.length < 1 || categories.length > 3) throw new ApiError(400, "Выбери от 1 до 3 категорий.");
-        const { data: actor, error: actorError } = await db.from("profiles").select("role,banned,name,username").eq("tid", tid).maybeSingle();
-        if (actorError || !actor || actor.banned || !["master_admin", "admin", "moderator"].includes(actor.role)) throw new ApiError(403, "Недостаточно прав");
-        const { data: current, error: currentError } = await db.from("communities")
-          .select("id,title,description,kind,category_id,category_ids,avatar_path,username,link,website_url,status,deleted_at")
-          .eq("id", communityId).maybeSingle();
-        if (currentError || !current) throw new ApiError(404, "Сообщество не найдено");
-        if (current.deleted_at || current.status === "deleted") throw new ApiError(400, "Сначала восстанови сообщество из архива.");
-        const { data: validCategories, error: categoriesError } = await db.from("categories").select("id").in("id", categories).eq("active", true);
-        if (categoriesError || (validCategories ?? []).length !== categories.length) throw new ApiError(400, "Выбрана недействующая категория.");
-        const avatarPath = body.avatar_path === undefined ? current.avatar_path : (String(body.avatar_path || "").trim() || null);
-        if (avatarPath && avatarPath !== current.avatar_path && !new RegExp("^a/" + tid + "/[0-9a-f-]{36}\\.jpg$", "i").test(avatarPath)) {
-          throw new ApiError(400, "Некорректный путь фотографии.");
-        }
-        const changes = {
-          title, description, kind,
-          category_id: categories[0],
-          category_ids: categories,
-          avatar_path: avatarPath,
-          website_url: cleanWebsiteUrl(body.website_url),
-        };
-        const { data: updatedCommunity, error: updateError } = await db.from("communities")
-          .update(changes)
-          .eq("id", communityId)
-          .is("deleted_at", null)
-          .select("id,title,description,kind,category_id,category_ids,avatar_path,website_url")
-          .maybeSingle();
-        if (updateError || !updatedCommunity) {
-          console.error("Admin community edit was not confirmed:", {
-            communityId,
-            code: updateError?.code ?? null,
-            message: updateError?.message ?? "NO_ROW_UPDATED",
-          });
-          throw new ApiError(updateError ? 500 : 409, "Изменения не сохранены. Сообщество не было обновлено — отчёт не отправлен.");
-        }
-        const changedFields = Object.keys(changes).filter((key) => {
-          const before = (current as any)[key];
-          const after = (updatedCommunity as any)[key];
-          if (Array.isArray(before) || Array.isArray(after)) return JSON.stringify(before ?? []) !== JSON.stringify(after ?? []);
-          return String(before ?? "") !== String(after ?? "");
+
+        const avatarProvided = body.avatar_path !== undefined;
+        const avatarPath = avatarProvided ? (String(body.avatar_path || "").trim() || null) : null;
+        const websiteUrl = cleanWebsiteUrl(body.website_url);
+        const result = await rpc("tx_admin_edit_community", {
+          p_actor: tid,
+          p_community_id: communityId,
+          p_title: title,
+          p_description: description,
+          p_kind: kind,
+          p_categories: categories,
+          p_avatar_path: avatarPath,
+          p_avatar_provided: avatarProvided,
+          p_website_url: websiteUrl,
+          p_reason: reason,
         });
-        if (!changedFields.length) {
-          throw new ApiError(409, "Введённые данные совпадают с текущими. Ничего не изменено, отчёт не отправлен.");
-        }
-        const { error: auditError } = await db.from("audit_log").insert({
-          actor_tid: tid,
-          action: "community_admin_edit",
-          target: "community:" + communityId,
-          details: { title, reason, changed_fields: changedFields },
-        });
-        if (auditError) console.error("Admin community edit audit write failed:", auditError.code);
-        const actorName = cleanText(actor.name || actor.username || String(tid), 80);
-        const communityLink = current.username ? "https://t.me/" + cleanText(current.username, 40).replace(/^@/, "") : cleanText(current.link, 200);
+
+        const changedFields: string[] = Array.isArray(result?.changed_fields) ? result.changed_fields : [];
+        const actorName = cleanText(result?.actor_name || result?.actor_username || String(tid), 80);
+        const communityLink = result?.community_username
+          ? "https://t.me/" + cleanText(result.community_username, 40).replace(/^@/, "")
+          : cleanText(result?.community_link, 200);
         const changedFieldLabels: Record<string, string> = {
           title: "название",
           description: "описание",
@@ -167,17 +137,27 @@ export async function handleCommunityAdminProfileAction(
         await sendAdminReport("community_admin_edit", [
           "✏️ Администратор изменил профиль сообщества",
           "",
-          "Сообщество: " + title,
+          "Сообщество: " + result.title,
           ...(communityLink ? ["Ссылка: " + communityLink] : []),
           "ID сообщества: " + communityId,
-          "Изменено: " + (changedSummary.length ? changedSummary.join(", ") : "проверка и сохранение профиля"),
+          "Изменено: " + changedSummary.join(", "),
           "Причина: " + reason,
           "",
-          "Кто выполнил: " + actor.role + " " + actorName,
+          "Кто выполнил: " + result.actor_role + " " + actorName,
           "Telegram ID: " + tid,
           "Дата: " + new Date().toLocaleString("ru-RU", { timeZone: "Europe/Moscow" }) + " МСК",
         ].join("\n"));
-        data = { ...updatedCommunity, id: communityId };
+
+        data = {
+          id: result.id,
+          title: result.title,
+          description: result.description,
+          kind: result.kind,
+          category_id: result.category_id,
+          category_ids: result.category_ids,
+          avatar_path: result.avatar_path,
+          website_url: result.website_url,
+        };
         break;
       }
     default:
