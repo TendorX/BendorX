@@ -98,7 +98,10 @@ supabase/
 │   │   └── handlers/
 │   │       ├── community-actions.ts
 │   │       ├── community-admin.ts
-│   │       ├── connected-chats.ts
+│   │       ├── community-admin-context.ts
+│   │       ├── community-admin-profile.ts
+│   │       ├── community-admin-status.ts
+│   │       ├── community-admin-list.ts│   │       ├── connected-chats.ts
 │   │       ├── community-submissions.ts
 │   │       ├── moderation.ts
 │   │       ├── moderation-context.ts
