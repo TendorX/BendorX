@@ -48,7 +48,7 @@ export async function handleStaffAction(
         const needle = cleanText(body.query, 64).replace(/^@/, "");
         if (!needle) throw new ApiError(400, "Введи Telegram ID или username");
         let lookup = db.from("profiles").select("tid,name,username,role,last_seen");
-        if (/^\\d+$/.test(needle)) {
+        if (/^\d+$/.test(needle)) {
           const targetTid = Number(needle);
           if (!Number.isSafeInteger(targetTid) || targetTid <= 0) throw new ApiError(400, "Некорректный Telegram ID");
           lookup = lookup.eq("tid", targetTid);
