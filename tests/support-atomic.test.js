@@ -14,13 +14,15 @@ test('support workflows use atomic RPCs instead of separate message and ticket w
   assert.match(user, /rpc\("tx_support_user_reply"/);
   assert.match(admin, /rpc\("tx_support_admin_reply"/);
   assert.match(admin, /rpc\("tx_support_admin_status"/);
+  assert.match(admin, /rpc\("tx_support_admin_mark_read"/);
 
   const createAction = user.match(/case "support_create": \{([\s\S]*?)\n\s*break;\n\s*\}/)?.[1] ?? '';
   const replyAction = user.match(/case "support_reply": \{([\s\S]*?)\n\s*break;\n\s*\}/)?.[1] ?? '';
   const adminReply = admin.match(/case "support_admin_reply": \{([\s\S]*?)\n\s*break;\n\s*\}/)?.[1] ?? '';
   const adminStatus = admin.match(/case "support_admin_status": \{([\s\S]*?)\n\s*break;\n\s*\}/)?.[1] ?? '';
+  const adminMarkRead = admin.match(/case "support_admin_mark_read": \{([\s\S]*?)\n\s*break;\n\s*\}/)?.[1] ?? '';
 
-  for (const action of [createAction, replyAction, adminReply, adminStatus]) {
+  for (const action of [createAction, replyAction, adminReply, adminStatus, adminMarkRead]) {
     assert.ok(action.length, 'support action handler must exist');
     assert.doesNotMatch(action, /\.from\("support_(tickets|messages)"\)\s*\.(insert|update|delete)/);
   }
@@ -34,8 +36,8 @@ test('support SQL RPCs serialize ticket caps and keep message/status writes atom
   const api = await readFile(path.join(root, 'supabase/functions/api/index.ts'), 'utf8');
 
   assert.match(migration, /from public\.profiles p[\s\S]*where p\.tid = p_tid[\s\S]*for update/i);
-  assert.equal((migration.match(/select p\.tid into v_actor_tid[\s\S]*?for update/gi) ?? []).length, 2,
-    'both staff reply and status RPCs must lock the actor profile');
+  assert.equal((migration.match(/select p\.tid into v_actor_tid[\s\S]*?for update/gi) ?? [] ).length, 3,
+    'staff reply, status and read-marker RPCs must lock the actor profile');
   assert.match(migration, /select count\(\*\)::integer into v_open_count[\s\S]*v_open_count >= 5/i);
   assert.match(migration, /insert into public\.support_tickets[\s\S]*insert into public\.support_messages/i);
   assert.match(migration, /from public\.support_tickets[\s\S]*for update/i);
