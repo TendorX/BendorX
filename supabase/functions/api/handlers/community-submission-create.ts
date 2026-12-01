@@ -131,7 +131,7 @@ export async function handleCommunitySubmissionCreateAction(
           }
         }
 
-        data = await rpc("tx_submit_multi", {
+        const submission = await rpc("tx_submit_multi_complete", {
           p_tid: tid,
           p_username: cleanText(body.username, 40),
           p_title: cleanText(body.title, 80),
@@ -139,80 +139,25 @@ export async function handleCommunitySubmissionCreateAction(
           p_cats: categories,
           p_tags: tags,
           p_kind: cleanText(body.kind, 12),
+          p_private_link: privateChatId ? submittedLink : null,
+          p_website_url: websiteUrl,
+          p_avatar_path: avatar || null,
+          p_card_theme: cardTheme,
+          p_card_frame: cardFrame,
+          p_card_emoji: cardEmoji,
+          p_owner_verified: botVerifiedConnection,
+          p_verified_chat_id: botVerifiedConnection ? connectedChatId : null,
         });
 
-        // Resolve the submitted community ID. Support numeric and object RPC return shapes.
-        let communityId = Number(
-          typeof data === "object" && data !== null
-            ? (data as any).id ?? (data as any).community_id
-            : data
-        );
-
+        const communityId = Number(submission?.id);
         if (!Number.isSafeInteger(communityId) || communityId <= 0) {
-          const { data: submittedCommunity, error: lookupError } = await db
-            .from("communities")
-            .select("id")
-            .eq("owner_tid", tid)
-            .eq("username", cleanText(body.username, 40))
-            .order("created_at", { ascending: false })
-            .limit(1)
-            .maybeSingle();
-
-          if (lookupError || !submittedCommunity?.id) {
-            console.error("Community submit lookup failed:", lookupError?.code ?? "NOT_FOUND");
-            throw new ApiError(500, "Заявка создана, но не удалось найти её для сохранения оформления.");
-          }
-          communityId = Number(submittedCommunity.id);
+          console.error("Community submit RPC returned an invalid ID");
+          throw new ApiError(500, "Не удалось подтвердить создание заявки. Обратись в поддержку.");
         }
-
-        if (privateChatId) {
-          const { error: privateLinkError } = await db.from("communities")
-            .update({ link: submittedLink }).eq("id", communityId).eq("owner_tid", tid);
-          if (privateLinkError) {
-            console.error("Private community invite link save failed:", privateLinkError.code);
-            throw new ApiError(500, "Заявка создана, но не удалось сохранить пригласительную ссылку.");
-          }
-        }
-        if (botVerifiedConnection) {
-          const { data: verifiedCommunity, error: verificationError } = await db.from("communities")
-            .update({ owner_verified: true })
-            .eq("id", communityId)
-            .eq("owner_tid", tid)
-            .select("id")
-            .maybeSingle();
-          if (verificationError || !verifiedCommunity) {
-            console.error("Bot owner verification save failed:", verificationError?.code ?? "NO_ROWS_UPDATED");
-            throw new ApiError(500, "Заявка создана, но подтверждение владельца не сохранилось. Обратись в поддержку.");
-          }
-          const { error: verificationAuditError } = await db.from("audit_log").insert({
-            actor_tid: tid,
-            action: "community_owner_verified",
-            target: "community:" + communityId,
-            details: { source: "telegram_bot", chat_id: connectedChatId },
-          });
-          if (verificationAuditError) console.warn("Bot owner verification audit failed:", verificationAuditError.code);
-        }
-
-        // Сохраняем выбранный тип напрямую, даже если RPC tx_submit не записал p_kind.
-        const communityKind = body.kind === "channel" || body.kind === "supergroup" ? body.kind : "group";
-        const designUpdate: Record<string, any> = {
-          card_theme: cardTheme,
-          card_frame: cardFrame,
-          card_emoji: cardEmoji,
-          kind: communityKind,
-          website_url: websiteUrl,
-        };
-        if (avatar) designUpdate.avatar_path = avatar;
-
-        const { error: designError, count: designCount } = await db
-          .from("communities")
-          .update(designUpdate, { count: "exact" })
-          .eq("id", communityId)
-          .eq("owner_tid", tid);
-
-        if (designError || designCount === 0) {
-          console.error("Community card design update failed:", designError?.code ?? "NO_ROWS_UPDATED");
-          throw new ApiError(500, "Не удалось сохранить оформление карточки. Попробуйте отправить заявку ещё раз.");
+        const submissionStatus = String(submission.status || "");
+        if (!["pending", "approved"].includes(submissionStatus)) {
+          console.error("Community submit RPC returned an invalid status");
+          throw new ApiError(500, "Не удалось подтвердить статус заявки. Обратись в поддержку.");
         }
 
         // Send a best-effort notification to the private admin group.
@@ -280,16 +225,11 @@ export async function handleCommunitySubmissionCreateAction(
           console.warn("BENDORX_ADMIN_CHAT_ID is not configured; notifications are disabled");
         }
 
-        const { data: finalCommunity, error: finalCommunityError } = await db
-          .from("communities")
-          .select("status")
-          .eq("id", communityId)
-          .eq("owner_tid", tid)
-          .maybeSingle();
-        if (finalCommunityError || !finalCommunity) {
-          throw new ApiError(500, "Сообщество добавлено, но не удалось проверить его статус.");
-        }
-        data = { id: communityId, status: finalCommunity.status, owner_verified: botVerifiedConnection };
+        data = {
+          id: communityId,
+          status: submissionStatus,
+          owner_verified: Boolean(submission.owner_verified),
+        };
 
         break;
       }
