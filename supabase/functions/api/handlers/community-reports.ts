@@ -32,6 +32,14 @@ export async function handleCommunityReportsAction(
         throw new ApiError(404, "Это сообщество больше недоступно для жалоб.");
       }
 
+      // Ограничиваем поток жалоб до обращения к Telegram API и записи в базу.
+      await rpc("tx_rate_limit_consume", {
+        p_action: "report_submit",
+        p_actor: tid,
+        p_limit: 10,
+        p_window_seconds: 3600,
+      });
+
       // Обновляем фото отправителя по Telegram ID, подтверждённому подписью initData.
       // Отсутствие фото не блокирует отправку жалобы.
       await cacheTelegramProfilePhoto(tid);
