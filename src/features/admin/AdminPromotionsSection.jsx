@@ -19,6 +19,7 @@ export default function AdminPromotionsSection({
   promotionAdminFiniteDays, setPromotionAdminFiniteDays,
 }) {
   return (
+    <>
       {promotionAdminOpen && ["master_admin", "admin"].includes(me?.role) && <div className="promotion-admin-screen">
                 <div className="promotion-admin-screen-head">
                   <button type="button" className="secondary-button" onClick={()=>{setPromotionAdminOpen(false);setPromotionAdminAddOpen(false);setPromotionAdminSelected(null);}}><ArrowLeft size={16}/> Назад</button>
@@ -141,5 +142,6 @@ export default function AdminPromotionsSection({
                   </div></div>}
                 </section></div>}
               </div>}
+    </>
   );
 }
