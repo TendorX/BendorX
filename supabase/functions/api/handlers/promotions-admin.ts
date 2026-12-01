@@ -87,11 +87,12 @@ export async function handlePromotionAdminAction(
           nextEndsAt = new Date(nextEnd).toISOString();
           nextDurationDays = Math.max(1, Math.ceil((nextEnd - new Date(startsAt).getTime()) / 86400000));
         }
-        const { error } = await db.from("promotions").update({
+        const { data: updated, error } = await db.from("promotions").update({
           duration_days: nextDurationDays,
           ends_at: nextEndsAt,
-        }).eq("id", promotionId).eq("status", "active");
+        }).eq("id", promotionId).eq("status", "active").select("id").maybeSingle();
         if (error) throw new ApiError(500, "Не удалось обновить срок баннера.");
+        if (!updated) throw new ApiError(409, "Размещение уже завершилось или было изменено. Обновите список.");
         data = true;
         break;
       }
