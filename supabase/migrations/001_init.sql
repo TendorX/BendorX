@@ -9,6 +9,7 @@ create table if not exists categories(id serial primary key, slug text unique no
 create table if not exists communities(id bigserial primary key, owner_tid bigint not null references profiles(tid),
   username text not null, link text not null, title text not null check (char_length(title) between 2 and 80),
   description text not null default '' check (char_length(description) <= 500),
+  avatar_path text,
   kind text not null default 'group' check (kind in ('group','supergroup','channel')),
   category_id int references categories(id), tags text[] not null default '{}',
   status text not null default 'pending' check (status in ('draft','pending','changes','approved','rejected','hidden','blocked')),
