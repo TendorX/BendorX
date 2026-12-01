@@ -17,6 +17,16 @@ export async function handleStorageAction(
 
   switch (action) {
       case "upload_url": {
+        const { data: actor, error: actorError } = await db.from("profiles")
+          .select("banned")
+          .eq("tid", tid)
+          .maybeSingle();
+        if (actorError) {
+          console.error("Upload permission lookup failed:", actorError.code);
+          throw new ApiError(500, "Не удалось проверить доступ к загрузке изображения.");
+        }
+        if (!actor || actor.banned) throw new ApiError(403, "Аккаунт ограничен.");
+
         await rpc("tx_rate_limit_consume", { p_action: "upload", p_actor: tid, p_limit: 10, p_window_seconds: 3600 });
         const path = `a/${tid}/${crypto.randomUUID()}.jpg`;
         const signed: any = await db.storage.from("community-media").createSignedUploadUrl(path);
