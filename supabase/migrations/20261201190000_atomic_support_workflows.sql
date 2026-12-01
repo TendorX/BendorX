@@ -294,4 +294,5 @@ grant execute on function public.tx_support_admin_reply(bigint, bigint, text) to
 grant execute on function public.tx_support_admin_status(bigint, bigint, text) to service_role;
 grant execute on function public.tx_support_admin_mark_read(bigint, bigint) to service_role;
 
+notify pgrst, 'reload schema';
 commit;
