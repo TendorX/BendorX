@@ -480,6 +480,7 @@ Deno.serve(async (req: Request) => {
           db,
           tid,
           body,
+          rpc,
           getAdminActorLabel,
           sendAdminReport,
         });
