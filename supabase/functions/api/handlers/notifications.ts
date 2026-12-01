@@ -7,7 +7,7 @@ type NotificationContext = {
   db: any;
   tid: number;
   body: any;
-  rpc: (name: string, params?: Record<string, unknown>) => Promise<any>;
+  rpc: (name: string, params: Record<string, unknown>) => Promise<any>;
 };
 
 /** Получение, прочтение и удаление пользовательских уведомлений. */
