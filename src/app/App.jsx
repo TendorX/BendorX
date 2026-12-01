@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ArrowUp, Home, LoaderCircle, List, Plus, RefreshCw, Search, Trophy, Users, X,
 } from 'lucide-react';
@@ -56,6 +56,9 @@ import useAppNavigationState from '../features/navigation/useAppNavigationState.
 import useToast from '../features/notifications/useToast.js';
 import useApiClient from '../services/useApiClient.js';
 import useAppReload from '../features/app/useAppReload.js';
+import useCommunityDetailsState from '../features/communities/hooks/useCommunityDetailsState.js';
+import useSurpriseState from '../features/home/useSurpriseState.js';
+import useTransientUiState from '../features/app/useTransientUiState.js';
 
 /**
  * Корневой координатор Bendor-X.
@@ -97,7 +100,7 @@ export default function App() {
     loaderAnimationDone, refreshing, setRefreshing, error, setError, toast, setToast,
   } = useAccountState();
 
-  const [details, setDetails] = useState(null);
+  const { details, setDetails } = useCommunityDetailsState();
   const {
     reportOpen, setReportOpen, reportMode, setReportMode,
     reportCategory, setReportCategory, reportReason, setReportReason,
@@ -141,12 +144,13 @@ export default function App() {
     adminEditReason, setAdminEditReason,
   } = useAdminWorkspaceState();
 
-  const [surpriseState, setSurpriseState] = useState({ phase: 'idle', item: null, preview: null });
-  const surpriseWindowRef = useRef(null);
-  const surpriseWinnerRef = useRef(null);
-  const surprisePopupRef = useRef(null);
-  const [voteNoticeIds, setVoteNoticeIds] = useState(() => new Set());
-  const [notesDeleting, setNotesDeleting] = useState(false);
+  const {
+    surpriseState, setSurpriseState,
+    surpriseWindowRef, surpriseWinnerRef, surprisePopupRef,
+  } = useSurpriseState();
+  const {
+    voteNoticeIds, setVoteNoticeIds, notesDeleting, setNotesDeleting,
+  } = useTransientUiState();
   const supportState = useSupportState();
   const {
     supportTickets, setSupportTickets,
