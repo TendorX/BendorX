@@ -44,6 +44,9 @@ import useAppRefresh from '../features/app/useAppRefresh.js';
 import useAppLifecycle from '../features/app/useAppLifecycle.js';
 import useAppDataLoaders from '../features/app/useAppDataLoaders.js';
 import useSurpriseDiscovery from '../features/home/useSurpriseDiscovery.js';
+import usePromotionState from '../features/promotions/usePromotionState.js';
+import useCommunityFormState from '../features/communities/hooks/useCommunityFormState.js';
+import useAdminWorkspaceState from '../features/admin/useAdminWorkspaceState.js';
 
 /**
  * Корневой координатор Bendor-X.
@@ -72,30 +75,56 @@ export default function App() {
   const [leaderboardMetric, setLeaderboardMetric] = useState('votes');
   const [leaderboardPeriod, setLeaderboardPeriod] = useState('all');
   const [leaderboardLoading, setLeaderboardLoading] = useState(false);
-  const [promotionOpen, setPromotionOpen] = useState(false);
-  const [promotionCommunityId, setPromotionCommunityId] = useState('');
-  const [promotionTelegramLink, setPromotionTelegramLink] = useState('');
-  const [promotionPreview, setPromotionPreview] = useState(null);
-  const [promotionAvatarPath, setPromotionAvatarPath] = useState('');
-  const [promotionPreviewLoading, setPromotionPreviewLoading] = useState(false);
-  const [promotionPreviewMessage, setPromotionPreviewMessage] = useState('');
-  const [promotionDuration, setPromotionDuration] = useState('3');
-  const [promotionPurchasing, setPromotionPurchasing] = useState(false);
-  const [activePromotions, setActivePromotions] = useState([]);
-  const [promotionAdminRows, setPromotionAdminRows] = useState([]);
-  const [promotionAdminCommunityId, setPromotionAdminCommunityId] = useState('');
-  const [promotionAdminCommunityQuery, setPromotionAdminCommunityQuery] = useState('');
-  const [promotionAdminDuration, setPromotionAdminDuration] = useState('7');
-  const [promotionAdminAllowReplacement, setPromotionAdminAllowReplacement] = useState(false);
-  const [promotionAdminSaving, setPromotionAdminSaving] = useState(false);
-  const [promotionAdminSelected, setPromotionAdminSelected] = useState(null);
-  const [promotionAdminDayDelta, setPromotionAdminDayDelta] = useState(0);
-  const [promotionAdminForeverDraft, setPromotionAdminForeverDraft] = useState(false);
-  const [promotionAdminFiniteDays, setPromotionAdminFiniteDays] = useState(7);
-  const [promotionAdminConfirm, setPromotionAdminConfirm] = useState(null);
-  const [promotionAdminConfirming, setPromotionAdminConfirming] = useState(false);
-  const [promotionAdminOpen, setPromotionAdminOpen] = useState(false);
-  const [promotionAdminAddOpen, setPromotionAdminAddOpen] = useState(false);
+  const {
+    promotionOpen,
+    setPromotionOpen,
+    promotionCommunityId,
+    setPromotionCommunityId,
+    promotionTelegramLink,
+    setPromotionTelegramLink,
+    promotionPreview,
+    setPromotionPreview,
+    promotionAvatarPath,
+    setPromotionAvatarPath,
+    promotionPreviewLoading,
+    setPromotionPreviewLoading,
+    promotionPreviewMessage,
+    setPromotionPreviewMessage,
+    promotionDuration,
+    setPromotionDuration,
+    promotionPurchasing,
+    setPromotionPurchasing,
+    activePromotions,
+    setActivePromotions,
+    promotionAdminRows,
+    setPromotionAdminRows,
+    promotionAdminCommunityId,
+    setPromotionAdminCommunityId,
+    promotionAdminCommunityQuery,
+    setPromotionAdminCommunityQuery,
+    promotionAdminDuration,
+    setPromotionAdminDuration,
+    promotionAdminAllowReplacement,
+    setPromotionAdminAllowReplacement,
+    promotionAdminSaving,
+    setPromotionAdminSaving,
+    promotionAdminSelected,
+    setPromotionAdminSelected,
+    promotionAdminDayDelta,
+    setPromotionAdminDayDelta,
+    promotionAdminForeverDraft,
+    setPromotionAdminForeverDraft,
+    promotionAdminFiniteDays,
+    setPromotionAdminFiniteDays,
+    promotionAdminConfirm,
+    setPromotionAdminConfirm,
+    promotionAdminConfirming,
+    setPromotionAdminConfirming,
+    promotionAdminOpen,
+    setPromotionAdminOpen,
+    promotionAdminAddOpen,
+    setPromotionAdminAddOpen,
+  } = usePromotionState();
   const [media, setMedia] = useState({});
   const [me, setMe] = useState(null);
   const [subscription, setSubscription] = useState(null);
@@ -126,17 +155,37 @@ export default function App() {
   const [editImagePreview, setEditImagePreview] = useState('');
   const [editSubmitting, setEditSubmitting] = useState(false);
   const [profilePage, setProfilePage] = useState('main');
-  const [add, setAdd] = useState({ title: '', link: '', website_url: '', description: '', category_ids: [], kind: 'channel', tags: '', card_theme: 'violet', card_emoji: null });
-  const [connectedCommunities, setConnectedCommunities] = useState([]);
-  const [connectedCommunitiesOpen, setConnectedCommunitiesOpen] = useState(false);
-  const [connectedCommunitiesLoading, setConnectedCommunitiesLoading] = useState(false);
-  const [privateCommunityChatId, setPrivateCommunityChatId] = useState('');
-  const [connectedCommunityChatId, setConnectedCommunityChatId] = useState('');
-  const [addCategoriesOpen, setAddCategoriesOpen] = useState(false);
-  const [showThemePicker, setShowThemePicker] = useState(false);
-  const [imageFile, setImageFile] = useState(null);
-  const [imagePreview, setImagePreview] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+  const {
+    add,
+    setAdd,
+    connectedCommunities,
+    setConnectedCommunities,
+    connectedCommunitiesOpen,
+    setConnectedCommunitiesOpen,
+    connectedCommunitiesLoading,
+    setConnectedCommunitiesLoading,
+    privateCommunityChatId,
+    setPrivateCommunityChatId,
+    connectedCommunityChatId,
+    setConnectedCommunityChatId,
+    addCategoriesOpen,
+    setAddCategoriesOpen,
+    showThemePicker,
+    setShowThemePicker,
+    imageFile,
+    setImageFile,
+    imagePreview,
+    setImagePreview,
+    submitting,
+    setSubmitting,
+    fetchingTelegramInfo,
+    setFetchingTelegramInfo,
+    telegramInfoLoaded,
+    setTelegramInfoLoaded,
+    telegramAvatarLoaded,
+    setTelegramAvatarLoaded,
+    telegramPreviewRequestRef,
+  } = useCommunityFormState();
   const [promoPostCommunity, setPromoPostCommunity] = useState(null);
   const [promoPostOpen, setPromoPostOpen] = useState(false);
   const [promoPostStep, setPromoPostStep] = useState('intro');
@@ -146,31 +195,56 @@ export default function App() {
   const [promoPostLoading, setPromoPostLoading] = useState(false);
   const [promoPostPublishing, setPromoPostPublishing] = useState(false);
   const [promoPostResult, setPromoPostResult] = useState(null);
-  const [fetchingTelegramInfo, setFetchingTelegramInfo] = useState(false);
-  const [telegramInfoLoaded, setTelegramInfoLoaded] = useState(false);
-  const [telegramAvatarLoaded, setTelegramAvatarLoaded] = useState(false);
-  const telegramPreviewRequestRef = useRef(0);
-  const [queue, setQueue] = useState([]);
-  const [selectedQueueItem, setSelectedQueueItem] = useState(null);
-  const [stats, setStats] = useState(null);
-  const [adminItems, setAdminItems] = useState([]);
-  const [ownerVerifiedSaving, setOwnerVerifiedSaving] = useState(false);
-  const [adminCommunityTab, setAdminCommunityTab] = useState('active');
-  const [adminCommunityQuery, setAdminCommunityQuery] = useState('');
-  const [staffQuery, setStaffQuery] = useState('');
-  const [staffResult, setStaffResult] = useState(null);
-  const [staffMembers, setStaffMembers] = useState([]);
-  const [staffLoading, setStaffLoading] = useState(false);
-  const [staffSaving, setStaffSaving] = useState(false);
-  const [rejecting, setRejecting] = useState(null);
-  const [rejectReason, setRejectReason] = useState('');
-  const [reportReviewComment, setReportReviewComment] = useState('');
-  const [reportActionItem, setReportActionItem] = useState(null);
-  const [reportActionChoice, setReportActionChoice] = useState('none');
-  const [reportActionReason, setReportActionReason] = useState('');
-  const [communityAction, setCommunityAction] = useState(null);
-  const [communityActionReason, setCommunityActionReason] = useState('');
-  const [communityActionSaving, setCommunityActionSaving] = useState(false);
+  const {
+    queue,
+    setQueue,
+    selectedQueueItem,
+    setSelectedQueueItem,
+    stats,
+    setStats,
+    adminItems,
+    setAdminItems,
+    ownerVerifiedSaving,
+    setOwnerVerifiedSaving,
+    adminCommunityTab,
+    setAdminCommunityTab,
+    adminCommunityQuery,
+    setAdminCommunityQuery,
+    staffQuery,
+    setStaffQuery,
+    staffResult,
+    setStaffResult,
+    staffMembers,
+    setStaffMembers,
+    staffLoading,
+    setStaffLoading,
+    staffSaving,
+    setStaffSaving,
+    rejecting,
+    setRejecting,
+    rejectReason,
+    setRejectReason,
+    reportReviewComment,
+    setReportReviewComment,
+    reportActionItem,
+    setReportActionItem,
+    reportActionChoice,
+    setReportActionChoice,
+    reportActionReason,
+    setReportActionReason,
+    communityAction,
+    setCommunityAction,
+    communityActionReason,
+    setCommunityActionReason,
+    communityActionSaving,
+    setCommunityActionSaving,
+    adminInsights,
+    setAdminInsights,
+    adminInsightsLoading,
+    setAdminInsightsLoading,
+    adminEditReason,
+    setAdminEditReason,
+  } = useAdminWorkspaceState();
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [showAllHomeCategories, setShowAllHomeCategories] = useState(false);
@@ -180,9 +254,6 @@ export default function App() {
   const surprisePopupRef = useRef(null);
   const [voteNoticeIds, setVoteNoticeIds] = useState(() => new Set());
   const [notesDeleting, setNotesDeleting] = useState(false);
-  const [adminInsights, setAdminInsights] = useState(null);
-  const [adminInsightsLoading, setAdminInsightsLoading] = useState(false);
-  const [adminEditReason, setAdminEditReason] = useState('');
   const supportState = useSupportState();
   const {
     supportTickets, setSupportTickets,
