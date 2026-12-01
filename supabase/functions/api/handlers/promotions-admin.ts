@@ -2,6 +2,7 @@
 
 import { ApiError } from "../../_shared/http.ts";
 import { positiveInteger } from "../../_shared/validation.ts";
+import { expirePromotionRecords } from "./promotions-expiry.ts";
 
 type PromotionAdminContext = {
   db: any;
@@ -24,8 +25,7 @@ export async function handlePromotionAdminAction(
         const { data: actor, error: actorError } = await db.from("profiles").select("role,banned").eq("tid", tid).maybeSingle();
         if (actorError || !actor || actor.banned || !["master_admin", "admin"].includes(actor.role)) throw new ApiError(403, "Доступно только администраторам.");
         const now = new Date().toISOString();
-        await db.from("promotions").update({ status: "expired" }).eq("status", "active").not("ends_at", "is", null).lte("ends_at", now);
-        await db.from("promotions").update({ status: "failed" }).eq("status", "pending").lte("expires_at", now);
+        await expirePromotionRecords(db, now);
         const { data: rows, error } = await db.from("promotions")
           .select("id,community_id,telegram_user_id,duration_days,stars_amount,status,created_at,paid_at,starts_at,ends_at,slot_number,channel_title,channel_username,channel_link,allow_paid_replacement,preempted_by_promotion_id,return_slot_number,preempted_at,community:communities(id,title,username,link,website_url,description,kind,avatar_path,card_theme,card_emoji,card_frame,clicks,status,deleted_at)")
           .order("created_at", { ascending: false }).limit(100);
