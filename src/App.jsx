@@ -123,9 +123,8 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
     }
     const track = trackRef.current;
     const transform = track ? window.getComputedStyle(track).transform : 'none';
-    const matrix = transform && transform !== 'none' ? transform.match(/^matrix(3d)?\\((.+)\\)$/) : null;
-    const values = matrix ? matrix[2].split(',').map(Number) : [];
-    const startTranslateX = matrix ? (matrix[1] ? values[12] : values[4]) : -(indexRef.current * (track?.clientWidth || 0));
+    const values = transform && transform !== 'none' ? (transform.match(/-?\\d+(?:\\.\\d+)?/g) || []).map(Number) : [];
+    const startTranslateX = values.length >= 16 ? values[12] : values.length >= 6 ? values[4] : -(indexRef.current * (track?.clientWidth || 0));
     if (event.currentTarget?.dataset) delete event.currentTarget.dataset.suppressClick;
     dragRef.current = {
       pointerId: event.pointerId,
@@ -151,9 +150,8 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
       if (absX > 10 && absX > absY * 1.15) {
         drag.axis = 'horizontal';
         const transform = window.getComputedStyle(track).transform;
-        const matrix = transform && transform !== 'none' ? transform.match(/^matrix(3d)?\\((.+)\\)$/) : null;
-        const values = matrix ? matrix[2].split(',').map(Number) : [];
-        drag.startTranslateX = matrix ? (matrix[1] ? values[12] : values[4]) : -(indexRef.current * track.clientWidth);
+        const values = transform && transform !== 'none' ? (transform.match(/-?\\d+(?:\\.\\d+)?/g) || []).map(Number) : [];
+        drag.startTranslateX = values.length >= 16 ? values[12] : values.length >= 6 ? values[4] : -(indexRef.current * track.clientWidth);
         track.style.transition = 'none';
         track.style.transform = `translate3d(${drag.startTranslateX}px, 0, 0)`;
         movingRef.current = false;
