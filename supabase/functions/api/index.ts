@@ -912,6 +912,7 @@ Deno.serve(async (req: Request) => {
           displayName,
           user,
           verifiedBotToken,
+          cacheTelegramProfilePhoto,
         });
         if (!moderationResult.handled) {
           throw new ApiError(400, "Неизвестное действие модерации");
