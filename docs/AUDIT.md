@@ -321,3 +321,9 @@ Status: PR contains the role-alignment fix; production remains unchanged pending
 - добавлен тест порядка: banned check → rate limit → signed URL.
 
 Production bucket community-media проверен read-only: public=true, file_size_limit=8 MiB, allowed_mime_types=['image/jpeg']; policies на storage.objects отсутствуют. Для публичного чтения это согласуется с public bucket, а запись идёт через подписанный URL, выданный service_role. Byte-level JPEG validation и очистка orphan-файлов остаются непроверенными/незавершёнными. Production не изменялся.
+
+### AUDIT-009 — порядок выпуска нового платёжного ledger
+
+Ветка PR содержит новую схему durable payment ledger/outbox и RPC из migration 20261201160000_durable_promotion_payment_ledger.sql. Read-only запрос к production подтвердил, что private.promotion_payment_ledger, private.promotion_payment_events, private.promotion_payment_outbox и новые payment/refund RPC в production пока отсутствуют; migration ledger production также не содержит эту миграцию.
+
+Это ожидаемо, поскольку PR не влит и production не обновлялся. Действующая платёжная система не менялась. Но новая версия bot-webhook/payments.ts уже вызывает новые RPC, поэтому выпуск кода без предварительного применения соответствующей миграции сломает обработку оплат/возвратов. Перед будущим deploy требуется согласованный порядок: backup/проверка данных → применение миграции → проверка RPC/ledger/outbox → deploy соответствующего webhook/API кода → проверка webhook и возвратов. Никакие действия в production не выполнялись.
