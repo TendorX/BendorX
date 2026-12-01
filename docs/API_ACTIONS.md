@@ -13,6 +13,8 @@
 
 ## Профиль и взаимодействие с сообществами
 
+Профиль, голоса, избранное и переходы: `supabase/functions/api/handlers/community-actions.ts`.
+
 Превью Telegram: `supabase/functions/api/handlers/telegram-preview.ts`.
 
 - `me` — профиль и пользовательские данные.
