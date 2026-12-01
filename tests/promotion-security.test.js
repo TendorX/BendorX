@@ -6,7 +6,7 @@ import test from "node:test";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-test("promotion removal requires an unbanned admin or master admin", async () => {
+test("promotion removal uses the database RPC that serializes admin authorization", async () => {
   const source = await readFile(
     path.join(root, "supabase/functions/api/handlers/promotions-admin.ts"),
     "utf8",
@@ -14,8 +14,8 @@ test("promotion removal requires an unbanned admin or master admin", async () =>
   const match = source.match(/case "promotion_remove": \{([\s\S]*?)\n\s*break;\n\s*\}/);
 
   assert.ok(match, "promotion removal action must exist");
-  assert.match(match[1], /select\("role,banned"\)/);
-  assert.match(match[1], /promotionActor\.banned/);
-  assert.match(match[1], /\["master_admin",\s*"admin"\]/);
-  assert.match(match[1], /throw new ApiError\(403/);
+  assert.match(match[1], /rpc\("tx_admin_remove_promotion"/);
+  assert.match(match[1], /p_actor: tid/);
+  assert.match(match[1], /p_promotion_id: promotionId/);
+  assert.doesNotMatch(match[1], /\.from\("promotions"\)\.delete\(\)/);
 });
