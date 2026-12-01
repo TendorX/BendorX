@@ -20,6 +20,7 @@ test('payment ledger is independent of community and promotion foreign-key delet
   assert.match(sql, /REVOKE ALL ON SCHEMA private FROM PUBLIC, anon, authenticated, service_role/);
   assert.doesNotMatch(sql, /GRANT USAGE ON SCHEMA private TO service_role/i);
   assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.tx_promotion_payment_success[\s\S]*TO service_role/);
+  assert.match(sql, /notify pgrst, 'reload schema'[\s\S]*commit;/i);
 });
 
 test('invoice creation and ledger reservation are committed in one database function', async () => {
