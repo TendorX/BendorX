@@ -3,7 +3,7 @@ import { useCallback } from 'react';
 /** Проверка доступа и первичная загрузка данных приложения. */
 export default function useAppRefresh({
   api, initData, loadPublic, loadMe, loadPromotions,
-  setRefreshing, setLoading, setError, setSubscription,
+  setRefreshing, setLoading, setError, setSubscription, setMe,
 }) {
   return useCallback(async (quiet = false) => {
     if (quiet) setRefreshing(true); else setLoading(true);
@@ -41,5 +41,5 @@ export default function useAppRefresh({
       setLoading(false);
       setRefreshing(false);
     }
-  }, [api, loadPublic, loadMe, loadPromotions, initData]);
+  }, [api, loadPublic, loadMe, loadPromotions, initData, setMe]);
 }
