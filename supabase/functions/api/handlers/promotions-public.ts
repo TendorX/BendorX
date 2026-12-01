@@ -33,8 +33,10 @@ export async function handlePublicPromotionAction(
           console.error("Active promotions lookup failed:", activeError.code);
           throw new ApiError(500, "Не удалось загрузить рекламные размещения");
         }
+        // A promotion without its community relation is not eligible for public display.
+        // Fail closed: only a present, approved, non-archived community may occupy the banner.
         const invalidPromotions = (active || []).filter((row: any) =>
-          row.community && (row.community.status !== "approved" || Boolean(row.community.deleted_at))
+          !row.community || row.community.status !== "approved" || Boolean(row.community.deleted_at)
         );
         if (invalidPromotions.length) {
           const { error: invalidPromotionError } = await db.from("promotions")
@@ -45,7 +47,7 @@ export async function handlePublicPromotionAction(
           }
         }
         const visible = (active || []).filter((row: any) =>
-          !row.community || (row.community.status === "approved" && !row.community.deleted_at)
+          Boolean(row.community) && row.community.status === "approved" && !row.community.deleted_at
         );
         data = visible.slice(0, 5);
         break;
