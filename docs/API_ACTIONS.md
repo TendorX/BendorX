@@ -63,12 +63,11 @@
 
 ## Техническая поддержка
 
-Обработчики: `supabase/functions/api/handlers/support.ts`.
+Точка входа: `supabase/functions/api/handlers/support.ts`; она делегирует действия специализированным модулям:
 
-- `support_list`, `support_create`, `support_reply`
-- `support_admin_list`, `support_admin_reply`
-- `support_mark_read`, `support_admin_mark_read`
-- `support_admin_status`
+- `support-user.ts`: `support_list`, `support_create`, `support_reply`, `support_mark_read`.
+- `support-admin.ts`: `support_admin_list`, `support_admin_reply`, `support_admin_mark_read`, `support_admin_status`.
+- `support-context.ts`: общий тип контекста обработчиков.
 
 ## Администрирование сообществ
 
