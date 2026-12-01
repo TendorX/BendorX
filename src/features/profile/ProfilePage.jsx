@@ -10,6 +10,8 @@ import {
 } from 'lucide-react';
 import { EmptyState, Metric, TelegramGate } from '../../components/common/AppOverlays.jsx';
 import CommunityCard from '../communities/components/CommunityCard.jsx';
+import { STATUS } from '../../config/appConfig.js';
+import { fmt } from '../../utils/telegram.js';
 
 /**
  * Профиль пользователя и его простые подразделы.
@@ -31,6 +33,7 @@ export default function ProfilePage({
   onOpenNotifications,
   onOpenAdmin,
   onOpenPublication,
+  setTab,
   communityCardProps,
 }) {
   if (mode === 'publications') {
@@ -43,11 +46,11 @@ export default function ProfilePage({
               <button className="my-pub my-pub-button" key={item.id} onClick={() => onOpenPublication(item)}>
                 <div className="my-pub-main">
                   <b>{item.title}</b>
-                  <small>{item.username && !String(item.username).startsWith('priv_') ? '@' + item.username : 'Закрытое сообщество'} · {item.votes} голосов</small>
+                  <small>{item.username && !String(item.username).startsWith('priv_') ? '@' + item.username : 'Закрытое сообщество'} · {fmt(item.votes)} голосов</small>
                   {item.edit_status === 'pending' && <small className="edit-status-note">Изменения профиля на модерации</small>}
                   {item.edit_status === 'rejected' && <small className="edit-status-note edit-status-rejected">Последняя редакция отклонена</small>}
                 </div>
-                <span className={'status status-' + item.status}>{item.status}</span>
+                <span className={'status status-' + item.status}>{STATUS[item.status]?.[0] || item.status}</span>
                 <ChevronRight className="my-pub-chevron" size={17}/>
               </button>
             )) : <EmptyState text="У тебя пока нет публикаций."/>}
@@ -105,13 +108,13 @@ export default function ProfilePage({
           <Metric icon={FileText} value={myCommunities.length} label="Публикации"/>
         </div>
         <div className="profile-menu">
-          <button onClick={() => window.dispatchEvent(new CustomEvent('bendorx:profile-publications'))}>
+          <button onClick={() => setTab('profile-publications')}>
             <FileText/><span><b>Мои публикации</b><small>Статус заявок и статистика</small></span><ChevronRight/>
           </button>
-          <button onClick={() => window.dispatchEvent(new CustomEvent('bendorx:profile-votes'))}>
+          <button onClick={() => setTab('profile-votes')}>
             <ThumbsUp/><span><b>Мои голосования</b><small>Сообщества, за которые ты голосовал</small></span><ChevronRight/>
           </button>
-          <button onClick={() => window.dispatchEvent(new CustomEvent('bendorx:profile-favorites'))}>
+          <button onClick={() => setTab('profile-favorites')}>
             <Bookmark/><span><b>Избранное</b><small>Сохранённые сообщества</small></span><ChevronRight/>
           </button>
           <button onClick={onOpenSupport}>
