@@ -275,3 +275,19 @@ test('failed Telegram authentication does not trigger outbound Telegram API requ
   assert.doesNotMatch(authFailure[1], /getMe/, 'failed authentication must not call Telegram getMe');
   assert.match(authFailure[1], /configuredSecretNames/);
 });
+
+test('banned accounts cannot obtain community media upload URLs', async () => {
+  const source = await readFile(
+    path.join(root, 'supabase/functions/api/handlers/storage.ts'),
+    'utf8',
+  );
+  const action = source.match(/case "upload_url": \{([\s\S]*?)\n\s*break;\n\s*\}/)?.[1] ?? '';
+  const profileLookup = action.indexOf('.from("profiles")');
+  const bannedCheck = action.indexOf('actor.banned');
+  const rateLimit = action.indexOf('tx_rate_limit_consume');
+  const signedUrl = action.indexOf('createSignedUploadUrl');
+
+  assert.ok(profileLookup >= 0 && bannedCheck > profileLookup);
+  assert.ok(rateLimit > bannedCheck, 'banned check must happen before consuming upload quota');
+  assert.ok(signedUrl > rateLimit, 'signed upload URL must be issued only after access and rate-limit checks');
+});
