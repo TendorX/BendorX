@@ -287,6 +287,13 @@ BEGIN
     RETURN jsonb_build_object('state', 'review_required', 'reason', 'payment_details_mismatch');
   END IF;
 
+  -- Lock the parent community before its promotion row. Community deletion
+  -- cascades to promotions, so this consistent lock order avoids deadlocks.
+  SELECT * INTO v_community
+  FROM public.communities
+  WHERE id = v_ledger.community_id
+  FOR UPDATE;
+
   SELECT * INTO v_promotion
   FROM public.promotions
   WHERE id = v_ledger.promotion_id
@@ -302,12 +309,7 @@ BEGIN
     RETURN jsonb_build_object('state', 'refund_pending', 'reason', 'promotion_not_pending_or_expired');
   END IF;
 
-  SELECT * INTO v_community
-  FROM public.communities
-  WHERE id = v_ledger.community_id
-  FOR UPDATE;
-
-  IF NOT FOUND OR v_community.owner_tid <> p_tid
+  IF v_community.id IS NULL OR v_community.owner_tid <> p_tid
      OR v_community.status <> 'approved' OR v_community.deleted_at IS NOT NULL THEN
     UPDATE private.promotion_payment_ledger
     SET payment_state = 'refund_pending', updated_at = now()
