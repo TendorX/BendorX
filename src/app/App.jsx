@@ -38,6 +38,7 @@ import useCommunityEditFlow from '../features/communities/hooks/useCommunityEdit
 import useAppNavigation from '../features/navigation/useAppNavigation.js';
 import useNotificationSync from '../features/notifications/useNotificationSync.js';
 import useTelegramActions from '../features/telegram/useTelegramActions.js';
+import useCommunityAdminActions from '../features/admin/useCommunityAdminActions.js';
 
 /**
  * Корневой координатор Bendor-X.
@@ -514,51 +515,13 @@ export default function App() {
   });
 
   // ── 11. Административные операции над сообществами ──────────────────
-  const openAdminCommunity = async (item) => {
-    setDetails({ ...item, is_admin_preview: true });
-    setAdminInsights(null);
-    setAdminInsightsLoading(true);
-    try { setAdminInsights(await api('admin_community_insights', { id: item.id })); }
-    catch (err) { notify(err.message || 'Не удалось загрузить историю сообщества.'); }
-    finally { setAdminInsightsLoading(false); }
-  };
-
-  const setAdminOwnerVerified = async (item, verified) => {
-    if (!item?.id || ownerVerifiedSaving || !["master_admin", "admin"].includes(me?.role)) return;
-    setOwnerVerifiedSaving(true);
-    try {
-      const saved = await api("admin_set_owner_verified", { id: item.id, verified });
-      const nextValue = Boolean(saved?.owner_verified);
-      setDetails(current => current && Number(current.id) === Number(item.id)
-        ? { ...current, owner_verified: nextValue }
-        : current);
-      setAdminItems(current => current.map(row => Number(row.id) === Number(item.id)
-        ? { ...row, owner_verified: nextValue }
-        : row));
-      notify(nextValue ? "Владелец сообщества подтверждён." : "Подтверждение владельца отключено.");
-    } catch (err) {
-      notify(err.message || "Не удалось изменить подтверждение владельца.");
-    } finally {
-      setOwnerVerifiedSaving(false);
-    }
-  };
-
-  const openPublication = async (item) => {
-    setSelectedPublication(item);
-    setPublicationStats(null);
-    setPublicationStatsLoading(true);
-    setTab('publication-detail');
-    try {
-      const result = await api('community_stats', { id: item.id });
-      setPublicationStats(result);
-    } catch (err) {
-      notify(err.message || 'Не удалось загрузить статистику');
-    } finally {
-      setPublicationStatsLoading(false);
-    }
-  };
-
   // ── 12. Интеграция с Telegram и публикации ──────────────────────────
+  const { openAdminCommunity, setAdminOwnerVerified, openPublication } = useCommunityAdminActions({
+    api, notify, me, ownerVerifiedSaving, setOwnerVerifiedSaving,
+    setDetails, setAdminInsights, setAdminInsightsLoading, setAdminItems,
+    setSelectedPublication, setPublicationStats, setPublicationStatsLoading, setTab,
+  });
+
   const { filteredAdminItems, adminCommunityCounts } = useAdminCommunityData(adminItems, adminCommunityTab, adminCommunityQuery);
 
   const homeCommunities = useMemo(() => [...communities].sort((a, b) => Number(b.votes || 0) - Number(a.votes || 0)), [communities]);
