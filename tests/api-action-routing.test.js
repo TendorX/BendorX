@@ -195,7 +195,7 @@ test('staff search recognizes numeric Telegram IDs', async () => {
     'utf8',
   );
 
-  assert.ok(source.includes(String.raw`if (/^\d+$/.test(needle)) {`));
+  assert.ok(source.includes('if (/^' + String.fromCharCode(92) + 'd+$/.test(needle)) {'));
   assert.equal(/^\d+$/.test('8426423925'), true);
   assert.equal(/^\d+$/.test('not-a-telegram-id'), false);
 });
