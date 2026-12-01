@@ -251,10 +251,12 @@ BEGIN
       WHERE id = v_event_id;
       RETURN jsonb_build_object('state', v_ledger.payment_state, 'duplicate', true);
     END IF;
+    -- Preserve the original payment state. The second charge is a separate
+    -- conflicting payment that requires manual review; it must not rewrite
+    -- the state of the first payment or enter its refund queue.
     UPDATE private.promotion_payment_ledger
-    SET payment_state = 'review_required', conflicting_charge_id = p_charge_id,
-        updated_at = now(),
-        refund_last_error = 'Different charge ID received for an already-paid invoice payload'
+    SET conflicting_charge_id = p_charge_id,
+        updated_at = now()
     WHERE id = v_ledger.id;
     UPDATE private.promotion_payment_events
     SET result_state = 'review_required', detail = 'charge_id_conflict'
