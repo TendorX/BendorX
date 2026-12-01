@@ -57,6 +57,50 @@
 Часть расхождений похожа на переименование/перенос timestamp или разбиение/объединение исторических SQL-файлов. Это только гипотеза до сопоставления содержимого и фактических объектов БД.
 
 
+
+## Классификация расхождений по каждой записи ledger
+
+После сопоставления не только timestamp, но и нормализованного имени получаются три группы.
+
+### Имя файла совпадает, timestamp отличается
+
+| Запись production ledger | Кандидат в текущей ветке | Дополнительное подтверждение |
+|---|---|---|
+| `20261127190839_card_frame_styles` | `010_card_frame_styles.sql` | В production есть `card_theme`, `card_emoji`, `card_frame` и соответствующие CHECK |
+| `20261129181055_community_freeze_and_report_actions` | `20261129170000_community_freeze_and_report_actions.sql` | В production статусный CHECK включает `frozen`; текущие freeze/restore/report RPC проверялись ранее |
+| `20261129192625_add_profile_photo_urls` | `20261129210000_profile_photo_urls.sql` | В production есть `profiles.photo_url` |
+| `20261129194618_add_humor_category` | `20261129224500_add_humor_category.sql` | В production есть категория со slug `humor` |
+| `20261130090341_support_ticket_read_markers` | `20261130120000_support_ticket_read_markers.sql` | В production есть `user_read_at` и `staff_read_at` |
+| `20261130142012_create_five_slot_promotion_carousel` | `20261130180000_create_five_slot_promotion_carousel.sql` | В production есть `slot_number` и slot CHECK |
+| `20261130142206_secure_promotion_slot_trigger_search_path` | `20261130180500_secure_promotion_slot_trigger_search_path.sql` | Функция `assign_promotion_slot()` существует; её определение имеет заданный search_path |
+| `20261130171511_20261130190000_add_community_owner_verification` | `20261130190000_add_community_owner_verification.sql` | В production есть `communities.owner_verified boolean` |
+
+Это кандидаты, подтверждённые совпадением имени и текущими объектами схемы. Они **не доказывают**, что SQL в текущем файле полностью совпадает с SQL, применённым под версией ledger.
+
+### В текущем каталоге нет файла-кандидата по имени
+
+| Запись production ledger | Состояние текущей схемы / кодовой базы |
+|---|---|
+| `permanent_admin_community_deletion` | Текущая схема содержит архивные/окончательные admin RPC и метаданные архивирования; точный исторический SQL не найден |
+| `expand_community_card_colors` | Production CHECK `communities_card_theme_check` содержит расширенный набор тем; исходный SQL этой миграции в текущем каталоге не найден |
+| `admin_community_submission_without_moderation` | Текущий `tx_submit_multi` одобряет добавление для `master_admin/admin`; отдельный исходный SQL миграции не найден |
+| `create_community_reports` | Таблица `community_reports` присутствует; исходный SQL создания не найден |
+| `grant_service_role_community_reports` | Таблица жалоб присутствует; исторический файл с точным grant SQL не найден |
+| `retain_admin_removed_communities` | Текущая схема содержит `deleted_at` и admin action metadata; исходный SQL не найден |
+| `normalize_legacy_deleted_community_status` | CHECK статуса допускает `deleted`; исходный SQL нормализации не найден |
+| `backfill_frozen_community_admin_metadata` | Admin action metadata присутствует; точный исторический backfill SQL не найден |
+
+Для этих записей наличие текущих объектов или более поздней логики не является доказательством того, что именно этот SQL был применён. Их происхождение остаётся неустановленным.
+
+### Версии, которые Git подтверждает как исправленные
+
+Три отдельных исправления имени/версии подтверждены историей коммитов:
+
+- `track_bot_connected_chats`: удалён дубликат `20261130073100_...`, затем добавлен файл с ledger-версией `20261130043435_...`.
+- `add_temporary_admin_banner_replacement`: удалён ошибочный `20261130170000_...`, затем добавлен файл с ledger-версией `20261130154900_...`.
+- `order_promotion_slots_for_admin_banner`: удалён ошибочный `20261130160000_...`; текущий файл использует ledger-версию `20261130160101_...`.
+
+
 ## Проверка фактических объектов production
 
 Дополнительно выполнена read-only проверка `information_schema`, `pg_constraint`, `pg_proc` и наличия отдельных таблиц. Она подтверждает, что эффекты многих миграций присутствуют в production, даже если имя файла в текущем каталоге не совпадает с версией ledger.
