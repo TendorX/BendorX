@@ -28,7 +28,7 @@ test('vote and unvote serialize against account bans and community lifecycle cha
     assert.match(body, /from public\.communities c[\s\S]*?status = 'approved'[\s\S]*?deleted_at is null[\s\S]*?for update/i);
     assert.match(body, /if not found then[\s\S]*?using errcode = 'TX002'/i);
     assert.ok(
-      body.indexOf('from public.profiles p') < body.indexOf('from public.communities c'),
+      body.toLowerCase().indexOf('from public.profiles p') < body.toLowerCase().indexOf('from public.communities c'),
       `${name} must lock the profile before the community`,
     );
     assert.match(body, /security definer/i);
