@@ -9,6 +9,7 @@ import useAppSupportState from '../features/app/useAppSupportState.js';
 import useAppViewFeatures from '../features/app/useAppViewFeatures.js';
 import { buildAppScreenProps, buildAppModalLayerProps } from '../features/app/appViewProps.js';
 import useAppRuntimeServices from '../features/app/useAppRuntimeServices.js';
+import useAppPostViewServices from '../features/app/useAppPostViewServices.js';
 import useAppFeatureActions from '../features/app/useAppFeatureActions.js';
 import AppHeader from '../features/app/AppHeader.jsx';
 import AppBottomNavigation from '../features/navigation/AppBottomNavigation.jsx';
@@ -50,9 +51,7 @@ export default function App() {
   const unreadNotes = me?.notes || [];
   const unreadNoteCount = unreadNotes.filter((note) => !note.read_at).length;
 
-  const {
-    notify, api, openTelegram, openTelegramUser,
-  } = useAppRuntimeServices({
+  const { notify, api } = useAppRuntimeServices({
     tg, initData, coreState, workflowState, supportState,
     tab, unreadNoteCount, subscription, me,
   });
@@ -66,6 +65,10 @@ export default function App() {
     activePromotions, surpriseState, setSurpriseState,
     surpriseWindowRef, surpriseWinnerRef, surprisePopupRef,
     tg, initData, api, notify,
+  });
+
+  const { openTelegram, openTelegramUser } = useAppPostViewServices({
+    api, initData, tg, notify, tab, unreadNoteCount, coreState, subscription, me,
   });
 
   const featureActions = useAppFeatureActions({
