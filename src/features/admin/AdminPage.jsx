@@ -6,6 +6,7 @@ import { CARD_THEMES, STATUS } from '../../config/appConfig.js';
 import { fmt } from '../../utils/telegram.js';
 import { EmptyState, Metric, TelegramGate } from '../../components/common/AppOverlays.jsx';
 import AdminStaffSection from './AdminStaffSection.jsx';
+import AdminModerationQueue from './AdminModerationQueue.jsx';
 
 export default function AdminPage({
   PageHeader,
@@ -220,16 +221,7 @@ export default function AdminPage({
           </section></div>}
         </div>}
         <AdminStaffSection {...{ me, loadStaff, notify, staffQuery, setStaffQuery, staffLoading, searchStaff, staffResult, staffSaving, changeStaffRole, staffMembers }} />
-        <div className="section-head"><h3>Очередь модерации</h3><button className="text-action" onClick={()=>loadAdmin()}>Обновить</button></div>
-        {queue.length?queue.map(item=><article className={`queue-item ${item.type === 'report' ? 'queue-item-report' : ''}`} key={item.type + '-' + item.id}>
-          <button className="queue-item-open" onClick={()=>{setReportReviewComment('');setSelectedQueueItem(item);}}>
-            <span className="queue-item-topline"><b>{item.type === 'report' ? `Жалоба: ${item.title}` : item.title}</b><span className={`status ${item.type === 'report' ? 'status-report' : 'status-pending'}`}>{item.type === 'report' ? 'Жалоба' : item.type === 'edit' ? 'Изменение профиля' : 'Новая заявка'}</span></span>
-            <small>{item.type === 'report' ? `@{item.username || 'ссылка не указана'} · ${item.category_label || item.category} · ${item.reporter || 'Пользователь Telegram'}` : `@${item.username || 'ссылка не указана'} · ${item.category || 'Без категории'} · ${item.owner || 'Пользователь Telegram'}`}</small>
-            <p>{item.type === 'report' ? (item.report_description || 'Пользователь сообщил о нарушении в сообществе.') : item.type === 'edit' ? 'Владелец обновил данные опубликованного сообщества.' : (item.description || 'Описание не добавлено.')}</p>
-            <span className="queue-open-hint">{item.type === 'report' ? 'Открыть жалобу' : 'Открыть подробности заявки'} <ChevronRight size={15}/></span>
-          </button>
-          {item.type !== 'report' && <div className="queue-actions">{canModerate && <><button className="approve-button" onClick={()=>item.type === 'edit' ? moderateEdit(item,'approved') : moderate(item,'approved')}><Check size={15}/> Одобрить</button><button className="reject-button" onClick={()=>{setSelectedQueueItem(null);setRejecting(item);setRejectReason('');}}><X size={15}/> Отклонить</button></>}</div>}
-        </article>):<EmptyState text="Очередь модерации пуста."/>}
+        <AdminModerationQueue {...{ loadAdmin, queue, setReportReviewComment, setSelectedQueueItem, canModerate, moderateEdit, moderate, setRejecting, setRejectReason }} />
         {canManage && <section className="admin-communities-section">
           <div className="section-head"><div><h3>Сообщества</h3><p className="staff-caption">Удалённые сообщества остаются в архиве и резервируют ссылку. Повторная подача станет возможна только после окончательного удаления.</p></div><button className="text-action" onClick={()=>loadAdmin().catch(e=>notify(e.message))}>Обновить</button></div>
           <div className="admin-community-tabs">
