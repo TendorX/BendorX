@@ -390,3 +390,22 @@ Read-only production данные:
 Это подтверждённая production-функциональная ошибка, не только потенциальная проблема. Исправление: новая миграция должна вернуть category_ids в CTE tx_catalog, фильтровать через p_cat = ANY(r.category_ids) и искать названия всех назначенных категорий, сохранив adaptive word_similarity, лимит и search_path=''. Старые применённые миграции 20261129152703/152721 не переписывать.
 
 Статус: исправление ещё не внесено. Для создания новой миграции обязателен Supabase CLI migration new; локального checkout/CLI в рабочей среде нет. Production не менялся.
+
+### AUDIT-015 — Supabase performance advisor: FK indexes и unused indexes
+
+Supabase get_issues (performance, severity info) завершился успешно и сообщил 7 unindexed foreign keys:
+- categories.parent_id;
+- communities.category_id и communities.owner_tid;
+- community_reports.reporter_tid и resolved_by;
+- favorites.tid;
+- promotions.community_id.
+
+Также отмечены 10 unused indexes. Это не означает, что их нужно удалять: production очень маленький и многие сценарии ещё не использовались. Текущие оценки: communities 47 строк, audit_log 182, community_reports 10, favorites 1, promotions 2, support_tickets 2. Поэтому индексы для редких/будущих сценариев сейчас могут выглядеть неиспользуемыми.
+
+Рекомендации на рост:
+- при следующей performance migration рассмотреть индексы communities(owner_tid), favorites(tid, community_id), promotions(community_id), community_reports(reporter_tid) и communities(category_id) или эквивалентный составной индекс;
+- проверить categories(parent_id) и community_reports(resolved_by) по фактическим запросам/операциям удаления;
+- не удалять отмеченные unused indexes без проверки SQL-зависимостей и роста данных;
+- использовать communities_category_ids_gin при исправлении multi-category фильтра, если форма запроса позволит planner использовать GIN.
+
+Supabase health checks вернули пустой список issues. Security advisor сообщил только ожидаемые публичные read-only SECURITY DEFINER RPC: tx_catalog, tx_categories, tx_leaderboard, tx_media. Их назначение — выдавать только публичные данные одобренных сообществ/категорий/рейтингов при закрытом прямом доступе к таблицам. tx_categories уже дополнительно hardened миграцией 20261201110000 в PR; tx_catalog и остальные имеют search_path=''. Не отзывать публичный EXECUTE без замены на эквивалентный безопасный публичный API.
