@@ -1,0 +1,45 @@
+import { useEffect } from 'react';
+
+/** Отметка уведомлений прочитанными и фоновая синхронизация списка заметок. */
+export default function useNotificationSync({
+  tab, initData, unreadNoteCount, api, notify, setMe, subscription, me,
+}) {
+  useEffect(() => {
+    if (tab !== 'notifications' || !initData || unreadNoteCount === 0) return;
+    let active = true;
+    api('notes_read').then(() => {
+      if (!active) return;
+      const readAt = new Date().toISOString();
+      setMe((current) => current ? {
+        ...current,
+        notes: (current.notes || []).map((note) => note.read_at ? note : { ...note, read_at: readAt })
+      } : current);
+    }).catch((err) => notify(err.message || 'Не удалось отметить уведомления прочитанными.'));
+    return () => { active = false; };
+  }, [tab, initData, unreadNoteCount, api, notify]);
+
+  // В фоне запросы не выполняются; при возвращении в приложение проверяем сразу.
+  useEffect(() => {
+    if (!initData || !subscription?.subscribed || !me) return undefined;
+    let busy = false;
+    const syncNotes = async () => {
+      if (busy || document.visibilityState !== 'visible') return;
+      busy = true;
+      try {
+        const notes = await api('notes_latest');
+        setMe((current) => current ? { ...current, notes: notes || [] } : current);
+      } catch {}
+      finally { busy = false; }
+    };
+    const onVisible = () => { if (document.visibilityState === 'visible') syncNotes(); };
+    syncNotes();
+    const interval = window.setInterval(syncNotes, 2000);
+    window.addEventListener('focus', onVisible);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('focus', onVisible);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [api, initData, subscription?.subscribed, Boolean(me)]);
+}
