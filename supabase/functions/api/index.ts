@@ -188,6 +188,10 @@ Deno.serve(async (req: Request) => {
           throw new ApiError(403, error.message || "Сообщество больше недоступно для продвижения");
         }
 
+        if (error.code === "TX409") {
+          throw new ApiError(409, error.message || "Запись уже изменена. Обновите данные и повторите попытку.");
+        }
+
         if (error.code === "TX429") {
           throw new ApiError(
             429,
