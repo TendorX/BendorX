@@ -331,15 +331,6 @@ Deno.serve(async (req: Request) => {
       }
 
 
-      case "community_website": {
-        const communityId = positiveInteger(body.id);
-        const { data: community, error } = await db.from("communities")
-          .select("website_url").eq("id", communityId).eq("status", "approved").is("deleted_at", null).maybeSingle();
-        if (error) throw new ApiError(500, "Не удалось загрузить ссылку на сайт.");
-        data = { website_url: community?.website_url || "" };
-        break;
-      }
-
       case "active_promotions": {
         const now = new Date().toISOString();
         await db.from("promotions").update({ status: "expired" })
@@ -609,6 +600,7 @@ Deno.serve(async (req: Request) => {
       }
 
       // Профиль, голоса, избранное и переходы обрабатываются отдельным модулем.
+      case "community_website":
       case "me":
       case "vote":
       case "fav":
