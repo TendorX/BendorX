@@ -1,4 +1,4 @@
-import { ApiError } from "./errors.ts";
+import { ApiError } from "./http.ts";
 
 export function cleanText(value: unknown, maxLength: number) {
   return String(value ?? "")
