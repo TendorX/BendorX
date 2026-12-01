@@ -132,11 +132,15 @@ export async function handleSupportUserAction(
       case "support_mark_read": {
         const ticketId = positiveInteger(body.ticket_id);
         const now = new Date().toISOString();
-        const { data: ticket, error: ticketError } = await db.from("support_tickets").select("id").eq("id", ticketId).eq("user_tid", tid).maybeSingle();
-        if (ticketError || !ticket) throw new ApiError(404, "Обращение не найдено.");
-        const { error: updateError } = await db.from("support_tickets").update({ user_read_at: now }).eq("id", ticketId).eq("user_tid", tid);
+        const { data: ticket, error: updateError } = await db.from("support_tickets")
+          .update({ user_read_at: now })
+          .eq("id", ticketId)
+          .eq("user_tid", tid)
+          .select("id,user_read_at")
+          .maybeSingle();
         if (updateError) throw new ApiError(500, "Не удалось отметить сообщения прочитанными.");
-        data = { id: ticketId, read_at: now };
+        if (!ticket) throw new ApiError(404, "Обращение не найдено.");
+        data = { id: ticket.id, read_at: ticket.user_read_at };
         break;
       }
     default:
