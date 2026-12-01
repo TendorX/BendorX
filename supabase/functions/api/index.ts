@@ -614,8 +614,7 @@ Deno.serve(async (req: Request) => {
       case "fav":
       case "community_stats":
       case "community_owner_status":
-      case "click":
-      case "unvote": {
+      case "click": {
         const communityResult = await handleCommunityAction(body.action, {
           db,
           tid,
