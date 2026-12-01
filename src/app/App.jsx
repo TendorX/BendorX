@@ -7,7 +7,7 @@ import useAppCoreState from '../features/app/useAppCoreState.js';
 import useAppWorkflowState from '../features/app/useAppWorkflowState.js';
 import useAppSupportState from '../features/app/useAppSupportState.js';
 import useAppViewFeatures from '../features/app/useAppViewFeatures.js';
-import { buildAppScreenData, buildAppAdminProps, buildAppModalLayerProps } from '../features/app/appViewProps.js';
+import { buildAppScreenProps, buildAppModalLayerProps } from '../features/app/appViewProps.js';
 import useAppLifecycle from '../features/app/useAppLifecycle.js';
 import useAppCommunityFeatures from '../features/app/useAppCommunityFeatures.js';
 import useAppAdminFeatures from '../features/app/useAppAdminFeatures.js';
@@ -256,57 +256,29 @@ export default function App() {
 
   const appContent = subscription?.subscribed ? (
     <AppScreenRenderer
-      tab={tab}
-      state={{
-        voteNoticeIds, votedIds, categories, category, query, setQuery, setCategory,
-        promotionOpen, setPromotionOpen, surpriseState, surpriseWindowRef, surpriseWinnerRef,
-        add, setAdd, addCategoriesOpen, setAddCategoriesOpen, connectedCommunities,
-        connectedCommunitiesOpen, setConnectedCommunitiesOpen, connectedCommunitiesLoading,
-        privateCommunityChatId, setConnectedCommunityChatId, fetchingTelegramInfo,
-        setFetchingTelegramInfo, telegramInfoLoaded, setTelegramInfoLoaded,
-        telegramAvatarLoaded, setTelegramAvatarLoaded, telegramPreviewRequestRef,
-        imagePreview, setImageFile, setImagePreview, submitting,
-        leaderboardMetric, setLeaderboardMetric, leaderboardPeriod, setLeaderboardPeriod,
-        leaderboardLoading, leaderboard, me, supportUnread, setSupportSelectedTicketId,
-        setSupportCreateOpen, selectedPublication, publicationStats,
-        publicationStatsLoading, notesDeleting, supportState,
-      }}
-      data={buildAppScreenData({
+      {...buildAppScreenProps({
+        coreState, workflowState, supportState, initData,
         view: {
           promotionSlides, avatarUrl, categoryNames, homeCommunities, categoryCountLabel,
-          filteredCategories, categoryLabel, filtered,
-          myCommunities, votedCommunities, favCommunities,
+          filteredCategories, categoryLabel, filtered, myCommunities, votedCommunities,
+          favCommunities, supportStatusLabel, supportCategoryLabel,
         },
-        initData, parseTelegramLink, fmt, telegramUser, unreadNoteCount,
-        isStaff, unreadNotes, supportStatusLabel, supportCategoryLabel,
-        adminProps: buildAppAdminProps({
-          avatarUrl, categoryNames, stats, setSupportAdminOpen, supportAdminUnread, promotionAdminRows,
-          setPromotionAdminOpen, setPromotionAdminAddOpen, loadPromotionAdmin,
-          promotionAdminOpen, promotionAdminAddOpen, promotionAdminCommunityQuery,
-          setPromotionAdminCommunityQuery, adminItems, promotionAdminCommunityId,
-          setPromotionAdminCommunityId, promotionAdminDuration, setPromotionAdminDuration,
-          promotionAdminAllowReplacement, setPromotionAdminAllowReplacement,
-          promotionAdminSaving, createAdminPromotion, promotionAdminSelected,
-          openPromotionAdminDetail, promotionAdminConfirm, promotionAdminConfirming,
-          setPromotionAdminConfirm, confirmPromotionAdminAction, promotionAdminDayDelta,
-          setPromotionAdminDayDelta, promotionAdminForeverDraft, setPromotionAdminForeverDraft,
-          promotionAdminFiniteDays, setPromotionAdminFiniteDays, staffQuery, setStaffQuery,
-          staffLoading, searchStaff, staffResult, staffSaving, changeStaffRole, staffMembers,
-          loadStaff, queue, setReportReviewComment, setSelectedQueueItem, canModerate,
-          moderateEdit, moderate, setRejecting, setRejectReason, canManage,
-          adminCommunityCounts, adminCommunityTab, setAdminCommunityTab,
-          adminCommunityQuery, setAdminCommunityQuery, filteredAdminItems,
+        config: {
+          parseTelegramLink, fmt, telegramUser, unreadNoteCount, isStaff, unreadNotes,
+          canModerate, canManage, votedIds,
+        },
+        actions: {
+          notify, loadPromotionAdmin, createAdminPromotion, openPromotionAdminDetail,
+          confirmPromotionAdminAction, searchStaff, changeStaffRole, loadStaff,
+          moderateEdit, moderate, adminCommunityCounts, filteredAdminItems,
           openAdminCommunity, adminFreeze, adminRestore, adminDelete, adminPurge,
-        }),
+          loadPublic, openCommunity, openTelegram, changeVote, startSurprise,
+          loadConnectedCommunities, selectConnectedCommunity, fetchTelegramInfo,
+          submitCommunity, loadAdmin, openPublication, openPromoPostForCommunity,
+          openEditPublication, deleteAllNotes, supportActions, loadSupportTickets,
+        },
       })}
-      actions={{
-        setTab, notify, loadPublic, openCommunity, openTelegram, changeVote, startSurprise,
-        loadConnectedCommunities, selectConnectedCommunity, fetchTelegramInfo,
-        submitCommunity, loadAdmin, openPublication, openPromoPostForCommunity,
-        openEditPublication, deleteAllNotes, supportActions, loadSupportTickets,
-      }}
-    />
-  ) : (
+    />  ) : (
     <SubscriptionGate
       onCheck={() => refresh(true)}
       checking={refreshing}
