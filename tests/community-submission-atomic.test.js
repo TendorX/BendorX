@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import test from 'node:test';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+test('new community submission persists profile fields and audit records atomically', async () => {
+  const migration = await readFile(
+    path.join(root, 'supabase/migrations/20261201234000_atomic_community_submission.sql'),
+    'utf8',
+  );
+  const handler = await readFile(
+    path.join(root, 'supabase/functions/api/handlers/community-submission-create.ts'),
+    'utf8',
+  );
+
+  assert.match(migration, /from public\.profiles[\s\S]*?for update[\s\S]*?Аккаунт ограничен/);
+  assert.match(migration, /role in \('master_admin', 'admin'\)[\s\S]*?then 'approved'[\s\S]*?else 'pending'/);
+  assert.match(migration, /insert into public\.communities\([\s\S]*?website_url, avatar_path, card_theme, card_frame, card_emoji, owner_verified[\s\S]*?returning id into v_community_id/i);
+  assert.match(migration, /insert into public\.audit_log[\s\S]*?'community_owner_verified'[\s\S]*?'telegram_bot'/i);
+  assert.match(migration, /revoke all on function public\.tx_submit_multi_complete[\s\S]*?grant execute[\s\S]*?to service_role/i);
+  assert.match(migration, /'aurora','galaxy','tropical'/);
+
+  const submit = handler.slice(
+    handler.indexOf('case "submit"'),
+    handler.indexOf('// Очередь модерации', handler.indexOf('case "submit"')),
+  );
+  assert.match(submit, /rpc\("tx_submit_multi_complete"/);
+  assert.match(submit, /p_private_link: privateChatId \? submittedLink : null/);
+  assert.match(submit, /p_owner_verified: botVerifiedConnection/);
+  assert.match(submit, /p_avatar_path: avatar \|\| null/);
+  assert.doesNotMatch(submit, /rpc\("tx_submit_multi"/);
+  assert.doesNotMatch(submit, /\.from\("communities"\)[\s\S]*?\.update\(/);
+  assert.doesNotMatch(submit, /\.from\("audit_log"\)\.insert/);
+});
