@@ -15,6 +15,7 @@ test('scheduled promotion maintenance is protected by a short-lived HMAC signatu
   assert.ok(source.includes('BENDORX_MAINTENANCE_SECRET'));
   assert.ok(source.includes('x-bendorx-timestamp'));
   assert.ok(source.includes('x-bendorx-signature'));
+  assert.ok(source.includes('/^\\d{10}$/'));
   assert.ok(source.includes('crypto.subtle.sign'));
   assert.ok(source.includes('5 * 60 * 1000'));
   assert.ok(source.includes('processPromotionRefunds(token)'));
