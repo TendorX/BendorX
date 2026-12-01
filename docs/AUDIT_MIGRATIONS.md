@@ -22,7 +22,9 @@
 - **10 timestamp-файлов** текущей ветки отсутствуют в ledger по своему timestamp;
 - короткие legacy-файлы нельзя однозначно сопоставить с записями ledger только по имени.
 
-Это подтверждает несогласованность имён/версий между текущим каталогом миграций и production ledger. Само по себе это **не доказывает**, что соответствующие SQL-изменения отсутствуют в production или что какие-либо миграции нужно повторно запускать.
+Это подтверждает несогласованность имён/версий между текущим каталогом миграций и production ledger. При этом часть записей можно сопоставить по имени, несмотря на разные timestamp: например, `card_frame_styles` ↔ `010_card_frame_styles.sql`, `community_freeze_and_report_actions` ↔ `20261129170000_community_freeze_and_report_actions.sql`, `add_profile_photo_urls` ↔ `20261129210000_profile_photo_urls.sql`, `add_humor_category` ↔ `20261129224500_add_humor_category.sql`, `support_ticket_read_markers` ↔ `20261130120000_support_ticket_read_markers.sql`, а также миграции carousel/slot trigger и owner verification с отличающимися timestamp. Эти совпадения по имени — только кандидаты на соответствие, а не доказательство идентичности SQL.
+
+Само по себе расхождение **не доказывает**, что соответствующие SQL-изменения отсутствуют в production или что какие-либо миграции нужно повторно запускать.
 
 ## Примеры расхождений
 
