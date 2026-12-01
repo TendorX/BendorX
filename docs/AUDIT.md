@@ -389,7 +389,7 @@ Read-only production данные:
 
 Это подтверждённая production-функциональная ошибка, не только потенциальная проблема. Исправление: новая миграция должна вернуть category_ids в CTE tx_catalog, фильтровать через p_cat = ANY(r.category_ids) и искать названия всех назначенных категорий, сохранив adaptive word_similarity, лимит и search_path=''. Старые применённые миграции 20261129152703/152721 не переписывать.
 
-Статус: исправление ещё не внесено. Для создания новой миграции обязателен Supabase CLI migration new; локального checkout/CLI в рабочей среде нет. Production не менялся.
+Исправлено в PR: расширена ещё не применённая production миграция 20261201110000_harden_tx_categories.sql — CTE сохраняет category_ids, фильтр использует p_cat = ANY(r.category_ids), поиск категории проверяет все назначенные категории; сохранены adaptive word_similarity, ограничение p_limit и пустой search_path. Дополнительно исправлено экранирование обратного слеша, % и _ через chr(92), поскольку production standard_conforming_strings=on и старые строковые литералы не экранировали LIKE wildcard так, как предполагалось. Добавлен regression test. Миграция не присутствует в production ledger, поэтому обновление безопасно для текущей production истории; production не менялся. CI для нового commit ожидает завершения.
 
 ### AUDIT-015 — Supabase performance advisor: FK indexes и unused indexes
 
