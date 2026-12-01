@@ -8,30 +8,21 @@ export default function useCatalogViewData({ communities, activePromotions }) {
     [communities]
   );
 
-  const activePromotedCommunities = useMemo(() => (activePromotions || []).map((promotion) => {
-    if (promotion.community) {
-      return { ...promotion.community, promotion_id: promotion.id, slot_number: promotion.slot_number, votes: 0, growth: 0, promotion: true };
-    }
-    if (promotion.channel_title) {
-      return {
-        id: `promotion-${promotion.id}`,
-        promotion_id: promotion.id,
-        slot_number: promotion.slot_number,
-        title: promotion.channel_title,
-        username: promotion.channel_username,
-        link: promotion.channel_link,
-        description: promotion.channel_description || '',
-        kind: promotion.channel_kind || 'channel',
-        avatar_path: promotion.channel_avatar_path || '',
-        votes: 0,
-        growth: 0,
-        category: 'Telegram-канал',
-        card_theme: 'default',
-        is_external_promotion: true,
-      };
-    }
-    return null;
-  }).filter(Boolean).sort((a, b) => Number(a.slot_number || 99) - Number(b.slot_number || 99)), [activePromotions]);
+  const activePromotedCommunities = useMemo(() => (activePromotions || [])
+    .filter((promotion) =>
+      promotion.community &&
+      promotion.community.status === 'approved' &&
+      !promotion.community.deleted_at
+    )
+    .map((promotion) => ({
+      ...promotion.community,
+      promotion_id: promotion.id,
+      slot_number: promotion.slot_number,
+      votes: 0,
+      growth: 0,
+      promotion: true,
+    }))
+    .sort((a, b) => Number(a.slot_number || 99) - Number(b.slot_number || 99)), [activePromotions]);
 
   const paidPromotionCount = (activePromotions || []).filter(
     (promotion) => Number(promotion.stars_amount || 0) > 0
