@@ -155,3 +155,18 @@
 API-действия теперь распределены по отдельным доменным файлам в `api/handlers/`. Полный рефакторинг frontend ещё не завершён: в корневом компоненте остаются профиль, административные экраны, модальные окна и часть сценариев приложения.
 
 Проверка: https://github.com/TendorX/BendorX/actions/runs/46584056819
+
+
+## Результаты четвёртого этапа
+
+Вынесены отдельные экраны личного кабинета:
+- `src/features/profile/ProfilePage.jsx` — профиль, публикации, голосования и избранное.
+- `src/features/profile/PublicationAnalyticsPage.jsx` — аналитика отдельной публикации.
+
+Для commit `0ca56683dab879c13ad0bcbe8b3316575b4ace7f` GitHub Actions завершился успешно: frontend build, unit-тесты, Deno type-check и проверка production output.
+
+Текущие размеры:
+- `src/app/App.jsx` — 2 246 строк.
+- `supabase/functions/api/index.ts` — 1 021 строка.
+
+Проверка: https://github.com/TendorX/BendorX/actions/runs/46584336756
