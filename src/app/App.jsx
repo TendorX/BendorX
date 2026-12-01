@@ -129,15 +129,6 @@ export default function App() {
     telegramAvatarLoaded, setTelegramAvatarLoaded, telegramPreviewRequestRef,
   } = useCommunityFormState();
 
-
-
-
-
-
-
-
-
-
   const [promoPostCommunity, setPromoPostCommunity] = useState(null);
   const [promoPostOpen, setPromoPostOpen] = useState(false);
   const [promoPostStep, setPromoPostStep] = useState('intro');
@@ -147,9 +138,6 @@ export default function App() {
   const [promoPostLoading, setPromoPostLoading] = useState(false);
   const [promoPostPublishing, setPromoPostPublishing] = useState(false);
   const [promoPostResult, setPromoPostResult] = useState(null);
-
-
-
 
   const {
     queue, setQueue, selectedQueueItem, setSelectedQueueItem, stats, setStats, adminItems, setAdminItems,
@@ -269,8 +257,6 @@ export default function App() {
     tab, query, loadPublic, notify, setTab, setQuery, setCategory, setSort,
   });
 
-
-
   const {
     loadPromotions, loadPromotionAdmin, removePromotion, fetchPromotionTelegramInfo,
     startPromotionPurchase, createAdminPromotion, openPromotionAdminDetail,
@@ -290,16 +276,12 @@ export default function App() {
     setPromotionAdminConfirming,
   });
 
-
-
   const { loadMe, loadAdmin, loadSupportTickets } = useAppDataLoaders({
     api, initData, me, canManage, loadPromotionAdmin,
     setMe, setSupportTickets, setSupportUnread,
     setQueue, setStats, setAdminItems, setSupportAdminTickets,
     setSupportAdminUnread, setSupportLoading,
   });
-
-
 
   // ── 7. Техническая поддержка ────────────────────────────────────────
   const supportActions = useSupportActions({
