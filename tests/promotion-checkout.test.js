@@ -25,7 +25,7 @@ test('successful pre-checkout extends pending order expiry before approving paym
   assert.ok(conditionalPatch < approvedResponse, 'order expiry must be extended before Telegram approves checkout');
   assert.match(handler, /const checkoutNow = new Date\(\)/);
   assert.match(handler, /status=eq\.pending/);
-  assert.match(handler, /deleted_at=is\\.null/, 'pre-checkout must reject soft-deleted communities');
+  assert.match(handler, /deleted_at=is\.null/, 'pre-checkout must reject soft-deleted communities');
   assert.match(handler, /expires_at=gt\.\$\{encodeURIComponent\(checkoutNow\.toISOString\(\)\)\}/);
   assert.match(handler, /24 \* 60 \* 60 \* 1000/, 'checkout reservation should remain valid for 24 hours');
   assert.match(handler, /if \(!Array\.isArray\(extended\) \|\| !extended\.length\)/);
