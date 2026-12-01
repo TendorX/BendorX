@@ -94,3 +94,20 @@ test('payment webhook drains the outbox instead of sending notifications inline'
   assert.ok(handler.includes('await drainPromotionOutbox(token)'));
   assert.ok(!handler.includes('telegram(token, "sendMessage"'));
 });
+
+test('refund queue issues a single refund attempt and recovery leases only reconcile history', async () => {
+  const sql = await read('supabase/migrations/20261201160000_durable_promotion_payment_ledger.sql');
+  const claim = sql.slice(sql.indexOf('CREATE OR REPLACE FUNCTION public.tx_promotion_refund_claim'));
+  assert.ok(claim.includes("picked.previous_state = 'refund_pending' THEN 1 ELSE 0"));
+  assert.ok(claim.includes("(picked.previous_state = 'refund_in_progress')"));
+  assert.ok(claim.includes("l.payment_state = 'refund_in_progress' AND l.refund_lease_until <= now()"));
+  const finish = sql.slice(sql.indexOf('CREATE OR REPLACE FUNCTION public.tx_promotion_refund_finish'));
+  assert.ok(finish.includes("p_result NOT IN ('refunded', 'refund_unknown')"));
+  assert.ok(finish.includes("'buyer_promotion_refunded'"));
+  const source = await read('supabase/functions/bot-webhook/payments.ts');
+  assert.ok(source.includes('refundStarPayment'));
+  assert.ok(source.includes('getStarTransactions'));
+  assert.ok(source.includes('claim.reconcile_only === true'));
+  assert.ok(source.includes('rpc/tx_promotion_refund_finish'));
+  assert.ok(source.includes('result = "refund_unknown"'));
+});
