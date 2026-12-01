@@ -396,7 +396,7 @@ export default function App() {
     setPromotionAvatarPath, setPromotionCommunityId, setPromotionPreviewMessage,
     setPromotionPurchasing, setPromotionOpen, setPromotionAdminSaving,
     setPromotionAdminCommunityId, setPromotionAdminAllowReplacement,
-    setPromotionAdminForeverDraft, setPromotionAdminFiniteDays,
+    setPromotionAdminDayDelta, setPromotionAdminForeverDraft, setPromotionAdminFiniteDays,
     setPromotionAdminConfirming,
   });
 
