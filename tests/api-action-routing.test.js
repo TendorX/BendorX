@@ -265,3 +265,13 @@ test('moderation decisions require a pending community and stale decisions retur
   assert.match(migration, /Заявка уже рассмотрена другим модератором/);
   assert.match(api, /error\.code === "TX409"[\s\S]*new ApiError\(409/);
 });
+
+test('failed Telegram authentication does not trigger outbound Telegram API requests', async () => {
+  const source = await readFile(apiPath, 'utf8');
+  const authFailure = source.match(/if \(!verified\) \{([\s\S]*?)\n    \}/);
+
+  assert.ok(authFailure, 'failed-authentication branch must exist');
+  assert.doesNotMatch(authFailure[1], /fetch\s*\(/, 'unauthenticated requests must not trigger outbound requests');
+  assert.doesNotMatch(authFailure[1], /getMe/, 'failed authentication must not call Telegram getMe');
+  assert.match(authFailure[1], /configuredSecretNames/);
+});
