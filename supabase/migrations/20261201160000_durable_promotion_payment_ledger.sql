@@ -73,7 +73,7 @@ BEGIN
      OR NOT ((p_duration_days = 1 AND p_stars_amount = 50)
           OR (p_duration_days = 3 AND p_stars_amount = 120)
           OR (p_duration_days = 7 AND p_stars_amount = 250)) THEN
-    RAISE EXCEPTION 'TX400: Некорректные параметры заказа';
+    RAISE EXCEPTION USING ERRCODE = 'TX400', MESSAGE = 'Некорректные параметры заказа';
   END IF;
 
   SELECT * INTO v_community
@@ -83,7 +83,7 @@ BEGIN
   FOR UPDATE;
 
   IF NOT FOUND THEN
-    RAISE EXCEPTION 'TX403: Можно продвигать только своё опубликованное сообщество';
+    RAISE EXCEPTION USING ERRCODE = 'TX403', MESSAGE = 'Можно продвигать только своё опубликованное сообщество';
   END IF;
 
   INSERT INTO public.promotions (
@@ -251,7 +251,14 @@ BEGIN
   SET payment_state = 'activated', updated_at = now()
   WHERE id = v_ledger.id;
 
-  RETURN jsonb_build_object('state', 'activated', 'promotion_id', v_promotion.id);
+  RETURN jsonb_build_object(
+    'state', 'activated', 'promotion_id', v_promotion.id,
+    'community_title', v_ledger.community_title,
+    'community_link', v_ledger.community_link,
+    'duration_days', v_ledger.duration_days,
+    'starts_at', now(),
+    'ends_at', now() + make_interval(days => v_ledger.duration_days)
+  );
 EXCEPTION
   WHEN unique_violation THEN
     UPDATE private.promotion_payment_ledger
