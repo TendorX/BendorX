@@ -3,6 +3,10 @@
 import { ApiError } from "../../_shared/http.ts";
 import { cleanText, cleanWebsiteUrl, positiveInteger } from "../../_shared/validation.ts";
 
+const ALLOWED_CARD_THEMES = new Set(['violet','ocean','sunset','emerald','ruby','gold','blue','midnight','crimson','coral','pink','lavender','ice','turquoise','lime','forest','amber','copper','graphite','plum','mint','sand','aurora','galaxy','tropical','default']);
+const ALLOWED_CARD_FRAMES = new Set(['none','claws','thorns','chain','royal']);
+const ALLOWED_CARD_EMOJIS = new Set(['✨','🔥','⚡','🚀','💎','🎮','👑','🌸','⭐','🦋','🐼','🎯','💫','🌙','🍀','🎧','🧩','❤️','☀️','🪐']);
+
 type CommunitySubmissionContext = {
   db: any;
   tid: number;
