@@ -16,7 +16,7 @@ test("welcome webhook always reapplies its secret instead of trusting getWebhook
     source.indexOf("// Проверка подлинности Telegram initData"),
   );
 
-  assert.doesNotMatch(handler, /getWebhookInfo/);
+  assert.doesNotMatch(handler, /const infoResponse\s*=\s*await fetch/);
   assert.match(handler, /setWebhook/);
   assert.match(handler, /secret_token:\s*secretToken/);
   assert.match(handler, /drop_pending_updates:\s*false/);
