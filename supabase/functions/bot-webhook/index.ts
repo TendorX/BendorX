@@ -1,13 +1,12 @@
-import { APP_URL, getBotToken, webhookSecret, escapeHtml, jsonResponse, telegram } from "../_shared/telegram-bot.ts";
+import { APP_URL, getBotTokenForWebhook, escapeHtml, jsonResponse, telegram } from "../_shared/telegram-bot.ts";
 import { handleMyChatMember } from "./chats.ts";
 import { handlePreCheckout, handleSuccessfulPayment } from "./payments.ts";
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return new Response("ok", { status: 200 });
   try {
-    const token = await getBotToken();
-    const expectedSecret = await webhookSecret(token);
     const receivedSecret = req.headers.get("x-telegram-bot-api-secret-token") || "";
-    if (receivedSecret !== expectedSecret) return new Response("Unauthorized", { status: 401 });
+    const token = await getBotTokenForWebhook(receivedSecret);
+    if (!token) return new Response("Unauthorized", { status: 401 });
     const update = await req.json();
     if (update?.my_chat_member) {
       await handleMyChatMember(update.my_chat_member);
