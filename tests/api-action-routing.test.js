@@ -53,7 +53,7 @@ test('favorite action checks account restrictions before changing favorites', as
     path.join(root, 'supabase/functions/api/handlers/community-actions.ts'),
     'utf8',
   );
-  const match = source.match(/case "fav": \{([\\s\\S]*?)\\n\\s*break;\\n\\s*\}/);
+  const match = source.match(/case "fav": \{([\s\S]*?)\n\s*break;\n\s*\}/);
   assert.ok(match, 'favorite action handler must exist');
 
   const action = match[1];
