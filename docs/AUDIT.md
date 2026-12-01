@@ -249,3 +249,14 @@ API router сокращён до 595 строк. Из 51 API-действия т
 Для commit `32ef97fa899949892e37f481e1948af86a79e0f0` GitHub Actions успешно выполнил все этапы: production build, unit tests, Supabase Edge Functions type-check и проверку build output.
 
 Ветка `refactor/project-structure` и draft PR №3 остаются отдельными от `main`. На момент проверки `main` сохраняет commit `86f78ddfa766448fd4675824e3e6960be007ef08`. Merge и production deploy не выполнялись.
+
+
+## Результаты одиннадцатого этапа: разделение обработчиков модерации
+
+- Монолитный `handlers/moderation.ts` сокращён с 621 до 24 строк и оставлен точкой диспетчеризации.
+- Очередь и статистика вынесены в `moderation-queue.ts`; создание и рассмотрение жалоб — в `community-reports.ts`; решения по заявкам и редакциям — в `moderation-submissions.ts`.
+- Общий тип входного контекста вынесен в `moderation-context.ts`.
+- Сохранены все шесть action names: `queue`, `stats`, `report_submit`, `report_resolve`, `moderate_edit`, `moderate`. Контракт API и точка подключения в `api/index.ts` не менялись.
+- Проверены состав action cases и импорты новых модулей.
+
+Для commit `ec9d8496b9bdde50ccf6e1ae924fe49ce545fd6a` GitHub Actions успешно выполнил production build, unit tests, Supabase Edge Functions type-check и проверку build output.
