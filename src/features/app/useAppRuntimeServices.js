@@ -1,6 +1,4 @@
 import useAppNavigation from '../navigation/useAppNavigation.js';
-import useNotificationSync from '../notifications/useNotificationSync.js';
-import useTelegramActions from '../telegram/useTelegramActions.js';
 import useToast from '../notifications/useToast.js';
 import useApiClient from '../../services/useApiClient.js';
 
@@ -69,11 +67,5 @@ export default function useAppRuntimeServices({
   });
 
   const api = useApiClient(initData);
-  useNotificationSync({
-    tab, initData, unreadNoteCount, api, notify,
-    setMe: coreState.setMe, subscription, me,
-  });
-  const telegram = useTelegramActions({ api, initData, tg, notify });
-
-  return { notify, api, ...telegram };
+  return { notify, api };
 }
