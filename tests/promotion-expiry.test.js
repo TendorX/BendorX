@@ -60,29 +60,27 @@ test("admin promotion create and update require expiry cleanup before reading or
 });
 
 
-test("admin promotion duration update detects a stale or concurrently expired row", async () => {
+test("admin promotion duration update uses a locked RPC with optimistic concurrency", async () => {
   const source = await readFile(
     path.join(root, "supabase/functions/api/handlers/promotions-admin.ts"),
     "utf8",
   );
-
   const updateCase = source.match(/case "promotion_admin_update": \{([\s\S]*?)\n\s*break;\n\s*\}/);
   assert.ok(updateCase);
-  assert.match(updateCase[1], /\.eq\("status", "active"\)/);
-  assert.match(updateCase[1], /\.select\("id"\)\.maybeSingle\(\)/);
-  assert.match(updateCase[1], /if \(!updated\) throw new ApiError\(409/);
-});
-
-
-test("admin promotion duration update uses optimistic concurrency on the previous duration", async () => {
-  const source = await readFile(
-    path.join(root, "supabase/functions/api/handlers/promotions-admin.ts"),
+  assert.match(updateCase[1], /rpc\("tx_admin_update_promotion"/);
+  assert.match(updateCase[1], /p_expected_duration_days: current\.duration_days/);
+  assert.match(updateCase[1], /p_expected_ends_at: current\.ends_at/);
+  assert.match(updateCase[1], /p_next_duration_days: nextDurationDays/);
+  const sql = await readFile(
+    path.join(root, "supabase/migrations/20261202000000_audit_admin_promotion_removal.sql"),
     "utf8",
   );
-
-  const updateCase = source.match(/case "promotion_admin_update": \{([\s\S]*?)\n\s*break;\n\s*\}/);
-  assert.ok(updateCase);
-  assert.match(updateCase[1], /\.eq\("duration_days", current\.duration_days\)/);
-  assert.match(updateCase[1], /current\.ends_at === null[\s\S]*?\.is\("ends_at", null\)[\s\S]*?: updateQuery\.eq\("ends_at", current\.ends_at\)/);
-  assert.match(updateCase[1], /if \(!updated\) throw new ApiError\(409/);
+  const updateRpc = sql.slice(
+    sql.indexOf("CREATE OR REPLACE FUNCTION public.tx_admin_update_promotion"),
+    sql.indexOf("$function$;", sql.indexOf("CREATE OR REPLACE FUNCTION public.tx_admin_update_promotion")),
+  );
+  assert.match(updateRpc, /FOR UPDATE/);
+  assert.match(updateRpc, /IS DISTINCT FROM p_expected_duration_days/);
+  assert.match(updateRpc, /IS DISTINCT FROM p_expected_ends_at/);
+  assert.match(updateRpc, /RAISE EXCEPTION[\s\S]*USING ERRCODE = 'TX409'/);
 });
