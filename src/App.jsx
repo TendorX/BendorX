@@ -682,6 +682,13 @@ export default function App() {
     loadPublic({ query: '', category: 'all', sort: 'top' });
   };
 
+  // При каждом возврате на главную загружаем полный каталог,
+  // чтобы выбранная в разделе категорий тема не оставалась активным фильтром.
+  useEffect(() => {
+    if (tab !== 'home') return;
+    loadPublic({ query, category: 'all', sort: 'top' }).catch((err) => notify(err.message));
+  }, [tab]);
+
   const loadLeaderboard = useCallback(async (opts = {}) => {
     if (!supabase) throw new Error('Не найдена конфигурация Supabase. Проверь config.js.');
     const metric = opts.metric || leaderboardMetric;
