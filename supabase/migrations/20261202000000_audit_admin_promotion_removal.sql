@@ -42,7 +42,7 @@ BEGIN
     AND deleted_at IS NULL
   FOR UPDATE;
   IF NOT FOUND THEN
-    RAISE EXCEPTION 'Можно добавить только одобренное и активное сообщество.' USING ERRCODE = 'TX404';
+    RAISE EXCEPTION 'Можно добавить только одобренное и активное сообщество.' USING ERRCODE = 'TX400';
   END IF;
 
   BEGIN
