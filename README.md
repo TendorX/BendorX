@@ -30,6 +30,7 @@ npm run build
 
 - [Архитектура проекта](docs/ARCHITECTURE.md)
 - [Технический аудит и план рефакторинга](docs/AUDIT.md)
+- [Карта API-действий](docs/API_ACTIONS.md)
 - [Правила разработки](CONTRIBUTING.md)
 
 ## Публикация
