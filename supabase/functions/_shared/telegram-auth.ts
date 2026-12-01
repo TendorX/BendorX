@@ -1,6 +1,38 @@
-import { ApiError } from "./errors.ts";
+import { ApiError } from "./http.ts";
 
 const encoder = new TextEncoder();
+
+async function hmac(keyBytes: Uint8Array, data: string) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    keyBytes,
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+
+  return new Uint8Array(
+    await crypto.subtle.sign("HMAC", key, encoder.encode(data)),
+  );
+}
+
+function toHex(bytes: Uint8Array) {
+  return Array.from(bytes)
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function safeEqual(a: string, b: string) {
+  if (a.length !== b.length) return false;
+
+  let result = 0;
+
+  for (let i = 0; i < a.length; i++) {
+    result |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+
+  return result === 0;
+}
 
 // Автоматически подключаем /start webhook при первом запросе главного администратора.
 let webhookReadyUntil = 0;
