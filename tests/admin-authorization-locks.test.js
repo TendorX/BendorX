@@ -43,6 +43,8 @@ test('all remaining admin community RPCs lock the staff profile before business 
         }),
     );
     assert.ok(actorLock < businessLock, `${name} must lock the actor before business rows`);
+    assert.match(body, /security definer/i);
+    assert.match(body, /set search_path to ''/i);
     assert.match(body, /if not found then[\s\S]*using errcode = 'TX403'/i);
   }
 });
