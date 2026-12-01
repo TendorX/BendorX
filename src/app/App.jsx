@@ -1,26 +1,14 @@
 import { useMemo, useState } from 'react';
-import { ArrowUp, LoaderCircle, RefreshCw } from 'lucide-react';
 import { CFG, supabase, tg } from '../services/supabase/client.js';
 import { STAFF, REPORT_CATEGORIES } from '../config/appConfig.js';
 import { fmt, parseTelegramLink } from '../utils/telegram.js';
-import { BootLoader, Metric, SubscriptionGate } from '../components/common/AppOverlays.jsx';
-import PageHeaderComponent from '../components/common/PageHeader.jsx';
-import CommunityCard from '../features/communities/components/CommunityCard.jsx';
+import { SubscriptionGate } from '../components/common/AppOverlays.jsx';
 import useCommunityActions from '../features/communities/hooks/useCommunityActions.js';
 import useCommunityPresentation from '../features/communities/hooks/useCommunityPresentation.js';
-import HomePage from '../features/home/HomePage.jsx';
-import CatalogPage from '../features/catalog/CatalogPage.jsx';
 import useCatalogData from '../features/catalog/useCatalogData.js';
 import useCatalogViewData from '../features/catalog/useCatalogViewData.js';
-import RatingPage from '../features/rating/RatingPage.jsx';
-import PublicationAnalyticsPage from '../features/profile/PublicationAnalyticsPage.jsx';
-import ProfilePage from '../features/profile/ProfilePage.jsx';
 import useSupportState from '../features/support/useSupportState.js';
 import useSupportActions from '../features/support/useSupportActions.js';
-import SupportPage from '../features/support/SupportPage.jsx';
-import NotificationsPage from '../features/notifications/NotificationsPage.jsx';
-import AddCommunityPage from '../features/communities/AddCommunityPage.jsx';
-import AdminPage from '../features/admin/AdminPage.jsx';
 import useAdminCommunityData from '../features/admin/useAdminCommunityData.js';
 import useAddCommunityFlow from '../features/communities/hooks/useAddCommunityFlow.js';
 import usePromoPostActions from '../features/promotions/usePromoPostActions.js';
@@ -56,6 +44,9 @@ import useTransientUiState from '../features/app/useTransientUiState.js';
 import AppHeader from '../features/app/AppHeader.jsx';
 import AppBottomNavigation from '../features/navigation/AppBottomNavigation.jsx';
 import AppModalLayer from '../features/app/AppModalLayer.jsx';
+import AppScreenRenderer from '../features/app/AppScreenRenderer.jsx';
+import AppMainContent from '../features/app/AppMainContent.jsx';
+import AppStatusOverlays from '../features/app/AppStatusOverlays.jsx';
 
 /**
  * Корневой координатор Bendor-X.
@@ -385,185 +376,68 @@ export default function App() {
     storageUrl: CFG.url,
   });
 
-  const communityCardProps = { avatarUrl, categoryNames, openCommunity, openTelegram, changeVote, voteNoticeIds, votedIds };
-  // ── 15. Общие компоненты и подготовка экранов ────────────────────────
-  const PageHeader = (props) => <PageHeaderComponent {...props} tab={tab} setTab={setTab} />;
-
-  // ── 17. Страницы приложения ─────────────────────────────────────────
-  const renderHome = () => (
-    <HomePage
-      promotionSlides={promotionSlides}
-      renderCommunityCard={(item) => <CommunityCard {...communityCardProps} item={item} featured />}
-      onOpenPromotion={() => setPromotionOpen(true)}
-      surpriseState={surpriseState}
-      startSurprise={startSurprise}
-      surpriseWindowRef={surpriseWindowRef}
-      surpriseWinnerRef={surpriseWinnerRef}
-      avatarUrl={avatarUrl}
-      query={query}
-      onClearSearch={() => {
-        setQuery('');
-        loadPublic({ query: '', category: 'all', sort: 'top' }).catch(err => notify(err.message));
-      }}
-      homeCommunities={homeCommunities}
-      communityCardProps={communityCardProps}
-    />
-  );
-
-  const selectCatalogCategory = (nextCategory) => {
-    setCategory(nextCategory);
-    loadPublic({ query, category: nextCategory, sort: 'top' }).catch(err => notify(err.message));
-    window.requestAnimationFrame(() => {
-      document.getElementById('catalog-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-  };
-
-  const renderCatalog = () => (
-    <CatalogPage
-      PageHeader={PageHeader}
-      categories={categories}
-      categoryCountLabel={categoryCountLabel}
-      category={category}
-      onSelectCategory={selectCatalogCategory}
-      filteredCategories={filteredCategories}
-      categoryLabel={categoryLabel}
-      query={query}
-      onQueryChange={setQuery}
-      onSearchSubmit={(nextQuery) => loadPublic({ query: nextQuery, category, sort: 'top' }).catch(err => notify(err.message))}
-      onSearchClick={() => loadPublic({ query, category, sort: 'top' }).catch(err => notify(err.message))}
-      filtered={filtered}
-      communityCardProps={communityCardProps}
-    />
-  );
-
-  // Экран добавления сообщества.
-  const renderAdd = () => (
-    <AddCommunityPage
-      PageHeader={PageHeader}
-      initData={initData}
-      add={add}
-      setAdd={setAdd}
-      categories={categories}
-      addCategoriesOpen={addCategoriesOpen}
-      setAddCategoriesOpen={setAddCategoriesOpen}
-      connectedCommunities={connectedCommunities}
-      connectedCommunitiesOpen={connectedCommunitiesOpen}
-      setConnectedCommunitiesOpen={setConnectedCommunitiesOpen}
-      connectedCommunitiesLoading={connectedCommunitiesLoading}
-      loadConnectedCommunities={loadConnectedCommunities}
-      selectConnectedCommunity={selectConnectedCommunity}
-      privateCommunityChatId={privateCommunityChatId}
-      setConnectedCommunityChatId={setConnectedCommunityChatId}
-      fetchingTelegramInfo={fetchingTelegramInfo}
-      setFetchingTelegramInfo={setFetchingTelegramInfo}
-      telegramInfoLoaded={telegramInfoLoaded}
-      setTelegramInfoLoaded={setTelegramInfoLoaded}
-      telegramAvatarLoaded={telegramAvatarLoaded}
-      setTelegramAvatarLoaded={setTelegramAvatarLoaded}
-      telegramPreviewRequestRef={telegramPreviewRequestRef}
-      fetchTelegramInfo={fetchTelegramInfo}
-      parseTelegramLink={parseTelegramLink}
-      imagePreview={imagePreview}
-      setImageFile={setImageFile}
-      setImagePreview={setImagePreview}
-      submitting={submitting}
-      submitCommunity={submitCommunity}
-      fmt={fmt}
-    />
-  );
-
-  const renderRating = () => (
-    <RatingPage
-      PageHeader={PageHeader}
-      leaderboardMetric={leaderboardMetric}
-      setLeaderboardMetric={setLeaderboardMetric}
-      leaderboardPeriod={leaderboardPeriod}
-      setLeaderboardPeriod={setLeaderboardPeriod}
-      leaderboardLoading={leaderboardLoading}
-      leaderboard={leaderboard}
-      openCommunity={openCommunity}
-      avatarUrl={avatarUrl}
-      categoryNames={categoryNames}
-    />
-  );
-
-  const renderProfilePage = (mode = 'main') => (
-    <ProfilePage
-      mode={mode}
-      PageHeader={PageHeader}
-      initData={initData}
-      telegramUser={telegramUser}
-      me={me}
-      myCommunities={myCommunities}
-      votedCommunities={votedCommunities}
-      favCommunities={favCommunities}
-      supportUnread={supportUnread}
-      unreadNoteCount={unreadNoteCount}
-      isStaff={isStaff}
-      setTab={setTab}
-      onOpenSupport={() => {
-        setSupportSelectedTicketId(null);
-        setSupportCreateOpen(false);
-        setTab('support');
-      }}
-      onOpenNotifications={() => setTab('notifications')}
-      onOpenAdmin={() => {
-        setTab('admin');
-        loadAdmin().catch((error) => notify(error.message));
-      }}
-      onOpenPublication={openPublication}
-      communityCardProps={communityCardProps}
-    />
-  );
-
-  const renderPublicationDetail = () => (
-    <PublicationAnalyticsPage
-      selectedPublication={selectedPublication}
-      publicationStats={publicationStats}
-      publicationStatsLoading={publicationStatsLoading}
-      initData={initData}
-      avatarUrl={avatarUrl}
-      setTab={setTab}
-      openTelegram={openTelegram}
-      openPromoPostForCommunity={openPromoPostForCommunity}
-      openEditPublication={openEditPublication}
-    />
-  );
-
   // Уведомления, поддержка и административные экраны.
   const { deleteAllNotes, supportStatusLabel, supportCategoryLabel } = useNotificationActions({
     api, loadMe, notify, setNotesDeleting,
   });
 
-  const renderNotifications = () => (
-    <NotificationsPage
-      PageHeader={PageHeader}
-      initData={initData}
-      unreadNotes={unreadNotes}
-      notesDeleting={notesDeleting}
-      deleteAllNotes={deleteAllNotes}
+  const appContent = subscription?.subscribed ? (
+    <AppScreenRenderer
+      tab={tab}
+      state={{
+        voteNoticeIds, votedIds, categories, category, query, setQuery, setCategory,
+        promotionOpen, setPromotionOpen, surpriseState, surpriseWindowRef, surpriseWinnerRef,
+        add, setAdd, addCategoriesOpen, setAddCategoriesOpen, connectedCommunities,
+        connectedCommunitiesOpen, setConnectedCommunitiesOpen, connectedCommunitiesLoading,
+        privateCommunityChatId, setConnectedCommunityChatId, fetchingTelegramInfo,
+        setFetchingTelegramInfo, telegramInfoLoaded, setTelegramInfoLoaded,
+        telegramAvatarLoaded, setTelegramAvatarLoaded, telegramPreviewRequestRef,
+        imagePreview, setImageFile, setImagePreview, submitting,
+        leaderboardMetric, setLeaderboardMetric, leaderboardPeriod, setLeaderboardPeriod,
+        leaderboardLoading, leaderboard, me, supportUnread, setSupportSelectedTicketId,
+        setSupportCreateOpen, selectedPublication, publicationStats,
+        publicationStatsLoading, notesDeleting, supportState,
+      }}
+      data={{
+        promotionSlides, avatarUrl, categoryNames, homeCommunities, categoryCountLabel,
+        filteredCategories, categoryLabel, filtered, initData, parseTelegramLink, fmt,
+        telegramUser, myCommunities, votedCommunities, favCommunities, unreadNoteCount,
+        isStaff, unreadNotes, supportStatusLabel, supportCategoryLabel,
+        adminProps: {
+          stats, setSupportAdminOpen, supportAdminUnread, promotionAdminRows,
+          setPromotionAdminOpen, setPromotionAdminAddOpen, loadPromotionAdmin,
+          promotionAdminOpen, promotionAdminAddOpen, promotionAdminCommunityQuery,
+          setPromotionAdminCommunityQuery, adminItems, promotionAdminCommunityId,
+          setPromotionAdminCommunityId, promotionAdminDuration, setPromotionAdminDuration,
+          promotionAdminAllowReplacement, setPromotionAdminAllowReplacement,
+          promotionAdminSaving, createAdminPromotion, promotionAdminSelected,
+          openPromotionAdminDetail, promotionAdminConfirm, promotionAdminConfirming,
+          setPromotionAdminConfirm, confirmPromotionAdminAction, promotionAdminDayDelta,
+          setPromotionAdminDayDelta, promotionAdminForeverDraft, setPromotionAdminForeverDraft,
+          promotionAdminFiniteDays, setPromotionAdminFiniteDays, staffQuery, setStaffQuery,
+          staffLoading, searchStaff, staffResult, staffSaving, changeStaffRole, staffMembers,
+          loadStaff, queue, setReportReviewComment, setSelectedQueueItem, canModerate,
+          moderateEdit, moderate, setRejecting, setRejectReason, canManage,
+          adminCommunityCounts, adminCommunityTab, setAdminCommunityTab,
+          adminCommunityQuery, setAdminCommunityQuery, filteredAdminItems,
+          openAdminCommunity, adminFreeze, adminRestore, adminDelete, adminPurge,
+        },
+      }}
+      actions={{
+        setTab, notify, loadPublic, openCommunity, openTelegram, changeVote, startSurprise,
+        loadConnectedCommunities, selectConnectedCommunity, fetchTelegramInfo,
+        submitCommunity, loadAdmin, openPublication, openPromoPostForCommunity,
+        openEditPublication, deleteAllNotes, supportActions, loadSupportTickets,
+      }}
+    />
+  ) : (
+    <SubscriptionGate
+      onCheck={() => refresh(true)}
+      checking={refreshing}
+      reason={subscription?.reason}
+      error={error}
     />
   );
-
-  // Экран технической поддержки.
-  const renderSupport = () => (
-    <SupportPage
-      PageHeader={PageHeader}
-      initData={initData}
-      supportState={supportState}
-      supportActions={supportActions}
-      supportStatusLabel={supportStatusLabel}
-      supportCategoryLabel={supportCategoryLabel}
-      loadSupportTickets={loadSupportTickets}
-      notify={notify}
-    />
-  );
-
-  // Панель управления платформой.
-  const renderAdmin = () => <AdminPage {...{ PageHeader, tab, setTab, loadAdmin, notify, initData, isStaff, stats, fmt, setSupportAdminOpen, supportAdminUnread, me, promotionAdminRows, setPromotionAdminOpen, setPromotionAdminAddOpen, loadPromotionAdmin, promotionAdminOpen, promotionAdminAddOpen, promotionAdminCommunityQuery, setPromotionAdminCommunityQuery, adminItems, promotionAdminCommunityId, setPromotionAdminCommunityId, promotionAdminDuration, setPromotionAdminDuration, promotionAdminAllowReplacement, setPromotionAdminAllowReplacement, promotionAdminSaving, createAdminPromotion, promotionAdminSelected, openPromotionAdminDetail, avatarUrl, categoryNames, promotionAdminConfirm, promotionAdminConfirming, setPromotionAdminConfirm, confirmPromotionAdminAction, promotionAdminDayDelta, setPromotionAdminDayDelta, promotionAdminForeverDraft, setPromotionAdminForeverDraft, promotionAdminFiniteDays, setPromotionAdminFiniteDays, staffQuery, setStaffQuery, staffLoading, searchStaff, staffResult, staffSaving, changeStaffRole, staffMembers, loadStaff, queue, setReportReviewComment, setSelectedQueueItem, canModerate, moderateEdit, moderate, setRejecting, setRejectReason, canManage, adminCommunityCounts, adminCommunityTab, setAdminCommunityTab, adminCommunityQuery, setAdminCommunityQuery, filteredAdminItems, openAdminCommunity, adminFreeze, adminRestore, adminDelete, adminPurge }} />;
-
-  const body = tab === 'home' ? renderHome() : tab === 'catalog' ? renderCatalog() : tab === 'add' ? renderAdd() : tab === 'rating' ? renderRating() : tab === 'notifications' ? renderNotifications() : tab === 'support' ? renderSupport() : tab === 'admin' ? renderAdmin() : tab === 'profile-publications' ? renderProfilePage('publications') : tab === 'publication-detail' ? renderPublicationDetail() : tab === 'profile-votes' ? renderProfilePage('votes') : tab === 'profile-favorites' ? renderProfilePage('favorites') : renderProfilePage();
-  const appContent = subscription?.subscribed ? body : <SubscriptionGate onCheck={() => refresh(true)} checking={refreshing} reason={subscription?.reason} error={error} />;
 
   return (
     <div className="app-shell">
@@ -579,11 +453,13 @@ export default function App() {
         loadPublic={loadPublic}
         notify={notify}
       />
-      <main className="main-content">
-        {error && <div className="error-banner"><span>{error}</span><button onClick={()=>refresh()}><RefreshCw size={15}/> Повторить</button></div>}
-        {appContent}
-        {(loading || !loaderAnimationDone) && <BootLoader />}
-      </main>
+      <AppMainContent
+        error={error}
+        refresh={refresh}
+        appContent={appContent}
+        loading={loading}
+        loaderAnimationDone={loaderAnimationDone}
+      />
       <AppBottomNavigation
         tab={tab}
         mobileMenu={mobileMenu}
@@ -595,9 +471,12 @@ export default function App() {
         openCategories={openCategories}
         setTab={setTab}
       />
-      {tab === 'catalog' && showCatalogTopButton && <button type="button" className="catalog-scroll-top" aria-label="Вернуться к категориям" title="Наверх к категориям" onClick={() => document.querySelector('.categories-picker-head')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><ArrowUp size={21}/></button>}
-      {toast && <div className="toast-message">{toast}</div>}
-      {refreshing && <div className="refresh-indicator"><LoaderCircle className="spin" size={15}/> Обновляем данные</div>}
+      <AppStatusOverlays
+        tab={tab}
+        showCatalogTopButton={showCatalogTopButton}
+        toast={toast}
+        refreshing={refreshing}
+      />
       <AppModalLayer
         promotionProps={{
           promoPostOpen, setPromoPostOpen, promoPostStep, promoPostCommunity,
@@ -636,7 +515,6 @@ export default function App() {
           supportAdminReplyDraft, supportAdminSending, setAdminSupportStatus,
         }}
       />
-      <footer className="footer-note">Bendor-X · Каталог Telegram-сообществ</footer>
     </div>
   );
 }
