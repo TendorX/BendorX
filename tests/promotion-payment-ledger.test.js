@@ -49,6 +49,10 @@ test('successful payment is journaled before checking whether promotion can stil
   assert.match(settle, /Lock the parent community before its promotion row/);
   assert.match(settle, /detail = 'ledger_entry_missing'/);
   assert.match(settle, /detail = 'charge_id_conflict'/);
+  const conflict = settle.slice(settle.indexOf("IF v_ledger.telegram_payment_charge_id IS NOT NULL THEN"), settle.indexOf("  BEGIN\n    UPDATE private.promotion_payment_ledger"));
+  assert.match(conflict, /SET conflicting_charge_id = p_charge_id/);
+  assert.doesNotMatch(conflict, /SET payment_state = 'review_required'/);
+  assert.match(conflict, /RETURN jsonb_build_object\('state', 'review_required', 'reason', 'charge_id_conflict'\)/);
 });
 
 test('API invoice path uses the atomic RPC instead of a direct promotions insert', async () => {
