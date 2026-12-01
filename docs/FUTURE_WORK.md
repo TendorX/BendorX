@@ -52,3 +52,5 @@
 - Не дублируйте здесь подробное описание реализации: для этого остаются профильные аудиты.
 
 **Границы текущего аудита:** SQL-проверки production выполнялись в read-only режиме. Подготовленные миграции не применялись. PR с рефакторингом остаётся отдельной веткой и не равен production-релизу.
+
+- **Подготовлено в PR:** закрыть гонку со снятием роли в шести административных RPC сообщества/жалоб — `tx_admin_delete_with_reason`, `tx_admin_freeze_with_reason`, `tx_admin_purge_with_reason`, `tx_admin_restore_with_reason`, `tx_resolve_report`, `tx_review_community_edit`. Миграция `20261201210000_lock_staff_authorization_admin_actions.sql` и регрессионный тест добавлены; production не изменён.
