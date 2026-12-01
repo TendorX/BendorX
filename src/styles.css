@@ -2489,3 +2489,20 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
   font-size:12px;
   line-height:1.5;
 }
+
+
+/* Внешние сайты сообществ */
+.featured-actions{position:relative;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:2px 0 0 94px}
+.featured-actions .featured-visit-button{margin:0;flex:1 1 150px}
+.featured-site-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:126px;padding:11px 16px;border:1px solid rgba(111,180,255,.38);border-radius:11px;background:linear-gradient(110deg,rgba(39,93,145,.95),rgba(30,62,112,.95));color:#eaf4ff;font-size:12px;font-weight:800;box-shadow:0 7px 20px rgba(25,82,145,.18);transition:transform .18s,filter .18s}
+.featured-site-button:hover{transform:translateY(-1px);filter:brightness(1.1)}
+.community-card-art .featured-actions,.community-card.has-card-emoji .featured-actions{position:relative;z-index:2}
+.field-hint{display:block;margin:6px 0 2px;color:#858da2;font-size:11px;line-height:1.45}
+.add-form .field-hint{margin:6px 0 12px}
+.add-form input[type="url"]{width:100%;box-sizing:border-box;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:#10121b;color:#f5f6fb;padding:12px 13px;font:inherit;font-size:14px;outline:none}
+.add-form input[type="url"]:focus{border-color:rgba(157,130,255,.65);box-shadow:0 0 0 3px rgba(132,102,230,.12)}
+@media(max-width:560px){
+  .featured-actions{margin-left:74px;gap:7px}
+  .featured-actions .featured-visit-button{min-width:120px;padding:10px 12px}
+  .featured-site-button{min-width:112px;padding:10px 12px}
+}
