@@ -150,7 +150,7 @@ GitHub Actions workflow `.github/workflows/pages.yml` собирает Vite-пр
 3. API router уменьшен до 595 строк; обработчики разнесены по доменам, а модерация дополнительно разделена на очередь, жалобы и решения. Дальнейшее дробление обработчиков выполнять только при наличии пользы и с сохранением контрактов API.
 4. В названиях старых SQL-миграций встречаются повторяющиеся числовые префиксы (006, 007, 008). Перед исправлением имён нужно сверить фактическую историю применённых миграций в Supabase.
 5. В репозитории есть сохранённые статические/собранные файлы в `web/`, а также повторяющиеся HTML entry/redirect-файлы. Их назначение и внешние ссылки нужно подтвердить до удаления.
-6. Добавлены unit-тесты маршрутизации API (`tests/api-action-routing.test.js`). CI выполняет production build, unit tests, type-check Supabase Edge Functions и проверку build output. Отдельного lint script и npm lock-файла пока нет.
+6. Добавлены unit-тесты маршрутизации API (`tests/api-action-routing.test.js`). CI выполняет production build, unit tests, type-check Supabase Edge Functions и проверку build output. Отдельного lint script в package.json пока нет. package-lock.json хранится в репозитории, а CI устанавливает зависимости через npm ci.
 
 ## Принцип рефакторинга
 
