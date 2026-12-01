@@ -101,15 +101,20 @@ supabase/
 │   │       ├── community-admin-context.ts
 │   │       ├── community-admin-profile.ts
 │   │       ├── community-admin-status.ts
-│   │       ├── community-admin-list.ts│   │       ├── connected-chats.ts
+│   │       ├── community-admin-list.ts
+│   │       ├── connected-chats.ts
 │   │       ├── community-submissions.ts
 │   │       ├── community-submissions-context.ts
 │   │       ├── community-submission-create.ts
-│   │       ├── community-submission-edits.ts│   │       ├── moderation.ts
+│   │       ├── community-submission-edits.ts
+│   │       ├── moderation.ts
 │   │       ├── moderation-context.ts
 │   │       ├── moderation-queue.ts
 │   │       ├── community-reports.ts
-│   │       └── moderation-submissions.ts│   │       ├── notifications.ts
+│   │       ├── moderation-submissions.ts
+│   │       ├── moderation-edit.ts
+│   │       ├── moderation-application.ts
+│   │       ├── notifications.ts
 │   │       ├── promotions-admin.ts
 │   │       ├── promotions-public.ts
 │   │       ├── staff.ts
@@ -117,7 +122,8 @@ supabase/
 │   │       ├── support.ts
 │   │       ├── support-context.ts
 │   │       ├── support-user.ts
-│   │       ├── support-admin.ts│   │       └── telegram-preview.ts
+│   │       ├── support-admin.ts
+│   │       └── telegram-preview.ts
 │   └── bot-webhook/
 │       ├── index.ts            # Проверка webhook и маршрутизация
 │       ├── chats.ts            # Подключение и отключение чатов
