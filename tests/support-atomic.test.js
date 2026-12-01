@@ -34,7 +34,7 @@ test('support SQL RPCs serialize ticket caps and keep message/status writes atom
   const api = await readFile(path.join(root, 'supabase/functions/api/index.ts'), 'utf8');
 
   assert.match(migration, /from public\.profiles p[\s\S]*where p\.tid = p_tid[\s\S]*for update/i);
-  assert.match(migration, /select count\(\)::integer into v_open_count[\s\S]*v_open_count >= 5/i);
+  assert.match(migration, /select count\(\*\)::integer into v_open_count[\s\S]*v_open_count >= 5/i);
   assert.match(migration, /insert into public\.support_tickets[\s\S]*insert into public\.support_messages/i);
   assert.match(migration, /from public\.support_tickets[\s\S]*for update/i);
   assert.match(migration, /set status = 'open',[\s\S]*closed_at = null/i);
