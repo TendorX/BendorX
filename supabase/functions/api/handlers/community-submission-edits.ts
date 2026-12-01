@@ -27,8 +27,15 @@ export async function handleCommunitySubmissionEditAction(
           if (!avatar.startsWith(prefix) || !/^[0-9a-f-]{36}\.jpg$/.test(avatar.slice(prefix.length))) {
             throw new ApiError(400, "Некорректное изображение");
           }
-          const found: any = await db.storage.from("community-media").list("a/" + tid, { search: avatar.split("/")[2] });
-          if (!found.data?.length) throw new ApiError(400, "Изображение не загружено, попробуйте ещё раз");
+          const filename = avatar.split("/")[2];
+          const found: any = await db.storage.from("community-media").list("a/" + tid, { search: filename });
+          if (found.error) {
+            console.error("Edit avatar lookup failed:", found.error.code);
+            throw new ApiError(500, "Не удалось проверить загруженное изображение.");
+          }
+          if (!found.data?.some((file: any) => file.name === filename)) {
+            throw new ApiError(400, "Изображение не загружено, попробуйте ещё раз");
+          }
         }
         const submittedEditPayload = {
           title: cleanText(body.title, 80),
