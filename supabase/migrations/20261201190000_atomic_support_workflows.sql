@@ -27,7 +27,7 @@ begin
 
     if not found then
         raise exception 'Профиль пользователя не найден'
-            using errcode = 'TX404';
+            using errcode = 'TX410';
     end if;
 
     if char_length(coalesce(p_subject, '')) not between 4 and 120
@@ -101,7 +101,7 @@ begin
 
     if not found then
         raise exception 'Обращение не найдено'
-            using errcode = 'TX404';
+            using errcode = 'TX410';
     end if;
 
     insert into public.support_messages (ticket_id, sender_tid, sender_role, body)
@@ -154,7 +154,7 @@ begin
 
     if not found then
         raise exception 'Обращение не найдено'
-            using errcode = 'TX404';
+            using errcode = 'TX410';
     end if;
 
     insert into public.support_messages (ticket_id, sender_tid, sender_role, body)
@@ -207,7 +207,7 @@ begin
 
     if not found then
         raise exception 'Обращение не найдено'
-            using errcode = 'TX404';
+            using errcode = 'TX410';
     end if;
 
     update public.support_tickets
