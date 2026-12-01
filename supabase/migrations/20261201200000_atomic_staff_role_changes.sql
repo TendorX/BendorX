@@ -89,7 +89,5 @@ $function$;
 revoke all on function public.tx_staff_set_role(bigint, bigint, text) from public, anon, authenticated;
 grant execute on function public.tx_staff_set_role(bigint, bigint, text) to service_role;
 
-commit;
-
 notify pgrst, 'reload schema';
 commit;
