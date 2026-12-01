@@ -2515,11 +2515,22 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
   .featured-actions{margin:2px 0 0}
   .featured-actions .featured-visit-button{align-self:center;width:min(100%,190px);min-width:0;padding:10px 19px}
 }
-/* Нижняя панель действий у карточек каталога и профиля */
-.community-card:not(.featured-promotion-card){flex-wrap:wrap;align-items:stretch}
-.community-card:not(.featured-promotion-card) .community-main{width:100%;flex:1 1 100%}
-.community-card:not(.featured-promotion-card) .community-actions{width:100%;justify-content:flex-end;margin:2px 0 0}
-.community-card:not(.featured-promotion-card) .favorite-button{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:1px solid rgba(255,255,255,.16);border-radius:10px;background:rgba(255,255,255,.06);color:#c7ccda;transition:background .18s,border-color .18s,color .18s}
-.community-card:not(.featured-promotion-card) .favorite-button:hover{border-color:rgba(255,211,91,.55);color:#ffdf83}
-.community-card:not(.featured-promotion-card) .favorite-button.favorite-selected{color:#17130a;border-color:#f6c84a;background:linear-gradient(145deg,#ffe879,#ffc928 62%,#f2a900);box-shadow:0 0 16px #ffc92838}
+/* Нижняя панель действий у карточек: контент сверху, избранное снизу */
+.community-card:not(.featured-promotion-card){display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:12px}
+.community-card:not(.featured-promotion-card) .community-main{width:100%;min-width:0;flex:none}
+.community-card:not(.featured-promotion-card) .community-actions{grid-column:1;display:flex;width:100%;justify-content:flex-end;align-items:center;margin:0}
+.community-card .favorite-button{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;min-width:38px;padding:0;border:1px solid rgba(255,255,255,.22);border-radius:11px;background:rgba(255,255,255,.08);color:#e8ebf3;transition:background .18s,border-color .18s,color .18s}
+.community-card .favorite-button:hover{border-color:rgba(255,211,91,.65);color:#ffdf83}
+.community-card .favorite-button.favorite-selected{color:#17130a;border-color:#f6c84a;background:linear-gradient(145deg,#ffe879,#ffc928 62%,#f2a900);box-shadow:0 0 16px #ffc92838}
+/* В рекламной карточке закладка снизу справа, а «Смотреть» остаётся строго по центру */
+.featured-actions{position:relative;display:flex;width:100%;min-height:40px;justify-content:center;align-items:center;margin:2px 0 0;padding:0}
+.featured-actions .featured-visit-button{align-self:center;flex:0 0 auto;min-width:190px;margin:0;padding:11px 22px}
+.featured-actions .favorite-button{position:absolute;right:0;bottom:0;width:38px;height:38px;min-width:38px}
+@media(max-width:560px){
+  .community-card:not(.featured-promotion-card){gap:10px}
+  .community-card:not(.featured-promotion-card) .community-actions{margin:0}
+  .featured-actions{margin:2px 0 0;min-height:38px}
+  .featured-actions .featured-visit-button{align-self:center;width:min(100%,190px);min-width:0;padding:10px 19px}
+  .featured-actions .favorite-button{right:0;bottom:0;width:36px;height:36px;min-width:36px}
+}
 
