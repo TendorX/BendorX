@@ -259,14 +259,14 @@ BEGIN
   WHERE id = v_ledger.promotion_id
   FOR UPDATE;
 
-  IF NOT FOUND OR v_promotion.status <> 'pending' THEN
+  IF NOT FOUND OR v_promotion.status <> 'pending' OR v_promotion.expires_at <= now() THEN
     UPDATE private.promotion_payment_ledger
     SET payment_state = 'refund_pending', updated_at = now()
     WHERE id = v_ledger.id;
     UPDATE private.promotion_payment_events
-    SET result_state = 'refund_pending', detail = 'promotion_not_pending'
+    SET result_state = 'refund_pending', detail = 'promotion_not_pending_or_expired'
     WHERE id = v_event_id;
-    RETURN jsonb_build_object('state', 'refund_pending', 'reason', 'promotion_not_pending');
+    RETURN jsonb_build_object('state', 'refund_pending', 'reason', 'promotion_not_pending_or_expired');
   END IF;
 
   SELECT * INTO v_community
