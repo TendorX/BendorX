@@ -2147,6 +2147,9 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
 /* Five-slot home banner carousel */
 .promotion-carousel{position:relative;width:100%}
 .promotion-carousel-viewport{width:100%;overflow:hidden;border-radius:22px;touch-action:pan-y}
+/* В главном промобаннере карточка не перехватывает касания: свайп работает по всей площади, действие остаётся только у кнопки «Смотреть». */
+.promotion-carousel-viewport{user-select:none;-webkit-user-select:none;overscroll-behavior-x:contain}
+.featured-promotion-card>.community-main{pointer-events:none;cursor:default}
 .promotion-carousel-track{display:flex;width:100%;transition:transform .38s cubic-bezier(.22,.68,.2,1);will-change:transform}
 .promotion-carousel-slide{position:relative;flex:0 0 100%;width:100%;min-width:100%;box-sizing:border-box}
 .promotion-carousel-slide .promotion-admin-item{height:100%;position:relative}
