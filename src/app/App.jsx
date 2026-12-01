@@ -404,7 +404,7 @@ export default function App() {
         telegramUser, myCommunities, votedCommunities, favCommunities, unreadNoteCount,
         isStaff, unreadNotes, supportStatusLabel, supportCategoryLabel,
         adminProps: {
-          stats, setSupportAdminOpen, supportAdminUnread, promotionAdminRows,
+          avatarUrl, categoryNames, stats, setSupportAdminOpen, supportAdminUnread, promotionAdminRows,
           setPromotionAdminOpen, setPromotionAdminAddOpen, loadPromotionAdmin,
           promotionAdminOpen, promotionAdminAddOpen, promotionAdminCommunityQuery,
           setPromotionAdminCommunityQuery, adminItems, promotionAdminCommunityId,
