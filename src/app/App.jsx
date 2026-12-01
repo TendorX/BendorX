@@ -75,15 +75,94 @@ export default function App() {
   const [leaderboardMetric, setLeaderboardMetric] = useState('votes');
   const [leaderboardPeriod, setLeaderboardPeriod] = useState('all');
   const [leaderboardLoading, setLeaderboardLoading] = useState(false);
-  const { queue, setQueue, selectedQueueItem, setSelectedQueueItem, stats, setStats, adminItems, setAdminItems,
-    ownerVerifiedSaving, setOwnerVerifiedSaving, adminCommunityTab, setAdminCommunityTab, adminCommunityQuery, setAdminCommunityQuery,
-    staffQuery, setStaffQuery, staffResult, setStaffResult, staffMembers, setStaffMembers, staffLoading, setStaffLoading,
-    staffSaving, setStaffSaving, rejecting, setRejecting, rejectReason, setRejectReason,
-    reportReviewComment, setReportReviewComment, reportActionItem, setReportActionItem,
-    reportActionChoice, setReportActionChoice, reportActionReason, setReportActionReason,
-    communityAction, setCommunityAction, communityActionReason, setCommunityActionReason,
-    communityActionSaving, setCommunityActionSaving, adminInsights, setAdminInsights,
-    adminInsightsLoading, setAdminInsightsLoading, adminEditReason, setAdminEditReason } = useAdminWorkspaceState();
+  const {
+    promotionOpen, setPromotionOpen, promotionCommunityId, setPromotionCommunityId,
+    promotionTelegramLink, setPromotionTelegramLink, promotionPreview, setPromotionPreview,
+    promotionAvatarPath, setPromotionAvatarPath, promotionPreviewLoading, setPromotionPreviewLoading,
+    promotionPreviewMessage, setPromotionPreviewMessage, promotionDuration, setPromotionDuration,
+    promotionPurchasing, setPromotionPurchasing, activePromotions, setActivePromotions,
+    promotionAdminRows, setPromotionAdminRows, promotionAdminCommunityId, setPromotionAdminCommunityId,
+    promotionAdminCommunityQuery, setPromotionAdminCommunityQuery, promotionAdminDuration, setPromotionAdminDuration,
+    promotionAdminAllowReplacement, setPromotionAdminAllowReplacement, promotionAdminSaving, setPromotionAdminSaving,
+    promotionAdminSelected, setPromotionAdminSelected, promotionAdminDayDelta, setPromotionAdminDayDelta,
+    promotionAdminForeverDraft, setPromotionAdminForeverDraft, promotionAdminFiniteDays, setPromotionAdminFiniteDays,
+    promotionAdminConfirm, setPromotionAdminConfirm, promotionAdminConfirming, setPromotionAdminConfirming,
+    promotionAdminOpen, setPromotionAdminOpen, promotionAdminAddOpen, setPromotionAdminAddOpen,
+  } = usePromotionState();
+  const [media, setMedia] = useState({});
+  const [me, setMe] = useState(null);
+  const [subscription, setSubscription] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [loaderAnimationDone, setLoaderAnimationDone] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setLoaderAnimationDone(true), 2200);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState('');
+  const [toast, setToast] = useState('');
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('all');
+  const [sort, setSort] = useState('top');
+  const [details, setDetails] = useState(null);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportMode, setReportMode] = useState('choose');
+  const [reportCategory, setReportCategory] = useState('spam');
+  const [reportReason, setReportReason] = useState('');
+  const [reportSubmitting, setReportSubmitting] = useState(false);
+  const [selectedPublication, setSelectedPublication] = useState(null);
+  const [publicationStats, setPublicationStats] = useState(null);
+  const [publicationStatsLoading, setPublicationStatsLoading] = useState(false);
+  const [editingPublication, setEditingPublication] = useState(null);
+  const [editDraft, setEditDraft] = useState(null);
+  const [editImageFile, setEditImageFile] = useState(null);
+  const [editImagePreview, setEditImagePreview] = useState('');
+  const [editSubmitting, setEditSubmitting] = useState(false);
+  const [profilePage, setProfilePage] = useState('main');
+  const {
+    add, setAdd, connectedCommunities, setConnectedCommunities,
+    connectedCommunitiesOpen, setConnectedCommunitiesOpen, connectedCommunitiesLoading, setConnectedCommunitiesLoading,
+    privateCommunityChatId, setPrivateCommunityChatId, connectedCommunityChatId, setConnectedCommunityChatId,
+    addCategoriesOpen, setAddCategoriesOpen, showThemePicker, setShowThemePicker,
+    imageFile, setImageFile, imagePreview, setImagePreview, submitting, setSubmitting,
+    fetchingTelegramInfo, setFetchingTelegramInfo, telegramInfoLoaded, setTelegramInfoLoaded,
+    telegramAvatarLoaded, setTelegramAvatarLoaded, telegramPreviewRequestRef,
+  } = useCommunityFormState();
+
+
+
+
+
+
+
+
+
+
+  const [promoPostCommunity, setPromoPostCommunity] = useState(null);
+  const [promoPostOpen, setPromoPostOpen] = useState(false);
+  const [promoPostStep, setPromoPostStep] = useState('intro');
+  const [promoPostChats, setPromoPostChats] = useState([]);
+  const [promoPostChatId, setPromoPostChatId] = useState('');
+  const [promoPostText, setPromoPostText] = useState('');
+  const [promoPostLoading, setPromoPostLoading] = useState(false);
+  const [promoPostPublishing, setPromoPostPublishing] = useState(false);
+  const [promoPostResult, setPromoPostResult] = useState(null);
+
+
+
+
+  const {
+    queue, setQueue, selectedQueueItem, setSelectedQueueItem, stats, setStats, adminItems, setAdminItems,
+    ownerVerifiedSaving, setOwnerVerifiedSaving, adminCommunityTab, setAdminCommunityTab,
+    adminCommunityQuery, setAdminCommunityQuery, staffQuery, setStaffQuery, staffResult, setStaffResult,
+    staffMembers, setStaffMembers, staffLoading, setStaffLoading, staffSaving, setStaffSaving,
+    rejecting, setRejecting, rejectReason, setRejectReason, reportReviewComment, setReportReviewComment,
+    reportActionItem, setReportActionItem, reportActionChoice, setReportActionChoice,
+    reportActionReason, setReportActionReason, communityAction, setCommunityAction,
+    communityActionReason, setCommunityActionReason, communityActionSaving, setCommunityActionSaving,
+    adminInsights, setAdminInsights, adminInsightsLoading, setAdminInsightsLoading,
+    adminEditReason, setAdminEditReason,
+  } = useAdminWorkspaceState();
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [showAllHomeCategories, setShowAllHomeCategories] = useState(false);
