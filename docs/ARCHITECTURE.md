@@ -84,10 +84,13 @@ supabase/
 │   │       ├── community-actions.ts
 │   │       ├── community-admin.ts
 │   │       ├── community-submissions.ts
+│   │       ├── connected-chats.ts
 │   │       ├── moderation.ts
 │   │       ├── notifications.ts
 │   │       ├── promotions-admin.ts
+│   │       ├── promotions-public.ts
 │   │       ├── staff.ts
+│   │       ├── storage.ts
 │   │       ├── support.ts
 │   │       └── telegram-preview.ts
 │   └── bot-webhook/
