@@ -96,9 +96,9 @@ export async function handlePromotionAdminAction(
 
       case "promotion_remove": {
         const { data: promotionActor, error: promotionActorError } = await db.from("profiles")
-          .select("role").eq("tid", tid).maybeSingle();
+          .select("role,banned").eq("tid", tid).maybeSingle();
         if (promotionActorError) throw new ApiError(500, "Не удалось проверить права администратора.");
-        if (!["master_admin", "admin"].includes(String(promotionActor?.role || "").toLowerCase())) {
+        if (!promotionActor || promotionActor.banned || !["master_admin", "admin"].includes(String(promotionActor.role || "").toLowerCase())) {
           throw new ApiError(403, "Управлять главными баннерами могут только администраторы.");
         }
         const promotionId = positiveInteger(body.id);
