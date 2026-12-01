@@ -242,13 +242,56 @@ begin
 end;
 $function$;
 
+create or replace function public.tx_support_admin_mark_read(
+    p_tid bigint,
+    p_ticket_id bigint
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+    v_actor_tid bigint;
+    v_ticket_id bigint;
+    v_read_at timestamptz;
+begin
+    -- Serialize authorization with concurrent staff-role changes.
+    select p.tid into v_actor_tid
+    from public.profiles p
+    where p.tid = p_tid
+      and p.role in ('master_admin', 'admin', 'moderator')
+      and not p.banned
+    for update;
+
+    if not found then
+        raise exception 'Недостаточно прав'
+            using errcode = 'TX403';
+    end if;
+
+    update public.support_tickets
+    set staff_read_at = now()
+    where id = p_ticket_id
+    returning id, staff_read_at into v_ticket_id, v_read_at;
+
+    if not found then
+        raise exception 'Обращение не найдено'
+            using errcode = 'TX410';
+    end if;
+
+    return jsonb_build_object('id', v_ticket_id, 'read_at', v_read_at);
+end;
+$function$;
+
 revoke all on function public.tx_support_create(bigint, text, text, text) from public, anon, authenticated;
 revoke all on function public.tx_support_user_reply(bigint, bigint, text) from public, anon, authenticated;
 revoke all on function public.tx_support_admin_reply(bigint, bigint, text) from public, anon, authenticated;
 revoke all on function public.tx_support_admin_status(bigint, bigint, text) from public, anon, authenticated;
+revoke all on function public.tx_support_admin_mark_read(bigint, bigint) from public, anon, authenticated;
 grant execute on function public.tx_support_create(bigint, text, text, text) to service_role;
 grant execute on function public.tx_support_user_reply(bigint, bigint, text) to service_role;
 grant execute on function public.tx_support_admin_reply(bigint, bigint, text) to service_role;
 grant execute on function public.tx_support_admin_status(bigint, bigint, text) to service_role;
+grant execute on function public.tx_support_admin_mark_read(bigint, bigint) to service_role;
 
 commit;
