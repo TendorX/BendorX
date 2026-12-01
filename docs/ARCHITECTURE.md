@@ -76,7 +76,7 @@ supabase/
 │   ├── _shared/
 │   │   ├── http.ts             # HTTP-ответы и ApiError
 │   │   ├── validation.ts       # Очистка и проверка входных данных
-│   │   └── telegram-auth.ts    # Проверка Telegram initData и настройка webhook
+│   │   ├── telegram-auth.ts    # Проверка Telegram initData и настройка webhook
 │   │   └── telegram-media.ts   # Кэширование Telegram-фото в Storage
 │   ├── api/
 │   │   ├── index.ts            # Проверка запроса, Telegram auth и маршрутизация
