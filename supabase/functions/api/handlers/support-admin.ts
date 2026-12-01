@@ -7,7 +7,7 @@ import type { SupportContext } from "./support-context.ts";
 /** Административная очередь, ответы и статусы обращений. */
 export async function handleSupportAdminAction(
   action: string,
-  { db, tid, body, displayName, user, sendAdminReport }: SupportContext,
+  { db, tid, body, displayName, user, sendAdminReport, rpc }: SupportContext,
 ): Promise<{ handled: boolean; data?: any }> {
   let data: any;
   switch (action) {
@@ -56,24 +56,14 @@ export async function handleSupportAdminAction(
       }
 
       case "support_admin_reply": {
-        const { data: actor, error: actorError } = await db.from("profiles").select("role,banned").eq("tid", tid).maybeSingle();
-        if (actorError || !actor || actor.banned || !["master_admin", "admin", "moderator"].includes(actor.role)) {
-          throw new ApiError(403, "Недостаточно прав.");
-        }
         const ticketId = positiveInteger(body.ticket_id);
         const message = cleanText(body.message, 4000);
         if (message.length < 2) throw new ApiError(400, "Напиши ответ.");
-        const { data: ticket, error: ticketError } = await db.from("support_tickets")
-          .select("id,user_tid,status").eq("id", ticketId).maybeSingle();
-        if (ticketError || !ticket) throw new ApiError(404, "Обращение не найдено.");
-        const { data: saved, error: saveError } = await db.from("support_messages")
-          .insert({ ticket_id: ticketId, sender_tid: tid, sender_role: "staff", body: message })
-          .select("id,created_at").single();
-        if (saveError) throw new ApiError(500, "Не удалось отправить ответ.");
-        const { error: updateError } = await db.from("support_tickets")
-          .update({ status: "waiting_user", updated_at: saved.created_at, closed_at: null }).eq("id", ticketId);
-        if (updateError) throw new ApiError(500, "Ответ отправлен, но статус обращения не обновился.");
-        data = { id: saved.id, created_at: saved.created_at, status: "waiting_user" };
+        data = await rpc("tx_support_admin_reply", {
+          p_tid: tid,
+          p_ticket_id: ticketId,
+          p_message: message,
+        });
         break;
       }
 
@@ -91,30 +81,15 @@ export async function handleSupportAdminAction(
       }
 
       case "support_admin_status": {
-        const { data: actor, error: actorError } = await db.from("profiles").select("role,banned").eq("tid", tid).maybeSingle();
-        if (actorError || !actor || actor.banned || !["master_admin", "admin", "moderator"].includes(actor.role)) {
-          throw new ApiError(403, "Недостаточно прав.");
-        }
         const ticketId = positiveInteger(body.ticket_id);
         const status = cleanText(body.status, 24).toLowerCase();
         const allowedStatuses = new Set(["open", "in_progress", "waiting_user", "resolved", "closed"]);
         if (!allowedStatuses.has(status)) throw new ApiError(400, "Некорректный статус обращения.");
-        const { data: ticket, error: ticketError } = await db.from("support_tickets")
-          .select("id,user_tid").eq("id", ticketId).maybeSingle();
-        if (ticketError || !ticket) throw new ApiError(404, "Обращение не найдено.");
-        const now = new Date().toISOString();
-        const { error: updateError } = await db.from("support_tickets").update({
-          status, updated_at: now, closed_at: ["resolved", "closed"].includes(status) ? now : null,
-        }).eq("id", ticketId);
-        if (updateError) throw new ApiError(500, "Не удалось изменить статус обращения.");
-        if (["resolved", "closed"].includes(status)) {
-          const { error: noteError } = await db.from("notifications").insert({
-            tid: Number(ticket.user_tid), title: "Обращение закрыто",
-            body: "Обращение №" + ticketId + " отмечено как решённое. Если вопрос остался, открой его и напиши нам снова.",
-          });
-          if (noteError) console.warn("Support status notification failed", noteError.code);
-        }
-        data = { id: ticketId, status };
+        data = await rpc("tx_support_admin_status", {
+          p_tid: tid,
+          p_ticket_id: ticketId,
+          p_status: status,
+        });
         break;
       }
     default:
