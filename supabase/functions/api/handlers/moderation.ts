@@ -11,12 +11,13 @@ type ModerationContext = {
   displayName: string;
   user: any;
   verifiedBotToken: string;
+  cacheTelegramProfilePhoto: (userId: number) => Promise<string | null>;
 };
 
 /** Очередь заявок, жалобы и решения модераторов. */
 export async function handleModerationAction(
   action: string,
-  { db, tid, body, rpc, displayName, user, verifiedBotToken }: ModerationContext,
+  { db, tid, body, rpc, displayName, user, verifiedBotToken, cacheTelegramProfilePhoto }: ModerationContext,
 ): Promise<{ handled: boolean; data?: any }> {
   let data: any;
 
