@@ -132,20 +132,25 @@ begin
     raise exception 'Некорректный значок карточки' using errcode = 'TX004';
   end if;
 
-  insert into public.communities(
-    owner_tid, username, link, title, description, kind,
-    category_id, category_ids, tags, status, approved_at,
-    website_url, avatar_path, card_theme, card_frame, card_emoji, owner_verified
-  )
-  values (
-    p_tid, v_username, v_link, btrim(p_title),
-    left(coalesce(p_desc, ''), 500), v_kind,
-    v_categories[1], v_categories, coalesce(p_tags, '{}'),
-    v_status, case when v_status = 'approved' then now() else null end,
-    v_website_url, v_avatar_path, v_card_theme, v_card_frame, v_card_emoji,
-    v_owner_verified
-  )
-  returning id into v_community_id;
+  begin
+    insert into public.communities(
+      owner_tid, username, link, title, description, kind,
+      category_id, category_ids, tags, status, approved_at,
+      website_url, avatar_path, card_theme, card_frame, card_emoji, owner_verified
+    )
+    values (
+      p_tid, v_username, v_link, btrim(p_title),
+      left(coalesce(p_desc, ''), 500), v_kind,
+      v_categories[1], v_categories, coalesce(p_tags, '{}'),
+      v_status, case when v_status = 'approved' then now() else null end,
+      v_website_url, v_avatar_path, v_card_theme, v_card_frame, v_card_emoji,
+      v_owner_verified
+    )
+    returning id into v_community_id;
+  exception when unique_violation then
+    raise exception 'Сообщество уже добавлено или находится в архиве. Обратитесь к администратору.'
+      using errcode = 'TX003';
+  end;
 
   insert into public.audit_log(actor_tid, action, target, details)
   values (
