@@ -19,6 +19,15 @@ export async function handleCommunityAction(
 
   switch (action) {
       // Профиль пользователя, голосования, избранное и переходы.
+      case "community_website": {
+        const communityId = positiveInteger(body.id);
+        const { data: community, error } = await db.from("communities")
+          .select("website_url").eq("id", communityId).eq("status", "approved").is("deleted_at", null).maybeSingle();
+        if (error) throw new ApiError(500, "Не удалось загрузить ссылку на сайт.");
+        data = { website_url: community?.website_url || "" };
+        break;
+      }
+
       case "me": {
         data = await rpc("tx_me", {
           p_tid: tid,
