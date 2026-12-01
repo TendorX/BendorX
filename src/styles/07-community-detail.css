@@ -1,0 +1,160 @@
+/* Mobile community detail: one scroll container, with the modal above the fixed navigation. */
+.modal-backdrop:has(.detail-modal){
+  z-index:60;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+}
+.detail-modal{
+  max-height:calc(100dvh - 36px) !important;
+  overflow:hidden !important;
+}
+.detail-modal-scroll{
+  max-height:calc(100dvh - 96px) !important;
+  overflow-y:auto !important;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+}
+.detail-modal-art .modal-close{
+  position:absolute;
+  z-index:5;
+}
+@media(max-width:560px){
+  .modal-backdrop:has(.detail-modal){
+    align-items:center;
+    padding:14px 14px calc(14px + env(safe-area-inset-bottom));
+  }
+  .detail-modal{
+    max-height:calc(100dvh - 28px) !important;
+  }
+  .detail-modal-scroll{
+    max-height:calc(100dvh - 92px) !important;
+  }
+}
+
+
+/* Community detail: a single smooth scroll area for all modal content. */
+.modal-backdrop:has(.detail-modal){
+  overflow:hidden !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  -webkit-overflow-scrolling:auto !important;
+}
+.detail-modal{
+  display:flex !important;
+  flex-direction:column !important;
+  max-height:calc(100dvh - 28px) !important;
+  overflow:hidden !important;
+  min-height:0 !important;
+}
+.detail-modal-scroll{
+  flex:1 1 auto !important;
+  min-height:0 !important;
+  max-height:none !important;
+  overflow-x:hidden !important;
+  overflow-y:auto !important;
+  overscroll-behavior-y:contain !important;
+  -webkit-overflow-scrolling:touch !important;
+  touch-action:pan-y !important;
+  scrollbar-width:none;
+}
+.detail-modal-scroll::-webkit-scrollbar{display:none}
+@media(max-width:560px){
+  .modal-backdrop:has(.detail-modal){
+    padding:12px 14px calc(12px + env(safe-area-inset-bottom)) !important;
+  }
+  .detail-modal{
+    width:100% !important;
+    max-height:calc(100dvh - 24px - env(safe-area-inset-bottom)) !important;
+  }
+}
+
+
+/* Reserve visible space for Telegram header and Bendor-X bottom navigation.
+   The content area gets a real bounded height, so long descriptions can scroll fully. */
+@media(max-width:560px){
+  .modal-backdrop:has(.detail-modal){
+    position:fixed !important;
+    inset:0 0 calc(94px + env(safe-area-inset-bottom)) 0 !important;
+    height:auto !important;
+    padding:10px 14px 10px !important;
+    overflow:hidden !important;
+    align-items:stretch !important;
+    justify-content:center !important;
+  }
+  .detail-modal{
+    height:100% !important;
+    max-height:100% !important;
+    min-height:0 !important;
+    width:100% !important;
+    flex:1 1 auto !important;
+    overflow:hidden !important;
+  }
+  .detail-modal-scroll{
+    height:0 !important;
+    flex:1 1 0 !important;
+    min-height:0 !important;
+    max-height:none !important;
+    overflow-y:auto !important;
+    overscroll-behavior-y:contain !important;
+    -webkit-overflow-scrolling:touch !important;
+    touch-action:pan-y !important;
+    padding-bottom:0 !important;
+  }
+}
+
+
+/* Bring the detail card closer to the bottom navigation without covering it. */
+@media(max-width:560px){
+  .modal-backdrop:has(.detail-modal){
+    inset:0 0 calc(24px + env(safe-area-inset-bottom)) 0 !important;
+  }
+}
+
+/* Keep the proven mobile scroll viewport; round all four card corners. */
+@media(max-width:560px){
+  .detail-modal,
+  .detail-modal-art{
+    border-radius:28px !important;
+  }
+}
+
+
+/* Slightly widen the outer card while preserving its vertical position and scroll. */
+@media(max-width:560px){
+  .modal-backdrop:has(.detail-modal){
+    inset:0 0 58px 0 !important;
+    padding:8px 8px 4px !important;
+  }
+}
+
+
+/* Clean bottom navigation active state: illuminate only the icon and label.
+   Remove the sliding glass frame and the extra tile/border around active icons. */
+.bottom-nav .nav-active-indicator{
+  display:none !important;
+  opacity:0 !important;
+}
+.bottom-nav button:not(.add-nav).active .nav-icon-wrap,
+.bottom-nav button:not(.add-nav):active .nav-icon-wrap{
+  background:transparent !important;
+  border:0 !important;
+  box-shadow:none !important;
+  filter:none !important;
+}
+.bottom-nav button:not(.add-nav).active .nav-icon,
+.bottom-nav button:not(.add-nav):active .nav-icon{
+  color:#ffd45a !important;
+  filter:drop-shadow(0 0 7px rgba(255,204,55,.58)) !important;
+}
+.bottom-nav button:not(.add-nav).active small,
+.bottom-nav button:not(.add-nav):active small{
+  color:#ffd45a !important;
+  text-shadow:0 0 9px rgba(255,204,55,.38);
+}
+.bottom-nav button:not(.add-nav):active:after{
+  content:none !important;
+}
+
+
