@@ -138,4 +138,4 @@ ACL всех SECURITY DEFINER-функций схемы `public` провере�
 - Успешный CI не означает, что уже проведён Telegram E2E или завершён полный аудит бизнес-логики всех привилегированных SQL-функций.
 
 
-Последний CI для актуального коммита ветки `111e0623608f311822946703b4c57a06d1e93521` завершился успешно: [GitHub Actions](https://github.com/TendorX/BendorX/actions/runs/46619652458).
+Последний CI для актуального коммита ветки `c539192dea5de56ba962c39dc92eb11e414f2253` завершился успешно: [GitHub Actions](https://github.com/TendorX/BendorX/actions/runs/46619797472).
