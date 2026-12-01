@@ -35,3 +35,9 @@ test('promotion purchase selector only offers approved non-archived user communi
   assert.match(source, /myCommunities\.filter\(item=>item\.status==='approved' && !item\.deleted_at\)/);
   assert.match(source, /item\.status==='approved' && !item\.deleted_at\)/);
 });
+
+test('promotion carousel has no fallback that can display an unlinked Telegram channel', async () => {
+  const source = await read('src/features/catalog/useCatalogViewData.js');
+  assert.match(source, /promotion\.community &&[\s\S]*promotion\.community\.status === 'approved'[\s\S]*!promotion\.community\.deleted_at/);
+  assert.doesNotMatch(source, /promotion\.channel_title|is_external_promotion/);
+});
