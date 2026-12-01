@@ -17,6 +17,7 @@ import { handleCommunityAdminAction } from "./handlers/community-admin.ts";
 import { handleCommunitySubmissionAction } from "./handlers/community-submissions.ts";
 import { handleModerationAction } from "./handlers/moderation.ts";
 import { handleTelegramPreviewAction } from "./handlers/telegram-preview.ts";
+import { handleCommunityAction } from "./handlers/community-actions.ts";
 
 // Кэш публичных превью Telegram на время жизни Edge Function instance.
 // Это снижает повторные обращения к Telegram; TTL ограничен 10 минутами.
@@ -788,76 +789,24 @@ Deno.serve(async (req: Request) => {
         break;
       }
 
-      // Профиль пользователя, голосования, избранное и переходы.
-      case "me": {
-        data = await rpc("tx_me", {
-          p_tid: tid,
+      // Профиль, голоса, избранное и переходы обрабатываются отдельным модулем.
+      case "me":
+      case "vote":
+      case "fav":
+      case "community_stats":
+      case "community_owner_status":
+      case "click":
+      case "unvote": {
+        const communityResult = await handleCommunityAction(body.action, {
+          db,
+          tid,
+          body,
+          rpc,
         });
-
-        break;
-      }
-
-      case "vote": {
-        data = await rpc("tx_vote", {
-          p_tid: tid,
-          p_id: positiveInteger(body.id),
-        });
-
-        break;
-      }
-
-      case "fav": {
-        data = await rpc("tx_fav", {
-          p_tid: tid,
-          p_id: positiveInteger(body.id),
-        });
-
-        break;
-      }
-
-      case "community_stats": {
-        data = await rpc("tx_community_stats", {
-          p_tid: tid,
-          p_id: positiveInteger(body.id),
-        });
-        break;
-      }
-
-      case "community_owner_status": {
-        const communityId = positiveInteger(body.id);
-        const { data: community, error: communityError } = await db.from("communities")
-          .select("id,owner_verified,status,deleted_at")
-          .eq("id", communityId)
-          .maybeSingle();
-        if (communityError) {
-          console.error("Community owner status lookup failed", communityError.code);
-          throw new ApiError(500, "Не удалось проверить статус владельца сообщества.");
+        if (!communityResult.handled) {
+          throw new ApiError(400, "Неизвестное действие сообщества");
         }
-        if (!community || community.status !== "approved" || community.deleted_at) {
-          throw new ApiError(404, "Сообщество больше недоступно.");
-        }
-        data = { id: community.id, owner_verified: Boolean(community.owner_verified) };
-        break;
-      }
-
-      case "click": {
-        const communityId = positiveInteger(body.id);
-
-        // Не больше 60 кликов от одного пользователя за час.
-        // Лимит хранится в Supabase и не сбрасывается при перезапуске API.
-        await rpc("tx_rate_limit_consume", {
-          p_action: "click",
-          p_actor: tid,
-          p_limit: 60,
-          p_window_seconds: 3600,
-        });
-
-        await rpc("tx_track_click", {
-          p_tid: tid,
-          p_id: communityId,
-        });
-
-        data = true;
+        data = communityResult.data;
         break;
       }
 
