@@ -1,61 +1,6 @@
-// Bendor-X Telegram bot webhook: /start and Telegram Stars payments.
-const APP_URL = "https://tendorx.github.io/BendorX/";
-const BOT_TOKEN_NAMES = ["BENDORX_BOT_TOKEN", "TELEGRAM_BOT_TOKEN", "TENDORX_BOT_TOKEN", "BOT_TOKEN"];
-function hex(bytes: Uint8Array) {
-  return Array.from(bytes).map((value) => value.toString(16).padStart(2, "0")).join("");
-}
-async function webhookSecret(token: string) {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${token}:bendorx-welcome-webhook-v1`));
-  return hex(new Uint8Array(digest));
-}
-async function getBotToken() {
-  const candidates = [...new Set(BOT_TOKEN_NAMES.map((name) => (Deno.env.get(name) || "").trim()).filter(Boolean))];
-  for (const token of candidates) {
-    try {
-      const response = await fetch(`https://api.telegram.org/bot${token}/getMe`);
-      const result = await response.json();
-      if (response.ok && result?.ok === true && result.result?.username?.toLowerCase() === "bendorx_bot") return token;
-    } catch { /* Try another configured token. */ }
-  }
-  throw new Error("BendorX bot token is not configured");
-}
-function escapeHtml(value: unknown) {
-  return String(value ?? "").replace(/[&<>"']/g, (char) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-  }[char] || char));
-}
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
-}
-async function telegram(token: string, method: string, payload: unknown) {
-  const response = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
-  });
-  const result = await response.json().catch(() => null);
-  if (!response.ok || result?.ok !== true) throw new Error(`Telegram ${method} failed: ${result?.error_code ?? response.status}`);
-  return result.result;
-}
-function dbConfig() {
-  const url = (Deno.env.get("SUPABASE_URL") || "").replace(/\/$/, "");
-  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-  if (!url || !key) throw new Error("Supabase service configuration missing");
-  return { url, key };
-}
-async function dbRequest(path: string, method = "GET", body?: unknown, prefer?: string) {
-  const { url, key } = dbConfig();
-  const response = await fetch(`${url}/rest/v1/${path}`, {
-    method,
-    headers: {
-      apikey: key, Authorization: `Bearer ${key}`,
-      "Content-Type": "application/json",
-      ...(prefer ? { Prefer: prefer } : {}),
-    },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
-  const payload = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(`Supabase request failed: ${response.status} ${JSON.stringify(payload)?.slice(0, 250)}`);
-  return payload;
-}
+import { APP_URL, getBotToken, webhookSecret, escapeHtml, jsonResponse, telegram } from "../_shared/telegram-bot.ts";
+import { dbRequest } from "../_shared/supabase-rest.ts";
+
 async function answerPreCheckout(token: string, queryId: string, ok: boolean, errorMessage?: string) {
   await telegram(token, "answerPreCheckoutQuery", {
     pre_checkout_query_id: queryId, ok,
