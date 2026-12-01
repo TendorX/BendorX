@@ -36,6 +36,7 @@ import usePromotionManagement from '../features/promotions/usePromotionManagemen
 import useStaffManagement from '../features/admin/useStaffManagement.js';
 import useCommunityEditFlow from '../features/communities/hooks/useCommunityEditFlow.js';
 import useAppNavigation from '../features/navigation/useAppNavigation.js';
+import useNotificationSync from '../features/notifications/useNotificationSync.js';
 
 /**
  * Корневой координатор Bendor-X.
@@ -246,6 +247,10 @@ export default function App() {
     return result.data;
   }, [initData]);
 
+  useNotificationSync({
+    tab, initData, unreadNoteCount, api, notify, setMe, subscription, me,
+  });
+
   const { loadPublic, loadLeaderboard } = useCatalogData({
     supabase,
     query,
@@ -259,49 +264,6 @@ export default function App() {
     setLeaderboard,
     setLeaderboardLoading,
   });
-
-  useEffect(() => {
-    if (tab !== 'notifications' || !initData || unreadNoteCount === 0) return;
-    let active = true;
-    api('notes_read').then(() => {
-      if (!active) return;
-      const readAt = new Date().toISOString();
-      setMe((current) => current ? {
-        ...current,
-        notes: (current.notes || []).map((note) => note.read_at ? note : { ...note, read_at: readAt })
-      } : current);
-    }).catch((err) => notify(err.message || 'Не удалось отметить уведомления прочитанными.'));
-    return () => { active = false; };
-  }, [tab, initData, unreadNoteCount, api, notify]);
-
-
-  // Обновляем уведомления автоматически, без ручной перезагрузки страницы.
-  // В фоне запросы не выполняются; при возвращении в приложение проверяем сразу.
-  useEffect(() => {
-    if (!initData || !subscription?.subscribed || !me) return undefined;
-    let busy = false;
-    // ── 3. Уведомления и фоновые обновления ──────────────────────────────
-  const syncNotes = async () => {
-      if (busy || document.visibilityState !== 'visible') return;
-      busy = true;
-      try {
-        const notes = await api('notes_latest');
-        setMe((current) => current ? { ...current, notes: notes || [] } : current);
-      } catch {}
-      finally { busy = false; }
-    };
-    const onVisible = () => { if (document.visibilityState === 'visible') syncNotes(); };
-    // Сразу синхронизируем список при запуске подписки, затем проверяем каждые 2 секунды.
-    syncNotes();
-    const interval = window.setInterval(syncNotes, 2000);
-    window.addEventListener('focus', onVisible);
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      window.clearInterval(interval);
-      window.removeEventListener('focus', onVisible);
-      document.removeEventListener('visibilitychange', onVisible);
-    };
-  }, [api, initData, subscription?.subscribed, Boolean(me)]);
 
   // ── 5. Переключение основных разделов ────────────────────────────────
   const openHome = () => {
