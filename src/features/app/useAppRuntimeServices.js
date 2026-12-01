@@ -5,7 +5,6 @@ import useApiClient from '../../services/useApiClient.js';
 /** Подключает навигацию, API, Telegram-действия и синхронизацию уведомлений. */
 export default function useAppRuntimeServices({
   tg, initData, coreState, workflowState, supportState,
-  tab, unreadNoteCount, subscription, me,
 }) {
   const notify = useToast(coreState.setToast);
 
