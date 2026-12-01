@@ -90,3 +90,6 @@ revoke all on function public.tx_staff_set_role(bigint, bigint, text) from publi
 grant execute on function public.tx_staff_set_role(bigint, bigint, text) to service_role;
 
 commit;
+
+notify pgrst, 'reload schema';
+commit;
