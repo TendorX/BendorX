@@ -242,7 +242,7 @@ API router сокращён до 595 строк. Из 51 API-действия т
 - `src/app/App.jsx` сокращён с 857 до 186 строк — на 671 строку (примерно 78%). В корневом компоненте оставлена композиция экранов и оболочек.
 - Состояние приложения остаётся в `useAppCoreState`, `useAppWorkflowState` и `useAppSupportState`; привязка сервисов вынесена в `useAppRuntimeServices.js` и `useAppPostViewServices.js`.
 - Сборка сценариев каталога, продвижения, публикаций, сообществ, модерации, администрирования и поддержки объединена в `useAppFeatureActions.js`.
-- Сборка props разделена на `appScreenProps.js` и `appModalProps.js`. Старый `appViewProps.js` сохранён как совместимый re-export.
+- Сборка props разделена на `appScreenProps.js`, `appAdminProps.js` и `appModalProps.js`. Старый `appViewProps.js` сохранён как совместимый re-export.
 - Порядок запуска navigation, view, notification и Telegram hooks сохранён; импорты новых модулей проверены по дереву репозитория.
 - Архитектурная документация обновлена, повторяющиеся записи файлов в дереве обработчиков удалены.
 
