@@ -194,7 +194,7 @@ export async function handleCommunitySubmissionCreateAction(
         }
 
         // Сохраняем выбранный тип напрямую, даже если RPC tx_submit не записал p_kind.
-        const communityKind = body.kind === "channel" ? "channel" : "group";
+        const communityKind = body.kind === "channel" || body.kind === "supergroup" ? body.kind : "group";
         const designUpdate: Record<string, any> = {
           card_theme: cardTheme,
           card_frame: cardFrame,
