@@ -191,6 +191,10 @@ Deno.serve(async (req: Request) => {
           );
         }
 
+        if (String(error.message || "").includes("PROMOTION_SLOTS_FULL")) {
+          throw new ApiError(409, "Все пять рекламных мест уже зарезервированы. Попробуйте немного позже.");
+        }
+
         if (/^TX/.test(error.code ?? "")) {
           // Тексты TX-ошибок написаны в SQL для пользователя и безопасны для показа.
           throw new ApiError(400, error.message || "Не удалось выполнить действие");
