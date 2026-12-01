@@ -31,6 +31,7 @@ begin
     end if;
 
     if char_length(coalesce(p_subject, '')) not between 4 and 120
+       or p_category is null
        or p_category not in ('account','community','payments','technical','other')
        or char_length(coalesce(p_message, '')) not between 10 and 4000 then
         raise exception 'Некорректные данные обращения'
@@ -194,7 +195,7 @@ begin
             using errcode = 'TX403';
     end if;
 
-    if p_status not in ('open', 'in_progress', 'waiting_user', 'resolved', 'closed') then
+    if p_status is null or p_status not in ('open', 'in_progress', 'waiting_user', 'resolved', 'closed') then
         raise exception 'Некорректный статус обращения'
             using errcode = 'TX004';
     end if;
