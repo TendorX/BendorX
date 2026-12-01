@@ -1,6 +1,6 @@
 import { Crown, ExternalLink, LoaderCircle, ThumbsUp } from 'lucide-react';
-import { EmptyState } from '../../../components/common/AppOverlays.jsx';
-import { fmt } from '../../../utils/telegram.js';
+import { EmptyState } from '../../components/common/AppOverlays.jsx';
+import { fmt } from '../../utils/telegram.js';
 
 export default function RatingPage({
   PageHeader,
