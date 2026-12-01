@@ -310,3 +310,14 @@ Status: PR contains the role-alignment fix; production remains unchanged pending
 - добавлен регрессионный тест порядка проверки и отсутствия fetch в ветке аутентификации.
 
 Обычный getBotToken() оставлен для подписанного promotion-maintenance endpoint, который сначала проверяет собственную HMAC-подпись запроса. Production webhook не менялся. Ожидается CI для нового commit.
+
+### AUDIT-008 — доступ к загрузке изображений для заблокированных аккаунтов
+
+В API handler upload_url ранее не проверял profiles.banned: любой Telegram-авторизованный пользователь мог получать подписанные URL загрузки, даже если дальнейшая отправка/редактирование сообщества блокировались SQL-проверками banned.
+
+Исправлено в ветке PR:
+- перед расходованием лимита и созданием signed upload URL handler проверяет профиль;
+- при ошибке чтения возвращается HTTP 500, при отсутствующем/заблокированном профиле — HTTP 403;
+- добавлен тест порядка: banned check → rate limit → signed URL.
+
+Production bucket community-media проверен read-only: public=true, file_size_limit=8 MiB, allowed_mime_types=['image/jpeg']; policies на storage.objects отсутствуют. Для публичного чтения это согласуется с public bucket, а запись идёт через подписанный URL, выданный service_role. Byte-level JPEG validation и очистка orphan-файлов остаются непроверенными/незавершёнными. Production не изменялся.
