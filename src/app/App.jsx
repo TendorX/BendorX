@@ -51,7 +51,7 @@ export default function App() {
   const unreadNoteCount = unreadNotes.filter((note) => !note.read_at).length;
 
   const {
-    notify, api, openExternalSite, openTelegram, openCommunityTelegram, openTelegramUser,
+    notify, api, openTelegram, openTelegramUser,
   } = useAppRuntimeServices({
     tg, initData, coreState, workflowState, supportState,
     tab, unreadNoteCount, subscription, me,
@@ -73,20 +73,16 @@ export default function App() {
     votedIds, favoriteIds, isStaff,
   });
   const {
-    loadPublic, loadLeaderboard, openHome, openCategories,
-    loadPromotions, loadPromotionAdmin, removePromotion, fetchPromotionTelegramInfo,
+    loadPublic, openHome, openCategories, loadPromotionAdmin,
     startPromotionPurchase, createAdminPromotion, openPromotionAdminDetail,
-    updateAdminPromotion, confirmPromotionAdminAction,
-    openPromoPostForCommunity, startPromoPost, choosePromoPostChat, publishPromoPost,
-    loadMe, loadAdmin, loadSupportTickets, refresh, reloadEverything,
-    openAdminEdit, openEditPublication, uploadEditAvatar, submitCommunityEdit,
-    changeVote, changeFavorite, openCommunity, loadConnectedCommunities,
-    selectConnectedCommunity, fetchTelegramInfo, submitCommunity,
-    moderate, openCommunityReport, startOwnerCommunityRequest, submitCommunityReport,
-    resolveCommunityReport, moderateEdit, openCommunityAction, adminDelete, adminFreeze,
-    adminRestore, adminPurge, submitCommunityAction, openAdminCommunity,
-    setAdminOwnerVerified, openPublication, filteredAdminItems, adminCommunityCounts,
-    loadStaff, searchStaff, changeStaffRole,
+    confirmPromotionAdminAction, openPromoPostForCommunity, startPromoPost,
+    choosePromoPostChat, publishPromoPost, loadAdmin, loadSupportTickets, refresh,
+    openEditPublication, submitCommunityEdit, changeVote, openCommunity,
+    loadConnectedCommunities, selectConnectedCommunity, fetchTelegramInfo,
+    submitCommunity, moderate, startOwnerCommunityRequest, submitCommunityReport,
+    resolveCommunityReport, moderateEdit, adminDelete, adminFreeze, adminRestore,
+    adminPurge, submitCommunityAction, openAdminCommunity, openPublication,
+    filteredAdminItems, adminCommunityCounts, loadStaff, searchStaff, changeStaffRole,
     supportActions, deleteAllNotes, supportStatusLabel, supportCategoryLabel,
   } = featureActions;
 
@@ -114,7 +110,8 @@ export default function App() {
           openEditPublication, deleteAllNotes, supportActions, loadSupportTickets,
         },
       })}
-    />  ) : (
+    />
+  ) : (
     <SubscriptionGate
       onCheck={() => refresh(true)}
       checking={refreshing}
