@@ -31,6 +31,7 @@ test('support SQL RPCs serialize ticket caps and keep message/status writes atom
     path.join(root, 'supabase/migrations/20261201190000_atomic_support_workflows.sql'),
     'utf8',
   );
+  const api = await readFile(path.join(root, 'supabase/functions/api/index.ts'), 'utf8');
 
   assert.match(migration, /from public\.profiles p[\s\S]*where p\.tid = p_tid[\s\S]*for update/i);
   assert.match(migration, /select count\(\)::integer into v_open_count[\s\S]*v_open_count >= 5/i);
@@ -42,4 +43,6 @@ test('support SQL RPCs serialize ticket caps and keep message/status writes atom
   assert.match(migration, /insert into public\.notifications/i);
   assert.match(migration, /set search_path = ''/i);
   assert.match(migration, /revoke all on function public\.tx_support_create[\s\S]*grant execute on function public\.tx_support_create/i);
+  assert.match(migration, /using errcode = 'TX410'/i);
+  assert.match(api, /error\.code === "TX410"[\s\S]*new ApiError\(404/);
 });
