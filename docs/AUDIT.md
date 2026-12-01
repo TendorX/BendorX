@@ -288,3 +288,13 @@ Read-only сравнение тел production RPC выявило окно ме�
 - добавлен регрессионный тест на единый запрос, owner filter и обработку отсутствующей записи.
 
 Другие support-потоки проверены по migration 20261201190000: создание тикета сериализует лимит открытых обращений блокировкой профиля; ответы и смена статуса блокируют тикет; административные мутации блокируют профиль сотрудника и тикет; уведомление о закрытии создаётся в той же транзакции. Бanned-проверка для пользовательских support-create/reply намеренно не добавлена: возможность обратиться в поддержку может быть нужна для апелляции блокировки. Это сохранено без изменения.
+
+### AUDIT-006 — legacy analyst role in production moderation authorization
+
+Read-only production inspection found that public.tx_is_staff still treats analyst as a staff role. Production tx_queue and tx_stats call this helper; both functions, as well as tx_is_staff, have EXECUTE restricted to service_role, so there is no direct anon/authenticated RPC grant. The API still exposes these actions after Telegram initData verification, and a profile with role analyst could therefore pass the legacy staff check and read moderation queue/statistics through the API.
+
+Current production contains zero profiles with role analyst (roles observed: one master_admin, one admin, one moderator, and 21 users). The PR already contains migration 20261201090000_align_profile_roles.sql, which removes analyst from tx_is_staff and tightens profiles_role_check to the four application roles. Its guard will stop safely if a legacy role appears before application. This migration is not in the current production migration ledger and has not been applied.
+
+Also noted for hardening: production tx_queue and tx_stats remain SECURITY DEFINER with search_path public, pg_temp and unqualified public object references. Current anon/authenticated/service_role roles have no CREATE privilege on public, and the RPCs are service_role-only, so this was not established as an exploitable search-path vulnerability. Consider replacing these definitions with empty search_path and fully qualified references in a future migration.
+
+Status: PR contains the role-alignment fix; production remains unchanged pending approved release. No production SQL was executed beyond SELECT catalog/profile queries.
