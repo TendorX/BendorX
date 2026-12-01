@@ -58,3 +58,16 @@ test("admin promotion create and update require expiry cleanup before reading or
   assert.ok(createCase[1].indexOf("await expirePromotionRecords") < createCase[1].indexOf('.from("promotions").insert'));
   assert.ok(updateCase[1].indexOf("await expirePromotionRecords") < updateCase[1].indexOf('.from("promotions")'));
 });
+
+
+test("admin promotion duration update detects a stale or concurrently expired row", async () => {
+  const source = await readFile(
+    path.join(root, "supabase/functions/api/handlers/promotions-admin.ts"),
+    "utf8",
+  );
+
+  const updateCase = source.match(/case "promotion_admin_update": \{([\s\S]*?)\n\s*break;\n\s*\}/);
+  assert.ok(updateCase);
+  assert.match(updateCase[1], /\.eq\("status", "active"\)\.select\("id"\)\.maybeSingle\(\)/);
+  assert.match(updateCase[1], /if \(!updated\) throw new ApiError\(409/);
+});
