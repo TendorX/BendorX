@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   ArrowUp, Home, LoaderCircle, List, Plus, RefreshCw, Search, Trophy, Users, X,
 } from 'lucide-react';
@@ -67,7 +67,6 @@ export default function App() {
   const {
     tab, setTab, homeExitArmed, setHomeExitArmed, showCatalogTopButton,
     searchOpen, setSearchOpen, mobileMenu, setMobileMenu,
-    showAllHomeCategories, setShowAllHomeCategories,
     profilePage, setProfilePage,
   } = useAppNavigationState();
   const {
