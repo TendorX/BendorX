@@ -55,7 +55,9 @@ export async function handleStaffAction(
           lookup = lookup.eq("tid", targetTid);
         } else {
           if (!/^[a-zA-Z0-9_]{4,32}$/.test(needle)) throw new ApiError(400, "Некорректный username");
-          lookup = lookup.ilike("username", needle);
+          // Telegram usernames may contain underscores. Escape LIKE wildcards so
+          // the lookup remains an exact, case-insensitive username match.
+          lookup = lookup.ilike("username", needle.replace(/[_%\\]/g, "\\          lookup = lookup.ilike("username", needle);"));
         }
         const { data: found, error: findError } = await lookup.maybeSingle();
         if (findError) throw new ApiError(500, "Не удалось выполнить поиск пользователя");
