@@ -32,6 +32,10 @@ import ModerationModals from '../features/moderation/ModerationModals.jsx';
 import useAddCommunityFlow from '../features/communities/hooks/useAddCommunityFlow.js';
 import usePromoPostActions from '../features/promotions/usePromoPostActions.js';
 import useModerationActions from '../features/moderation/useModerationActions.js';
+import usePromotionManagement from '../features/promotions/usePromotionManagement.js';
+import useStaffManagement from '../features/admin/useStaffManagement.js';
+import useCommunityEditFlow from '../features/communities/hooks/useCommunityEditFlow.js';
+
 /**
  * Корневой координатор Bendor-X.
  *
@@ -342,98 +346,6 @@ export default function App() {
     };
   }, [api, initData, subscription?.subscribed, Boolean(me)]);
 
-  const loadPromotions = useCallback(async () => {
-    if (!initData) { setActivePromotions([]); return; }
-    const rows = await api('active_promotions');
-    setActivePromotions(rows || []);
-  }, [api, initData]);
-
-  // ── 4. Рекламные размещения и покупки ────────────────────────────────
-  const removePromotion = async (promotionId) => {
-    try {
-      await api('promotion_remove', { id: promotionId });
-      await loadPromotions();
-      if (["master_admin", "admin"].includes(me?.role)) await loadPromotionAdmin().catch(() => {});
-      setPromotionAdminSelected(null);
-      setPromotionAdminConfirm(null);
-      notify('Размещение удалено из баннера.');
-    } catch (err) {
-      notify(err.message || 'Не удалось убрать размещение.');
-    }
-  };
-
-  const fetchPromotionTelegramInfo = async () => {
-    const username = parseTelegramLink(promotionTelegramLink);
-    if (!username) return notify('Введи корректную публичную ссылку t.me или @username.');
-    setPromotionPreviewLoading(true);
-    setPromotionPreview(null);
-    setPromotionAvatarPath('');
-    setPromotionCommunityId('');
-    setPromotionPreviewMessage('');
-    try {
-      const info = await api('telegram_preview', { username });
-      let avatarPath = '';
-      if (info.avatar_data) {
-        const avatarBlob = await (await fetch(info.avatar_data)).blob();
-        const signed = await api('upload_url');
-        const { error: uploadError } = await supabase.storage.from('community-media').uploadToSignedUrl(
-          signed.path, signed.token, avatarBlob, { contentType: avatarBlob.type || 'image/jpeg' }
-        );
-        if (uploadError) throw new Error('Не удалось сохранить фотографию канала: ' + uploadError.message);
-        avatarPath = signed.path;
-      }
-      setPromotionAvatarPath(avatarPath);
-      setPromotionPreview(info);
-      setPromotionPreviewMessage('Данные загружены. Канал можно сразу разместить в баннере — публикация в каталоге не требуется.');
-    } catch (err) {
-      notify(err.message || 'Не удалось получить информацию из Telegram.');
-    } finally {
-      setPromotionPreviewLoading(false);
-    }
-  };
-
-  const startPromotionPurchase = async () => {
-    if (!promotionCommunityId) return notify('Сначала выберите опубликованное сообщество.');
-    if (!tg?.openInvoice) return notify('Откройте Bendor-X в актуальной версии Telegram, чтобы оплатить Stars.');
-    setPromotionPurchasing(true);
-    try {
-      const result = await api('promotion_invoice', {
-        community_id: Number(promotionCommunityId),
-        duration_days: Number(promotionDuration)
-      });
-      const expectedCommunityId = Number(promotionCommunityId);
-      tg.openInvoice(result.invoice_url, async (status) => {
-        if (status === 'paid') {
-          notify('Оплата получена. Проверяем активацию рекламы…');
-          setPromotionOpen(false);
-          let activated = false;
-          for (let attempt = 0; attempt < 7; attempt += 1) {
-            if (attempt > 0) await new Promise(resolve => window.setTimeout(resolve, 1200));
-            try {
-              const rows = await api('active_promotions');
-              setActivePromotions(rows || []);
-              if ((rows || []).some(item => Number(item.community_id) === expectedCommunityId)) {
-                activated = true;
-                break;
-              }
-            } catch {}
-          }
-          if (activated) notify('Реклама активирована и уже отображается на главной странице.');
-          else notify('Оплата прошла. Активация ещё обрабатывается — постер обновится автоматически.');
-        } else if (status === 'failed') {
-          notify('Не удалось провести оплату. Попробуйте ещё раз.');
-        } else if (status === 'cancelled') {
-          notify('Оплата отменена.');
-        }
-      });
-    } catch (err) {
-      notify(err.message || 'Не удалось создать счёт');
-    } finally {
-      setPromotionPurchasing(false);
-    }
-  };
-
-
   // ── 5. Переключение основных разделов ────────────────────────────────
   const openHome = () => {
     setTab('home');
@@ -469,66 +381,26 @@ export default function App() {
     setSupportUnread((tickets || []).some(ticket => ticket.unread_for_user));
   }, [api, initData]);
 
-  const loadPromotionAdmin = useCallback(async () => {
-    if (!initData || !["master_admin", "admin"].includes(me?.role)) return;
-    const rows = await api("promotion_admin_list");
-    setPromotionAdminRows(rows || []);
-  }, [api, initData, me?.role]);
+  const {
+    loadPromotions, loadPromotionAdmin, removePromotion, fetchPromotionTelegramInfo,
+    startPromotionPurchase, createAdminPromotion, openPromotionAdminDetail,
+    updateAdminPromotion, confirmPromotionAdminAction,
+  } = usePromotionManagement({
+    api, notify, initData, me, tg, supabase,
+    promotionTelegramLink, promotionCommunityId, promotionDuration,
+    promotionAdminCommunityId, promotionAdminDuration, promotionAdminAllowReplacement,
+    promotionAdminSelected, promotionAdminDayDelta, promotionAdminForeverDraft,
+    promotionAdminFiniteDays, promotionAdminConfirm, promotionAdminConfirming,
+    setActivePromotions, setPromotionAdminRows, setPromotionAdminSelected,
+    setPromotionAdminConfirm, setPromotionPreviewLoading, setPromotionPreview,
+    setPromotionAvatarPath, setPromotionCommunityId, setPromotionPreviewMessage,
+    setPromotionPurchasing, setPromotionOpen, setPromotionAdminSaving,
+    setPromotionAdminCommunityId, setPromotionAdminAllowReplacement,
+    setPromotionAdminForeverDraft, setPromotionAdminFiniteDays,
+    setPromotionAdminConfirming,
+  });
 
-  // ── 6. Администрирование рекламных размещений ───────────────────────
-  const createAdminPromotion = async () => {
-    if (!promotionAdminCommunityId) { notify("Выберите одобренное сообщество."); return false; }
-    setPromotionAdminSaving(true);
-    try {
-      await api("promotion_admin_create", { community_id: Number(promotionAdminCommunityId), duration_days: Number(promotionAdminDuration), allow_paid_replacement: promotionAdminAllowReplacement });
-      setPromotionAdminCommunityId("");
-      setPromotionAdminAllowReplacement(false);
-      await Promise.all([loadPromotionAdmin(), loadPromotions()]);
-      notify("Баннер добавлен на главную.");
-      return true;
-    } catch (err) { notify(err.message || "Не удалось добавить баннер."); return false; }
-    finally { setPromotionAdminSaving(false); }
-  };
 
-  const openPromotionAdminDetail = (row) => {
-    setPromotionAdminSelected(row);
-    setPromotionAdminDayDelta(0);
-    setPromotionAdminForeverDraft(Number(row.duration_days) === 0 || !row.ends_at);
-    setPromotionAdminFiniteDays(7);
-    setPromotionAdminConfirm(null);
-  };
-
-  const updateAdminPromotion = async (row, adjustDays, forever, finiteDays) => {
-    setPromotionAdminConfirming(true);
-    try {
-      await api("promotion_admin_update", {
-        id: row.id,
-        adjust_days: Number(adjustDays),
-        forever: Boolean(forever),
-        set_duration_days: Number(finiteDays),
-      });
-      await Promise.all([loadPromotionAdmin(), loadPromotions()]);
-      setPromotionAdminSelected(null);
-      setPromotionAdminConfirm(null);
-      notify("Изменения размещения сохранены.");
-    } catch (err) {
-      notify(err.message || "Не удалось изменить баннер.");
-    } finally {
-      setPromotionAdminConfirming(false);
-    }
-  };
-
-  const confirmPromotionAdminAction = async () => {
-    if (!promotionAdminConfirm || promotionAdminConfirming) return;
-    const action = promotionAdminConfirm;
-    if (action.type === "save") {
-      await updateAdminPromotion(promotionAdminSelected, promotionAdminDayDelta, promotionAdminForeverDraft, promotionAdminFiniteDays);
-    } else if (action.type === "remove") {
-      setPromotionAdminConfirming(true);
-      try { await removePromotion(promotionAdminSelected.id); }
-      finally { setPromotionAdminConfirming(false); }
-    }
-  };
 
   const loadAdmin = useCallback(async () => {
     if (!initData || !STAFF.includes(me?.role)) return;
@@ -565,38 +437,12 @@ export default function App() {
     replyAdminSupportTicket,
     setAdminSupportStatus,
   } = supportActions;
+  
+  const { loadStaff, searchStaff, changeStaffRole } = useStaffManagement({
+    api, notify, initData, me, staffQuery, setStaffResult, setStaffMembers,
+    setStaffLoading, setStaffSaving, loadMe,
+  });
 
-  const loadStaff = useCallback(async () => {
-    if (!initData || me?.role !== 'master_admin') return;
-    setStaffLoading(true);
-    try { setStaffMembers(await api('staff_list') || []); }
-    finally { setStaffLoading(false); }
-  }, [api, initData, me?.role]);
-
-  // ── 8. Управление ролями и сотрудниками ─────────────────────────────
-  const searchStaff = async () => {
-    if (!staffQuery.trim()) return notify('Введи Telegram ID или username.');
-    setStaffLoading(true);
-    setStaffResult(null);
-    try { setStaffResult(await api('staff_search', { query: staffQuery.trim() })); }
-    catch (err) { notify(err.message); }
-    finally { setStaffLoading(false); }
-  };
-
-  const changeStaffRole = async (person, role) => {
-    const label = role === 'admin' ? 'администратором' : role === 'moderator' ? 'модератором' : 'обычным пользователем';
-    if (!window.confirm(`Изменить роль пользователя ${person.name || person.username || person.tid} на «${label}»?`)) return;
-    setStaffSaving(true);
-    try {
-      await api('staff_set_role', { target_tid: person.tid, role });
-      const updated = { ...person, role };
-      setStaffResult(updated);
-      await loadStaff();
-      await loadMe();
-      notify(role === 'user' ? 'Права пользователя сняты' : 'Роль успешно назначена');
-    } catch (err) { notify(err.message); }
-    finally { setStaffSaving(false); }
-  };
 
   const refresh = useCallback(async (quiet = false) => {
     if (quiet) setRefreshing(true); else setLoading(true);
@@ -734,6 +580,14 @@ export default function App() {
     if (isStaff) await loadAdmin();
   };
 
+  const { openAdminEdit, openEditPublication, uploadEditAvatar, submitCommunityEdit } = useCommunityEditFlow({
+    api, notify, supabase, editingPublication, editDraft, editImageFile, adminEditReason,
+    selectedPublication, setEditingPublication, setEditDraft, setEditImageFile,
+    setEditImagePreview, setEditSubmitting, setAdminEditReason, setDetails,
+    setSelectedPublication, reloadEverything,
+  });
+
+
   const { changeVote, changeFavorite, openCommunity } = useCommunityActions({
     api,
     initData,
@@ -819,22 +673,6 @@ export default function App() {
     }
   };
 
-  const openAdminEdit = (item) => {
-    setDetails(null);
-    setAdminEditReason('');
-    setEditingPublication({ ...item, is_admin_edit: true });
-    setEditDraft({
-      title: item.title || '',
-      description: item.description || '',
-      website_url: item.website_url || '',
-      kind: item.kind === 'channel' ? 'channel' : 'group',
-      category_ids: (item.category_ids || (item.category_id ? [item.category_id] : [])).map(Number),
-      avatar_path: item.avatar_path || ''
-    });
-    setEditImageFile(null);
-    setEditImagePreview('');
-  };
-
   const openPublication = async (item) => {
     setSelectedPublication(item);
     setPublicationStats(null);
@@ -847,106 +685,6 @@ export default function App() {
       notify(err.message || 'Не удалось загрузить статистику');
     } finally {
       setPublicationStatsLoading(false);
-    }
-  };
-
-  const openEditPublication = async (item) => {
-    try {
-      const detail = await api('community_edit_detail', { id: item.id });
-      setEditingPublication(detail);
-      setEditDraft({
-        title: detail.title || '',
-        description: detail.description || '',
-        website_url: detail.website_url || '',
-        kind: detail.kind || 'channel',
-        category_ids: (detail.category_ids || []).map(Number),
-        avatar_path: detail.avatar_path || ''
-      });
-      setEditImageFile(null);
-      setEditImagePreview('');
-    } catch (err) {
-      notify(err.message || 'Не удалось открыть редактор профиля');
-    }
-  };
-
-  const uploadEditAvatar = async () => {
-    if (!editImageFile) return editDraft?.avatar_path || '';
-    if (!supabase) throw new Error('Supabase не настроен');
-    if (editImageFile.size > 8 * 1024 * 1024) throw new Error('Изображение должно быть меньше 8 МБ');
-    const normalized = await new Promise((resolve, reject) => {
-      const image = new Image();
-      const url = URL.createObjectURL(editImageFile);
-      image.onload = () => {
-        const canvas = document.createElement('canvas');
-        const scale = Math.min(1, 1200 / Math.max(image.width, image.height));
-        canvas.width = Math.max(1, Math.round(image.width * scale));
-        canvas.height = Math.max(1, Math.round(image.height * scale));
-        canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-        URL.revokeObjectURL(url);
-        canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Не удалось обработать изображение')), 'image/jpeg', 0.86);
-      };
-      image.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Не удалось прочитать изображение')); };
-      image.src = url;
-    });
-    const signed = await api('upload_url');
-    const { error: uploadError } = await supabase.storage.from('community-media').uploadToSignedUrl(
-      signed.path, signed.token, normalized, { contentType: 'image/jpeg' }
-    );
-    if (uploadError) throw new Error('Не удалось загрузить изображение: ' + uploadError.message);
-    return signed.path;
-  };
-
-  const submitCommunityEdit = async (event) => {
-    event.preventDefault();
-    if (!editingPublication || !editDraft) return;
-    if (editDraft.title.trim().length < 2) return notify('Название должно содержать минимум 2 символа.');
-    if (editDraft.description.trim().length > 500) return notify('Описание слишком длинное.');
-    if (!editDraft.category_ids.length || editDraft.category_ids.length > 3) return notify('Выбери от 1 до 3 категорий.');
-    setEditSubmitting(true);
-    try {
-      const avatarPath = await uploadEditAvatar();
-      if (editingPublication.is_admin_edit) {
-        if (adminEditReason.trim().length < 3) return notify('Укажи причину административного изменения (минимум 3 символа).');
-        await api('admin_edit_community', {
-          id: editingPublication.id,
-          title: editDraft.title.trim(),
-          description: editDraft.description.trim(),
-          website_url: editDraft.website_url.trim(),
-          kind: editDraft.kind,
-          categories: editDraft.category_ids,
-          avatar_path: avatarPath,
-          reason: adminEditReason.trim()
-        });
-      } else {
-        await api('submit_edit', {
-          id: editingPublication.id,
-          title: editDraft.title.trim(),
-          description: editDraft.description.trim(),
-          website_url: editDraft.website_url.trim(),
-          kind: editDraft.kind,
-          categories: editDraft.category_ids,
-          avatar_path: avatarPath
-        });
-      }
-      setEditingPublication(null);
-      setEditDraft(null);
-      setEditImageFile(null);
-      setEditImagePreview('');
-      await reloadEverything();
-      if (selectedPublication?.id === editingPublication.id) {
-        setSelectedPublication((current) => current ? { ...current, edit_status: 'pending' } : current);
-      }
-      if (editingPublication.is_admin_edit) {
-        setAdminEditReason('');
-        setDetails(null);
-        notify('Профиль сообщества обновлён. Отчёт отправлен в админскую группу.');
-      } else {
-        notify('Изменения отправлены на модерацию. Текущий профиль пока остаётся опубликованным.');
-      }
-    } catch (err) {
-      notify(err.message || 'Не удалось отправить изменения');
-    } finally {
-      setEditSubmitting(false);
     }
   };
 
