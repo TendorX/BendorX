@@ -35,6 +35,7 @@ import useModerationActions from '../features/moderation/useModerationActions.js
 import usePromotionManagement from '../features/promotions/usePromotionManagement.js';
 import useStaffManagement from '../features/admin/useStaffManagement.js';
 import useCommunityEditFlow from '../features/communities/hooks/useCommunityEditFlow.js';
+import useAppNavigation from '../features/navigation/useAppNavigation.js';
 
 /**
  * Корневой координатор Bendor-X.
@@ -205,73 +206,29 @@ export default function App() {
   const unreadNotes = me?.notes || [];
   const unreadNoteCount = unreadNotes.filter((note) => !note.read_at).length;
 
-  const canHandleAppBack = Boolean(
-    supportAdminSelectedId || supportAdminOpen || supportSelectedTicketId || supportCreateOpen ||
-    reportOpen || details || promotionOpen || promoPostOpen || editingPublication ||
-    selectedQueueItem || selectedPublication || rejecting || reportActionItem || communityAction ||
-    connectedCommunitiesOpen || addCategoriesOpen || showThemePicker || searchOpen || mobileMenu ||
-    profilePage !== 'main' || tab !== 'home'
-  );
-
-  // ── 2. Жизненный цикл Telegram Mini App и системная навигация ────────
-  const handleAppBack = () => {
-    if (supportAdminSelectedId) { setSupportAdminSelectedId(null); setSupportAdminReplyDraft(''); return; }
-    if (supportAdminOpen) { setSupportAdminOpen(false); setSupportAdminSelectedId(null); setSupportAdminReplyDraft(''); return; }
-    if (supportSelectedTicketId) { setSupportSelectedTicketId(null); setSupportReplyDraft(''); return; }
-    if (supportCreateOpen) { setSupportCreateOpen(false); return; }
-    if (reportOpen) { setReportOpen(false); return; }
-    if (details) { setDetails(null); return; }
-    if (promotionOpen) { setPromotionOpen(false); return; }
-    if (promoPostOpen) { setPromoPostOpen(false); return; }
-    if (editingPublication) { if (!editSubmitting) setEditingPublication(null); return; }
-    if (selectedQueueItem) { setSelectedQueueItem(null); return; }
-    if (selectedPublication) { setSelectedPublication(null); return; }
-    if (rejecting) { setRejecting(null); return; }
-    if (reportActionItem) { setReportActionItem(null); return; }
-    if (communityAction && !communityActionSaving) { setCommunityAction(null); return; }
-    if (connectedCommunitiesOpen) { setConnectedCommunitiesOpen(false); return; }
-    if (addCategoriesOpen) { setAddCategoriesOpen(false); return; }
-    if (showThemePicker) { setShowThemePicker(false); return; }
-    if (searchOpen) { setSearchOpen(false); return; }
-    if (mobileMenu) { setMobileMenu(false); return; }
-    if (profilePage !== 'main') { setProfilePage('main'); return; }
-    if (tab !== 'home') { setTab('home'); setHomeExitArmed(false); return; }
-    // On the home screen, first return to the top, then ask for confirmation before exit.
-    if (window.scrollY > 8) {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-    if (!homeExitArmed) {
-      setHomeExitArmed(true);
-      notify('Нажмите «Назад» ещё раз, чтобы выйти из Bendor-X.');
-      try { tg?.BackButton?.hide?.(); } catch {}
-    }
-  };
-
-  // После возвращения в Mini App сбрасываем подтверждение выхода и восстанавливаем стрелку Telegram.
-  useEffect(() => {
-    const restoreBackButton = () => {
-      if (document.visibilityState !== 'visible') return;
-      setHomeExitArmed(false);
-      try { tg?.BackButton?.show?.(); } catch {}
-    };
-    window.addEventListener('focus', restoreBackButton);
-    window.addEventListener('pageshow', restoreBackButton);
-    document.addEventListener('visibilitychange', restoreBackButton);
-    try { tg?.onEvent?.('activated', restoreBackButton); } catch {}
-    return () => {
-      window.removeEventListener('focus', restoreBackButton);
-      window.removeEventListener('pageshow', restoreBackButton);
-      document.removeEventListener('visibilitychange', restoreBackButton);
-      try { tg?.offEvent?.('activated', restoreBackButton); } catch {}
-    };
-  }, []);
-
   const notify = useCallback((message) => {
     setToast(message);
     window.clearTimeout(notify.timer);
     notify.timer = window.setTimeout(() => setToast(''), 2600);
   }, []);
+
+  useAppNavigation({
+    tg,
+    notify,
+    state: {
+      supportAdminSelectedId, setSupportAdminSelectedId, supportAdminReplyDraft, setSupportAdminReplyDraft,
+      supportAdminOpen, setSupportAdminOpen, supportSelectedTicketId, setSupportSelectedTicketId,
+      supportReplyDraft, setSupportReplyDraft, supportCreateOpen, setSupportCreateOpen,
+      reportOpen, setReportOpen, details, setDetails, promotionOpen, setPromotionOpen,
+      promoPostOpen, setPromoPostOpen, editingPublication, setEditingPublication, editSubmitting,
+      selectedQueueItem, setSelectedQueueItem, selectedPublication, setSelectedPublication,
+      rejecting, setRejecting, reportActionItem, setReportActionItem, communityAction,
+      setCommunityAction, communityActionSaving, connectedCommunitiesOpen, setConnectedCommunitiesOpen,
+      addCategoriesOpen, setAddCategoriesOpen, showThemePicker, setShowThemePicker,
+      searchOpen, setSearchOpen, mobileMenu, setMobileMenu, profilePage, setProfilePage,
+      tab, setTab, homeExitArmed, setHomeExitArmed,
+    },
+  });
 
   const api = useCallback(async (action, payload = {}) => {
     if (!initData) throw new Error('Открой Bendor-X через Telegram, чтобы войти в аккаунт.');
@@ -486,53 +443,6 @@ export default function App() {
     try { tg?.ready?.(); tg?.expand?.(); tg?.setHeaderColor?.('#111318'); tg?.setBackgroundColor?.('#111318'); } catch {}
     refresh();
   }, []);
-
-  // Handle Android system Back (gesture or navigation button) inside Bendor-X first.
-  useEffect(() => {
-    if (!window.history.state?.bendorxBack) {
-      window.history.pushState({ ...(window.history.state || {}), bendorxBack: true }, '');
-    }
-    // ── 9. История браузера, обновление и синхронизация ─────────────────
-  const onPopState = () => {
-      if (canHandleAppBack) {
-        handleAppBack();
-        window.history.pushState({ ...(window.history.state || {}), bendorxBack: true }, '');
-        return;
-      }
-
-      // First Back while scrolled returns to the top. At the top, arm Telegram exit confirmation.
-      if (window.scrollY > 8) {
-        window.history.pushState({ ...(window.history.state || {}), bendorxBack: true }, '');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        return;
-      }
-      if (!homeExitArmed) {
-        window.history.pushState({ ...(window.history.state || {}), bendorxBack: true }, '');
-        setHomeExitArmed(true);
-        notify('Нажмите «Назад» ещё раз, чтобы выйти из Bendor-X.');
-        try { tg?.BackButton?.hide?.(); } catch {}
-        return;
-      }
-      // Second Back with Telegram's BackButton hidden is intentionally allowed to close the Mini App.
-    };
-    window.addEventListener('popstate', onPopState);
-    try {
-      if (canHandleAppBack || !homeExitArmed) tg?.BackButton?.show?.();
-      else tg?.BackButton?.hide?.();
-      tg?.BackButton?.onClick?.(handleAppBack);
-    } catch {}
-    return () => {
-      window.removeEventListener('popstate', onPopState);
-      try { tg?.BackButton?.offClick?.(handleAppBack); } catch {}
-    };
-  }, [
-    canHandleAppBack, tab, profilePage, supportAdminSelectedId, supportAdminOpen,
-    supportSelectedTicketId, supportCreateOpen, reportOpen, details, promotionOpen,
-    promoPostOpen, editingPublication, editSubmitting, selectedQueueItem,
-    selectedPublication, rejecting, reportActionItem, communityAction,
-    communityActionSaving, connectedCommunitiesOpen, addCategoriesOpen,
-    showThemePicker, searchOpen, mobileMenu, homeExitArmed, notify
-  ]);
 
   useEffect(() => {
     if (!initData) return;
