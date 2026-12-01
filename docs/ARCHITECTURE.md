@@ -115,7 +115,9 @@ supabase/
 │   │       ├── staff.ts
 │   │       ├── storage.ts
 │   │       ├── support.ts
-│   │       └── telegram-preview.ts
+│   │       ├── support-context.ts
+│   │       ├── support-user.ts
+│   │       ├── support-admin.ts│   │       └── telegram-preview.ts
 │   └── bot-webhook/
 │       ├── index.ts            # Проверка webhook и маршрутизация
 │       ├── chats.ts            # Подключение и отключение чатов
