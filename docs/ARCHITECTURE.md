@@ -35,6 +35,7 @@ src/
 │   │       ├── useCommunityActions.js
 │   │       └── useCommunityPresentation.js
 │   ├── profile/
+│   │   ├── ProfilePage.jsx
 │   │   └── PublicationAnalyticsPage.jsx
 │   ├── home/
 │   │   └── HomePage.jsx
