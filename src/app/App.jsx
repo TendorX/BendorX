@@ -24,6 +24,7 @@ import ProfilePage from '../features/profile/ProfilePage.jsx';
 import useSupportState from '../features/support/useSupportState.js';
 import useSupportActions from '../features/support/useSupportActions.js';
 import SupportPage from '../features/support/SupportPage.jsx';
+import NotificationsPage from '../features/notifications/NotificationsPage.jsx';
 /**
  * Корневой координатор Bendor-X.
  *
@@ -1622,12 +1623,13 @@ export default function App() {
   };
 
   const renderNotifications = () => (
-    <>
-      <PageHeader title="Центр уведомлений" subtitle="Новости о статусах твоих публикаций и действиях модерации." action={<button className="icon-button notes-trash-trigger" aria-label="Удалить все уведомления" title="Удалить все уведомления" disabled={notesDeleting || !unreadNotes.length} onClick={deleteAllNotes}>{notesDeleting ? <LoaderCircle className="spin" size={20}/> : <Trash2 size={20}/>}</button>}/>
-      {!initData ? <TelegramGate/> : <div className="notifications-page">
-        <div className="notes-list">{unreadNotes.length ? unreadNotes.map((note,index)=><div className={`note-card ${note.read_at ? 'is-read' : ''}`} key={note.id || `${note.at}-${index}`}><Bell size={16}/><div><b>{note.title}</b><p>{note.body}</p><small>{note.at ? new Date(note.at).toLocaleString('ru-RU') : ''}{note.read_at ? ' · Прочитано' : ''}</small></div></div>) : <EmptyState text="Уведомлений пока нет."/>}</div>
-      </div>}
-    </>
+    <NotificationsPage
+      PageHeader={PageHeader}
+      initData={initData}
+      unreadNotes={unreadNotes}
+      notesDeleting={notesDeleting}
+      deleteAllNotes={deleteAllNotes}
+    />
   );
 
   const supportStatusLabel = (status) => ({
