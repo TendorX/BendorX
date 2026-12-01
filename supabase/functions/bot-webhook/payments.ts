@@ -218,12 +218,17 @@ export async function handleSuccessfulPayment(token: string, message: any) {
     p_buyer_username: buyerUsername,
   });
   const state = String(settlement?.state || "");
-  if (state === "refund_pending") {
+  if (state === "refund_pending" || state === "refund_in_progress") {
+    // A duplicate webhook may arrive while a refund lease is active or after
+    // it expires. The claim RPC safely ignores active leases and only allows
+    // expired leases into history-reconciliation mode.
     await processPromotionRefunds(token);
     await drainPromotionOutbox(token);
-    console.error("Telegram Stars payment requires refund review", {
-      chargeId, reason: settlement?.reason || "activation_not_possible",
-    });
+    if (state === "refund_pending") {
+      console.error("Telegram Stars payment requires refund review", {
+        chargeId, reason: settlement?.reason || "activation_not_possible",
+      });
+    }
     return;
   }
   await drainPromotionOutbox(token);
