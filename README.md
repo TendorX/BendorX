@@ -16,31 +16,27 @@ https://tendorx.github.io/BendorX/
 ## Локальная разработка
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-Production-сборка:
+Production-сборка и тесты:
 
 ```bash
 npm run build
+npm test
 ```
 
-## Документация разработчика
+## Документация
 
-Начните с [карты документации](docs/README.md). Там собраны ссылки на описание проекта, frontend, backend, базу данных, Telegram-интеграцию и правила разработки.
+Полная инструкция разработчика находится в [карте документации](docs/README.md). Начните с неё: там указано, какой документ читать для конкретной задачи.
 
-- [Обзор проекта](docs/PROJECT_OVERVIEW.md)
-- [Архитектура](docs/ARCHITECTURE.md)
-- [Frontend](docs/FRONTEND.md)
-- [Backend](docs/BACKEND.md)
-- [База данных](docs/DATABASE.md)
-- [Telegram](docs/TELEGRAM.md)
-- [Разработка](docs/DEVELOPMENT.md)
+- [Архитектура и устройство проекта](docs/ARCHITECTURE.md)
 - [Карта API-действий](docs/API_ACTIONS.md)
-- [Технический аудит](docs/AUDIT.md)
+- [База данных](docs/DATABASE.md)
+- [План будущих доработок](docs/FUTURE_WORK.md)
 - [Правила разработки](CONTRIBUTING.md)
 
 ## Публикация
 
-При каждом push в ветку `main` GitHub Actions собирает приложение в `dist/`, проверяет production output и публикует только готовую сборку в GitHub Pages. Ветка `refactor/project-structure` используется для проверки архитектурных изменений и не разворачивается на production.
+При push в ветку `main` GitHub Actions собирает приложение в `dist/`, проверяет production output и публикует готовую сборку в GitHub Pages. Ветка `refactor/project-structure` предназначена для проверки изменений и сама по себе не разворачивается на production.
