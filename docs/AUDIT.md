@@ -327,3 +327,14 @@ Production bucket community-media проверен read-only: public=true, file_
 Ветка PR содержит новую схему durable payment ledger/outbox и RPC из migration 20261201160000_durable_promotion_payment_ledger.sql. Read-only запрос к production подтвердил, что private.promotion_payment_ledger, private.promotion_payment_events, private.promotion_payment_outbox и новые payment/refund RPC в production пока отсутствуют; migration ledger production также не содержит эту миграцию.
 
 Это ожидаемо, поскольку PR не влит и production не обновлялся. Действующая платёжная система не менялась. Но новая версия bot-webhook/payments.ts уже вызывает новые RPC, поэтому выпуск кода без предварительного применения соответствующей миграции сломает обработку оплат/возвратов. Перед будущим deploy требуется согласованный порядок: backup/проверка данных → применение миграции → проверка RPC/ledger/outbox → deploy соответствующего webhook/API кода → проверка webhook и возвратов. Никакие действия в production не выполнялись.
+
+### AUDIT-010 — fan-out Telegram API-запросов при выборе подключённых сообществ
+
+Действие my_connected_communities ранее запускало проверку до 25 чатов через один Promise.all. На каждый чат приходилось до трёх последовательных Bot API запросов (проверка пользователя, проверка бота, getChat), дополнительно возможна загрузка фото. Это создавало резкий всплеск параллельных запросов и могло приводить к Telegram 429/частичным пустым результатам.
+
+Исправлено в ветке PR:
+- добавлен небольшой mapWithConcurrency helper;
+- проверка чатов теперь выполняется максимум по 5 чатов одновременно, с сохранением порядка результата;
+- добавлен регрессионный тест на ограничение fan-out.
+
+Остаточный риск: общее число запросов на один вызов всё ещё зависит от количества сохранённых чатов (текущая выборка ограничена 25). Для my_connected_communities и publish_promo_post пока нет отдельного rate limit. Значение лимита — продуктовая настройка; без согласования не вводилось. Production не изменялся.
