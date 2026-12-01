@@ -1,0 +1,85 @@
+import { useCallback, useRef } from 'react';
+
+/**
+ * Загрузка публичного каталога и рейтинга.
+ *
+ * Хук отвечает только за получение данных и обновление соответствующих списков.
+ * Навигация, фильтры и отображение страниц остаются в корневом координаторе.
+ */
+export default function useCatalogData({
+  supabase,
+  query,
+  category,
+  sort,
+  leaderboardMetric,
+  leaderboardPeriod,
+  setCategories,
+  setCommunities,
+  setMedia,
+  setLeaderboard,
+  setLeaderboardLoading,
+}) {
+  const publicRequestIdRef = useRef(0);
+
+  const loadPublic = useCallback(async (opts = {}) => {
+    if (!supabase) {
+      throw new Error('Не найдена конфигурация Supabase. Проверь config.js.');
+    }
+
+    const requestId = ++publicRequestIdRef.current;
+    const searchQuery = opts.query ?? query;
+    const selectedCategory = opts.category ?? category;
+    const order = opts.sort ?? sort;
+
+    const [categoriesResult, catalogResult, mediaResult] = await Promise.all([
+      supabase.rpc('tx_categories'),
+      supabase.rpc('tx_catalog', {
+        p_q: searchQuery.trim() || null,
+        p_cat: selectedCategory === 'all' ? null : Number(selectedCategory),
+        p_sort: order,
+        p_limit: 1000,
+      }),
+      supabase.rpc('tx_media'),
+    ]);
+
+    // Более старый запрос не должен перезаписывать результат нового выбора.
+    if (requestId !== publicRequestIdRef.current) return;
+
+    if (categoriesResult.error) throw categoriesResult.error;
+    if (catalogResult.error) throw catalogResult.error;
+
+    setCategories(categoriesResult.data || []);
+    setCommunities(catalogResult.data || []);
+
+    const mediaMap = {};
+    (mediaResult.data || []).forEach((item) => {
+      mediaMap[item.id] = item.avatar_path;
+    });
+    setMedia(mediaMap);
+  }, [supabase, query, category, sort, setCategories, setCommunities, setMedia]);
+
+  const loadLeaderboard = useCallback(async (opts = {}) => {
+    if (!supabase) {
+      throw new Error('Не найдена конфигурация Supabase. Проверь config.js.');
+    }
+
+    const metric = opts.metric || leaderboardMetric;
+    const period = opts.period || leaderboardPeriod;
+
+    setLeaderboardLoading(true);
+    try {
+      const { data, error } = await supabase.rpc('tx_leaderboard', {
+        p_metric: metric,
+        p_period: period,
+        p_limit: 10,
+      });
+
+      if (error) throw error;
+      setLeaderboard(data || []);
+    } finally {
+      setLeaderboardLoading(false);
+    }
+  }, [supabase, leaderboardMetric, leaderboardPeriod, setLeaderboard, setLeaderboardLoading]);
+
+  return { loadPublic, loadLeaderboard };
+}
