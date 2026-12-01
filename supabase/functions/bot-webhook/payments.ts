@@ -20,16 +20,32 @@ export async function handlePreCheckout(token: string, query: any) {
     }
     const rows = await dbRequest(`promotions?invoice_payload=eq.${encodeURIComponent(payload)}&select=id,community_id,telegram_user_id,duration_days,stars_amount,status,expires_at,slot_number`);
     order = Array.isArray(rows) ? rows[0] : null;
+    const now = new Date();
     if (!order || order.status !== "pending" || Number(order.telegram_user_id) !== tid ||
         Number(order.stars_amount) !== amount || !Number.isInteger(Number(order.slot_number)) ||
         Number(order.slot_number) < 1 || Number(order.slot_number) > 5 ||
-        new Date(order.expires_at).getTime() <= Date.now()) {
+        new Date(order.expires_at).getTime() <= now.getTime()) {
       await answerPreCheckout(token, String(query.id), false, "Заказ не найден или срок его действия истёк. Создайте новый счёт.");
       return;
     }
     const communities = await dbRequest(`communities?id=eq.${Number(order.community_id)}&owner_tid=eq.${tid}&status=eq.approved&select=id`);
     if (!Array.isArray(communities) || !communities.length) {
       await answerPreCheckout(token, String(query.id), false, "Канал больше не доступен для продвижения.");
+      return;
+    }
+
+    // Telegram has accepted the checkout flow; keep the reserved slot alive long enough
+    // for successful_payment delivery and retries. The conditional expiry filter makes
+    // this update race safely with the background expiry cleanup.
+    const checkoutExpiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString();
+    const extended = await dbRequest(
+      `promotions?id=eq.${Number(order.id)}&status=eq.pending&telegram_user_id=eq.${tid}&expires_at=gt.${encodeURIComponent(now.toISOString())}&select=id`,
+      "PATCH",
+      { expires_at: checkoutExpiresAt },
+      "return=representation",
+    );
+    if (!Array.isArray(extended) || !extended.length) {
+      await answerPreCheckout(token, String(query.id), false, "Срок действия заказа истёк. Создайте новый счёт.");
       return;
     }
     await answerPreCheckout(token, String(query.id), true);
