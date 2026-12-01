@@ -125,7 +125,7 @@ export async function handleSupportUserAction(
           "",
           message,
         ].join("\n"));
-        data = { id: saved.id, created_at: saved.created_at, status: nextStatus };
+        data = { id: saved.id, created_at: saved.created_at, status: saved.status };
         break;
       }
 
