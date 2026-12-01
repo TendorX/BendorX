@@ -1,7 +1,7 @@
 // deno-lint-ignore-file no-explicit-any
 
 import { ApiError } from "../../_shared/http.ts";
-import { cleanText, positiveInteger } from "../../_shared/validation.ts";
+import { cleanText, cleanWebsiteUrl, positiveInteger } from "../../_shared/validation.ts";
 
 type CommunityAdminContext = {
   db: any;
