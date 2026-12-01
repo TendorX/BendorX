@@ -44,3 +44,17 @@ test("admin promotion listing requires expiry cleanup", async () => {
   assert.match(source, /import \{ expirePromotionRecords \} from "\.\/promotions-expiry\.ts"/);
   assert.ok(listCase[1].indexOf("await expirePromotionRecords") < listCase[1].indexOf('.from("promotions")'));
 });
+
+test("admin promotion create and update require expiry cleanup before reading or changing promotions", async () => {
+  const source = await readFile(
+    path.join(root, "supabase/functions/api/handlers/promotions-admin.ts"),
+    "utf8",
+  );
+
+  const createCase = source.match(/case "promotion_admin_create": \{([\s\S]*?)\n\s*break;\n\s*\}/);
+  const updateCase = source.match(/case "promotion_admin_update": \{([\s\S]*?)\n\s*break;\n\s*\}/);
+  assert.ok(createCase);
+  assert.ok(updateCase);
+  assert.ok(createCase[1].indexOf("await expirePromotionRecords") < createCase[1].indexOf('.from("promotions").insert'));
+  assert.ok(updateCase[1].indexOf("await expirePromotionRecords") < updateCase[1].indexOf('.from("promotions")'));
+});
