@@ -2506,3 +2506,12 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
   .featured-actions .featured-visit-button{min-width:120px;padding:10px 12px}
   .featured-site-button{min-width:112px;padding:10px 12px}
 }
+
+
+/* Компактная кнопка просмотра рекламного сообщества */
+.featured-actions{display:flex;justify-content:flex-start;align-items:center;margin:2px 0 0 94px;gap:0}
+.featured-actions .featured-visit-button{flex:0 0 auto;min-width:132px;margin:0;padding:11px 22px}
+@media(max-width:560px){
+  .featured-actions{margin-left:74px}
+  .featured-actions .featured-visit-button{min-width:124px;padding:10px 19px}
+}
