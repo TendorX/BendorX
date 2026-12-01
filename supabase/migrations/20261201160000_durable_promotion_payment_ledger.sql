@@ -388,6 +388,8 @@ $$;
 
 REVOKE ALL ON FUNCTION public.tx_promotion_payment_create(bigint,bigint,integer,integer,text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.tx_promotion_payment_invoice_failed(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.tx_promotion_payment_create(bigint,bigint,integer,integer,text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.tx_promotion_payment_invoice_failed(text) TO service_role;
 
 REVOKE ALL ON FUNCTION public.tx_promotion_payment_success(text,bigint,integer,text,text,text,text,text,text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.tx_promotion_payment_success(text,bigint,integer,text,text,text,text,text,text) TO service_role;
