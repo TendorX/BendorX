@@ -366,3 +366,14 @@ tx_resolve_report атомарно блокирует сотрудника, жа
 - tx_limit_community_submit существует в production, но триггера на communities нет; прямой EXECUTE только у postgres. Это кандидат на legacy/dead function, не удалять до полного поиска зависимостей.
 - В tracked migrations не найдено ни определения таблицы/функции, ни trigger definitions. Чистый DB migration CI не выполняет runtime вызовы rate limiter, поэтому зелёный migration apply не доказывает наличие этой схемы.
 - Зависимые API actions: upload_url, unvote, click tracking, report_submit, support_create/reply, promotion_invoice, telegram_preview; tx_vote reactivation path also calls the RPC. Без migration эти вызовы могут завершаться ошибкой в чистой установке. Ветвь новых голосов имеет дополнительный SQL count-limit, но избранное без production trigger не получает rate limit.
+
+### AUDIT-013 — избыточные права anon/authenticated на community_reports и default ACL
+
+Read-only production catalog inspection found:
+- public.community_reports has RLS enabled and no policies, but anon and authenticated still hold TRUNCATE, REFERENCES and TRIGGER privileges; Postgres 17 also reports MAINTAIN.
+- The postgres default privileges for new public tables grant anon/authenticated Dxtm (TRUNCATE, REFERENCES, TRIGGER, MAINTAIN) by default. This explains why the community_reports table inherited the excessive grants.
+- No anon/authenticated SELECT, INSERT, UPDATE or DELETE grant was found on community_reports; public schema CREATE is false for anon/authenticated. No other existing public table showed these excess grants in role_table_grants.
+
+RLS does not apply to TRUNCATE. The table privilege is therefore a serious least-privilege misconfiguration; a direct exploit path through the currently exposed PostgREST API was not established in this audit, so do not describe it as a confirmed remote truncate exploit.
+
+The PR already contains migration 20261201090100_revoke_excess_community_report_privileges.sql. It revokes TRUNCATE/REFERENCES/TRIGGER/MAINTAIN from anon/authenticated on community_reports and corrects postgres default privileges for future public tables. This migration is not yet in production migration history and has not been applied. Added a regression test asserting both revocations. Production remains unchanged.
