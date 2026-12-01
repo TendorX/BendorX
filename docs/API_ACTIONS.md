@@ -38,6 +38,8 @@
 
 ## Рекламные размещения
 
+Административные обработчики: `supabase/functions/api/handlers/promotions-admin.ts`.
+
 - `promotion_admin_list`
 - `promotion_admin_create`
 - `promotion_admin_update`
@@ -50,6 +52,8 @@
 - `notes_delete_all`
 
 ## Техническая поддержка
+
+Обработчики: `supabase/functions/api/handlers/support.ts`.
 
 - `support_list`, `support_create`, `support_reply`
 - `support_admin_list`, `support_admin_reply`
