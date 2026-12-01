@@ -1,8 +1,8 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   ArrowUp, Home, LoaderCircle, List, Plus, RefreshCw, Search, Trophy, Users, X,
 } from 'lucide-react';
-import { CFG, supabase, tg, API_URL } from '../services/supabase/client.js';
+import { CFG, supabase, tg } from '../services/supabase/client.js';
 import { STAFF, REPORT_CATEGORIES } from '../config/appConfig.js';
 import { fmt, parseTelegramLink } from '../utils/telegram.js';
 import { BootLoader, Metric, SubscriptionGate } from '../components/common/AppOverlays.jsx';
@@ -53,6 +53,9 @@ import useReportState from '../features/moderation/useReportState.js';
 import useCatalogState from '../features/catalog/useCatalogState.js';
 import useAccountState from '../features/app/useAccountState.js';
 import useAppNavigationState from '../features/navigation/useAppNavigationState.js';
+import useToast from '../features/notifications/useToast.js';
+import useApiClient from '../services/useApiClient.js';
+import useAppReload from '../features/app/useAppReload.js';
 
 /**
  * Корневой координатор Bendor-X.
@@ -175,11 +178,7 @@ export default function App() {
   const unreadNotes = me?.notes || [];
   const unreadNoteCount = unreadNotes.filter((note) => !note.read_at).length;
 
-  const notify = useCallback((message) => {
-    setToast(message);
-    window.clearTimeout(notify.timer);
-    notify.timer = window.setTimeout(() => setToast(''), 2600);
-  }, []);
+  const notify = useToast(setToast);
 
   useAppNavigation({
     tg,
@@ -199,21 +198,7 @@ export default function App() {
     },
   });
 
-  const api = useCallback(async (action, payload = {}) => {
-    if (!initData) throw new Error('Открой Bendor-X через Telegram, чтобы войти в аккаунт.');
-    const response = await fetch(API_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: CFG.anon,
-        Authorization: `Bearer ${CFG.anon}`
-      },
-      body: JSON.stringify({ action, initData, ...payload })
-    });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || result.message || `Ошибка сервера (${response.status})`);
-    return result.data;
-  }, [initData]);
+  const api = useApiClient(initData);
 
   useNotificationSync({
     tab, initData, unreadNoteCount, api, notify, setMe, subscription, me,
@@ -303,11 +288,7 @@ export default function App() {
   });
 
   // ── 10. Действия пользователя и работа с сообществами ────────────────
-  const reloadEverything = async () => {
-    await loadPublic();
-    if (initData) await loadMe();
-    if (isStaff) await loadAdmin();
-  };
+  const reloadEverything = useAppReload({ loadPublic, initData, loadMe, isStaff, loadAdmin });
 
   const { openAdminEdit, openEditPublication, uploadEditAvatar, submitCommunityEdit } = useCommunityEditFlow({
     api, notify, supabase, editingPublication, editDraft, editImageFile, adminEditReason,
