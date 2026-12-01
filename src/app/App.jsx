@@ -39,6 +39,7 @@ import useAppNavigation from '../features/navigation/useAppNavigation.js';
 import useNotificationSync from '../features/notifications/useNotificationSync.js';
 import useTelegramActions from '../features/telegram/useTelegramActions.js';
 import useCommunityAdminActions from '../features/admin/useCommunityAdminActions.js';
+import useSectionNavigation from '../features/navigation/useSectionNavigation.js';
 
 /**
  * Корневой координатор Bendor-X.
@@ -271,32 +272,9 @@ export default function App() {
     setLeaderboardLoading,
   });
 
-  // ── 5. Переключение основных разделов ────────────────────────────────
-  const openHome = () => {
-    setTab('home');
-    setQuery('');
-    setCategory('all');
-    setCategoryQuery('');
-    setSort('top');
-    loadPublic({ query: '', category: 'all', sort: 'top' });
-  };
-
-  const openCategories = () => {
-    setTab('catalog');
-    setQuery('');
-    setCategory('all');
-    setCategoryQuery('');
-    setSort('top');
-    loadPublic({ query: '', category: 'all', sort: 'top' });
-  };
-
-  // При каждом возврате на главную загружаем полный каталог,
-  // чтобы выбранная в разделе категорий тема не оставалась активным фильтром.
-  useEffect(() => {
-    if (tab !== 'home') return;
-    loadPublic({ query, category: 'all', sort: 'top' }).catch((err) => notify(err.message));
-  }, [tab]);
-
+  const { openHome, openCategories } = useSectionNavigation({
+    tab, query, loadPublic, notify, setTab, setQuery, setCategory, setSort,
+  });
 
   const loadMe = useCallback(async () => {
     if (!initData) { setMe(null); return; }
