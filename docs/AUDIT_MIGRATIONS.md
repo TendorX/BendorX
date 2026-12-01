@@ -24,31 +24,25 @@
 
 Сравнение выполнено для каждой из 41 версий: SQL из production ledger сопоставлялся с файлом `supabase/migrations/{version}_{name}.sql` без нормализации пробелов, регистра или комментариев. **Результат — 41/41 точное совпадение.** Таким образом, восстановлена не только структура имён, но и исходное содержимое применённых миграций.
 
-## Классификация расхождений по каждой записи ledger
+## Исправленные имена и версии файлов
 
-После сопоставления не только timestamp, но и нормализованного имени получаются три группы.
+В ходе сверки устранены все десять расхождений, при которых production ledger не имел файла с тем же timestamp:
 
-### Старые файлы без timestamp в имени
+**Три файла, ранее имевшие только короткую legacy-нумерацию:**
+- `20261123100920_005_leaderboard_visits.sql`
+- `20261123101039_006_storage_limit_and_event_trigger_acl.sql`
+- `20261127190839_card_frame_styles.sql`
 
-| Запись production ledger | Кандидат в текущей ветке | Дополнительное подтверждение |
-|---|---|---|
-| `20261123100920_005_leaderboard_visits` | `005_leaderboard_visits.sql` | В production есть `community_click_events`, `tx_click`, `tx_leaderboard` |
-| `20261123101039_006_storage_limit_and_event_trigger_acl` | `006_storage_limit_and_event_trigger_acl.sql` | В production bucket `community-media` имеет лимит 8 MB и JPEG-only; `anon/authenticated` не имеют EXECUTE на `rls_auto_enable()` |
-| `20261127190839_card_frame_styles` | `010_card_frame_styles.sql` | В production есть `card_theme`, `card_emoji`, `card_frame` и соответствующие CHECK |
+**Семь файлов, ранее имевших неверный timestamp:**
+- `20261129181055_community_freeze_and_report_actions.sql`
+- `20261129192625_add_profile_photo_urls.sql`
+- `20261129194618_add_humor_category.sql`
+- `20261130090341_support_ticket_read_markers.sql`
+- `20261130142012_create_five_slot_promotion_carousel.sql`
+- `20261130142206_secure_promotion_slot_trigger_search_path.sql`
+- `20261130171511_20261130190000_add_community_owner_verification.sql`
 
-### Имя файла совпадает, timestamp отличается
-
-| Запись production ledger | Кандидат в текущей ветке | Дополнительное подтверждение |
-|---|---|---|
-| `20261129181055_community_freeze_and_report_actions` | `20261129170000_community_freeze_and_report_actions.sql` | В production статусный CHECK включает `frozen`; текущие freeze/restore/report RPC проверялись ранее |
-| `20261129192625_add_profile_photo_urls` | `20261129210000_profile_photo_urls.sql` | В production есть `profiles.photo_url` |
-| `20261129194618_add_humor_category` | `20261129224500_add_humor_category.sql` | В production есть категория со slug `humor` |
-| `20261130090341_support_ticket_read_markers` | `20261130120000_support_ticket_read_markers.sql` | В production есть `user_read_at` и `staff_read_at` |
-| `20261130142012_create_five_slot_promotion_carousel` | `20261130180000_create_five_slot_promotion_carousel.sql` | В production есть `slot_number` и slot CHECK |
-| `20261130142206_secure_promotion_slot_trigger_search_path` | `20261130180500_secure_promotion_slot_trigger_search_path.sql` | Функция `assign_promotion_slot()` существует; её определение имеет заданный search_path |
-| `20261130171511_20261130190000_add_community_owner_verification` | `20261130190000_add_community_owner_verification.sql` | В production есть `communities.owner_verified boolean` |
-
-Эти сопоставления ранее были только гипотезами по именам. После восстановления/переноса файлов и побайтного сравнения подтверждено точное совпадение исходного SQL с production ledger для всех 41 версий.
+Каждый из этих файлов теперь содержит SQL соответствующей версии ledger. Три старых файла и семь файлов с неправильными timestamp удалены из каталога под прежними именами; их исторические исправления видны в Git.
 
 ### Восемь исторических миграций, восстановленных из production ledger
 
@@ -77,10 +71,10 @@
 - Коммит `d387465` изменил `tx_resolve_report`: действие delete стало обратимым архивированием через `deleted_at`, с сохранением сообщества. Это объясняет эволюцию поведения жалоб, но не является исходником создания таблицы `community_reports` или её grants.
 - Коммит `7559ea4` добавил `010_card_frame_styles.sql` с первоначальным набором тем карточек и рамок; коммит `885ba14` добавил `011_ornamental_card_frames.sql`, изменивший набор рамок. Это подтверждает историю оформления карточек, но не устанавливает точный SQL ledger-записи `expand_community_card_colors`: в этих двух патчах нет отдельного изменения палитры, соответствующего заявленному расширению.
 - Коммит `28ed0fa` создал таблицу `community_edit_revisions`, а не `community_reports`; он не может служить источником для миграций создания жалоб или grants.
-- Для расширения палитры найден более прямой функциональный след: коммит `3869a185` от 27 ноября называется `Allow expanded card theme colors`; затем `35abfbc` изменил allowlist `ALLOWED_CARD_THEMES` в `supabase/functions/api/index.ts` с 8 до 26 значений, включая новые градиенты. Это согласуется с назначением ledger-записи `expand_community_card_colors` и подтверждает эволюцию палитры в приложении/API. Однако diff коммита `3869a185` недоступен в полученном Git-ответе, а найденный `35abfbc` меняет API allowlist, не SQL CHECK. Поэтому точный исходный SQL ledger-миграции всё ещё не установлен.
+- Для расширения палитры найден функциональный след: коммит `3869a185` от 27 ноября называется `Allow expanded card theme colors`; затем `35abfbc` изменил allowlist `ALLOWED_CARD_THEMES` в `supabase/functions/api/index.ts` с 8 до 26 значений, включая новые градиенты. Это объясняет эволюцию палитры в приложении/API. Точный SQL миграции при этом подтверждён отдельно: файл `20261127193145_expand_community_card_colors.sql` полностью совпадает с сохранённым SQL ledger.
 - Коммит `5aa1faf` от 29 ноября содержит явный кодовый след прежнего soft-delete через `deleted_at`: обработчик `admin_list` получал старые удалённые записи через `tx_admin_communities(p_deleted=true)` и очищал их физически при открытии панели. Коммит `66130616` от 30 ноября изменил текущую операцию удаления на архивирование с сохранением медиа и добавил отдельное окончательное удаление. Это подтверждает последовательность эволюции поведения и делает связь с `retain_admin_removed_communities` правдоподобной, но не устанавливает исходный SQL и не доказывает, что именно соответствующая ledger-запись создала первоначальный soft-delete.
 
-Итого: исходный SQL всех восьми записей теперь восстановлен из production ledger и добавлен в PR под точными версиями. Git-коммиты описывают последующую эволюцию этих функций, но не подменяют сохранённые исходные операторы. Не переименовывать поздние миграции под старые версии и не изменять восстановленные файлы косметически.
+Итого: восемь отсутствовавших файлов восстановлены из production ledger, а ещё десять файлов получили точные имена/версии ledger. Полная проверка подтвердила 41/41 точных совпадений. Git-коммиты описывают последующую эволюцию функций; исходным источником применённых SQL служит сохранённый ledger.
 
 
 
