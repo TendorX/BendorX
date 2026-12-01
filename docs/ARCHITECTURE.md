@@ -31,6 +31,7 @@ src/
 │   │   ├── AppScreenRenderer.jsx
 │   │   ├── appScreenProps.js
 │   │   ├── appModalProps.js
+│   │   ├── appAdminProps.js
 │   │   ├── useAppRuntimeServices.js
 │   │   ├── useAppPostViewServices.js
 │   │   ├── useAppViewFeatures.js
