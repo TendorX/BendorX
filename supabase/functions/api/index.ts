@@ -581,6 +581,7 @@ Deno.serve(async (req: Request) => {
           body,
           displayName,
           sendAdminReport,
+          rpc,
         });
         if (!staffResult.handled) {
           throw new ApiError(400, "Неизвестное действие управления персоналом");
