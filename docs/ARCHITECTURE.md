@@ -29,11 +29,14 @@ src/
 │   │   ├── CatalogPage.jsx
 │   │   └── useCatalogData.js
 │   ├── communities/
+│   │   ├── AddCommunityPage.jsx
 │   │   ├── components/
 │   │   │   └── CommunityCard.jsx
 │   │   └── hooks/
 │   │       ├── useCommunityActions.js
 │   │       └── useCommunityPresentation.js
+│   ├── notifications/
+│   │   └── NotificationsPage.jsx
 │   ├── profile/
 │   │   ├── ProfilePage.jsx
 │   │   └── PublicationAnalyticsPage.jsx
