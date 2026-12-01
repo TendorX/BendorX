@@ -41,6 +41,17 @@ jobs:
       - name: Type-check Supabase Edge Functions
         run: deno check supabase/functions/api/index.ts supabase/functions/bot-webhook/index.ts
 
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Start local Supabase
+        run: supabase start
+
+      - name: Apply all migrations to a clean local database
+        run: supabase db reset --local
+
       - name: Verify build output
         run: |
           test -s dist/index.html
