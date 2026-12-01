@@ -377,3 +377,16 @@ Read-only production catalog inspection found:
 RLS does not apply to TRUNCATE. The table privilege is therefore a serious least-privilege misconfiguration; a direct exploit path through the currently exposed PostgREST API was not established in this audit, so do not describe it as a confirmed remote truncate exploit.
 
 The PR already contains migration 20261201090100_revoke_excess_community_report_privileges.sql. It revokes TRUNCATE/REFERENCES/TRIGGER/MAINTAIN from anon/authenticated on community_reports and corrects postgres default privileges for future public tables. This migration is not yet in production migration history and has not been applied. Added a regression test asserting both revocations. Production remains unchanged.
+
+### AUDIT-014 — tx_catalog потерял фильтрацию по дополнительным категориям
+
+Подтверждена регрессия: migration 006_multi_categories.sql расширила фильтр каталога до ANY(category_ids), но более поздние 20261129152703_adaptive_community_search.sql и 20261129152721_adaptive_community_search_word_matching.sql заменили tx_catalog и вернули условие только по primary category_id. Текущая production-функция совпадает с последней версией и использует r.category_id = p_cat.
+
+Read-only production данные:
+- 11 из 47 одобренных сообществ имеют больше одной категории.
+- Сравнение expected membership по category_ids с фактическим public.tx_catalog(null, category_id, 'top', 1000) выявило расхождение в 9 активных категориях. Например: «Бизнес» — 3 ожидаемых сообщества, каталог возвращает 0; «Личный блог» — 1 ожидаемое, каталог возвращает 0; «Игры» — 11 ожидаемых, каталог возвращает 8.
+- tx_categories считает по category_ids, поэтому цифра рядом с категорией может не совпадать с содержимым после открытия категории.
+
+Это подтверждённая production-функциональная ошибка, не только потенциальная проблема. Исправление: новая миграция должна вернуть category_ids в CTE tx_catalog, фильтровать через p_cat = ANY(r.category_ids) и искать названия всех назначенных категорий, сохранив adaptive word_similarity, лимит и search_path=''. Старые применённые миграции 20261129152703/152721 не переписывать.
+
+Статус: исправление ещё не внесено. Для создания новой миграции обязателен Supabase CLI migration new; локального checkout/CLI в рабочей среде нет. Production не менялся.
