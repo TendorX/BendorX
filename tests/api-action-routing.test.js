@@ -199,3 +199,14 @@ test('staff search recognizes numeric Telegram IDs', async () => {
   assert.equal(/^\d+$/.test('8426423925'), true);
   assert.equal(/^\d+$/.test('not-a-telegram-id'), false);
 });
+
+
+test('user support creation and replies use persistent database rate limits', async () => {
+  const source = await readFile(
+    path.join(root, 'supabase/functions/api/handlers/support-user.ts'),
+    'utf8',
+  );
+
+  assert.match(source, /p_action: "support_create",[\s\S]*p_limit: 5,[\s\S]*p_window_seconds: 3600/);
+  assert.match(source, /p_action: "support_reply",[\s\S]*p_limit: 30,[\s\S]*p_window_seconds: 3600/);
+});
