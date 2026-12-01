@@ -16,16 +16,17 @@ set search_path = ''
 as $function$
 declare
     m public.communities%rowtype;
+    v_actor_tid bigint;
 begin
-    if not coalesce(
-        (
-            select p.role in ('master_admin', 'admin', 'moderator')
-                   and not p.banned
-            from public.profiles p
-            where p.tid = p_actor
-        ),
-        false
-    ) then
+    -- Serialize authorization with concurrent staff-role changes.
+    select p.tid into v_actor_tid
+    from public.profiles p
+    where p.tid = p_actor
+      and p.role in ('master_admin', 'admin', 'moderator')
+      and not p.banned
+    for update;
+
+    if not found then
         raise exception 'Недостаточно прав'
             using errcode = 'TX403';
     end if;
