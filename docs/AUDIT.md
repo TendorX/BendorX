@@ -262,3 +262,17 @@ Read-only сравнение тел production RPC выявило окно ме�
 - добавлен регрессионный тест, проверяющий отсутствие сетевых вызовов в ветке отказа авторизации.
 
 Проверка на уровне исходного кода и теста; runtime-нагрузочный тест не выполнялся. Production не изменялся. CI для commit с этим исправлением ожидает запуска/завершения.
+
+### AUDIT-004 — production rate-limit schema/function отсутствуют в миграциях репозитория
+
+Сверка read-only production Supabase и tracked migrations выявила расхождение:
+
+- В production существуют таблица public.api_rate_limits, функция public.tx_rate_limit_consume и trigger-функции public.tx_limit_vote / public.tx_limit_favorite.
+- В production на таблицах votes и favorites действительно установлены триггеры trg_limit_vote и trg_limit_favorite. Их наличие подтверждено чтением pg_trigger; тела trigger-функций и ACL также проверены.
+- Таблица api_rate_limits имеет RLS, не имеет политик для клиентских ролей и прямых привилегий anon/authenticated; уникальный ключ — (action_key, actor_tid).
+- tx_rate_limit_consume принадлежит postgres, SECURITY DEFINER, EXECUTE выдан service_role; его текущий search_path — public, pg_temp. Trigger-функции также SECURITY DEFINER и имеют search_path public, pg_temp.
+- В tracked migrations и исходниках репозитория не найдено определения api_rate_limits, tx_limit_vote, tx_limit_favorite или триггеров. Для tx_rate_limit_consume найдено использование, но не определение. В production migration ledger отдельной миграции, создающей эти объекты, также нет.
+
+Это означает, что production сейчас располагает объектами, которые не воспроизводятся из проверенного набора миграций репозитория. Успешное применение миграций к чистой локальной базе не проверяет runtime-вызовы этих функций: PL/pgSQL может сохранить ссылку на отсутствующую функцию до выполнения соответствующей ветки. В чистой установке могут отсутствовать rate limits на голосования/избранное, а API-действия, вызывающие tx_rate_limit_consume, могут завершаться ошибкой; ветка повторной активации голоса также вызывает эту функцию.
+
+Статус: подтверждённый migration-drift, требуется исправление в отдельной миграции и runtime-тесты на чистой базе. Production не изменялся. Перед созданием migration-файла нужно использовать Supabase CLI-команду migration new в локальной копии репозитория; в текущей рабочей среде локальный checkout/CLI не обнаружен, поэтому миграция пока не создавалась.
