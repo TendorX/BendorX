@@ -18,6 +18,6 @@ test('app refresh clears stale profile data when Telegram access or subscription
 
   assert.match(refresh, /if \(!initData\)\s*\{[\s\S]*?setMe\(null\);[\s\S]*?return;/);
   assert.match(refresh, /if \(!access\?\.subscribed\)\s*\{[\s\S]*?setMe\(null\);[\s\S]*?return;/);
-  assert.match(refresh, /\}, \[[^\]]*setMe\]\);/);
+  assert.match(refresh, /\}, \[[\s\S]*?setMe,[\s\S]*?\]\);/);
   assert.match(runtime, /useAppRefresh\(\{[\s\S]*?setMe: coreState\.setMe,/);
 });
