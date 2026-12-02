@@ -1097,6 +1097,7 @@ export default function App() {
       notify={notify}
       filtered={filtered}
       CommunityCard={CommunityCard}
+      communityCardProps={communityCardProps}
       EmptyState={EmptyState}
     />
   );
@@ -1437,6 +1438,7 @@ export default function App() {
         adminFreeze={adminFreeze} adminDelete={adminDelete} adminPurge={adminPurge}
         votedIds={votedIds} changeVote={changeVote} openExternalSite={openExternalSite}
         favoriteIds={favoriteIds} changeFavorite={changeFavorite}
+        openCommunityReport={() => { setReportMode('choose'); setReportOpen(true); }}
       />
       <CommunityReportModal
         reportOpen={reportOpen} details={details} reportSubmitting={reportSubmitting} setReportOpen={setReportOpen}
