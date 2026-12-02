@@ -1,4 +1,5 @@
 begin;
+create extension if not exists pgtap with schema extensions;
 select plan(6);
 
 insert into public.profiles (tid, name, role)
