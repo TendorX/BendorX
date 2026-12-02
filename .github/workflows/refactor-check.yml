@@ -52,6 +52,9 @@ jobs:
       - name: Apply all migrations to a clean local database
         run: supabase db reset --local
 
+      - name: Run database regression tests
+        run: supabase test db
+
       - name: Verify build output
         run: |
           test -s dist/index.html
