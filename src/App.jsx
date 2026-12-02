@@ -13,6 +13,7 @@ import RatingPage from './components/RatingPage.jsx';
 import PublicationAnalyticsPage from './components/PublicationAnalyticsPage.jsx';
 import SupportPage from './components/SupportPage.jsx';
 import NotificationsPage from './components/NotificationsPage.jsx';
+import ProfilePage from './components/ProfilePage.jsx';
 import { BootLoader, EmptyState, Metric, SubscriptionGate, TelegramGate } from './components/AppStates.jsx';
 import { telegramLink, isTelegramDestination, parseTelegramLink } from './utils/telegram.js';
 import useHomeData from './hooks/useHomeData.js';
@@ -1705,21 +1706,23 @@ export default function App() {
   );
 
   const renderProfile = () => (
-    <>
-      <PageHeader eyebrow="ЛИЧНЫЙ КАБИНЕТ" title="Профиль" subtitle="Твои публикации, голоса и сохранённые сообщества."/>
-      {!initData ? <TelegramGate/> : <>
-        <div className="profile-card"><div className="profile-avatar">{telegramUser?.photo_url ? <img src={telegramUser.photo_url} alt=""/> : (telegramUser?.first_name || 'T').slice(0,1).toUpperCase()}</div><div className="profile-info"><b>{[telegramUser?.first_name,telegramUser?.last_name].filter(Boolean).join(' ') || 'Пользователь Telegram'}</b><span>@{telegramUser?.username || 'telegram_user'}</span><small className="role-pill">{me?.role || 'user'}</small></div><ShieldCheck className="profile-shield" size={21}/></div>
-        <div className="metric-grid"><Metric icon={ThumbsUp} value={me?.voted?.length || 0} label="Голосов"/><Metric icon={Bookmark} value={me?.favs?.length || 0} label="Избранное"/><Metric icon={FileText} value={myCommunities.length} label="Публикации"/></div>
-        <div className="profile-menu">
-          <button onClick={()=>setTab('profile-publications')}><FileText/><span><b>Мои публикации</b><small>Статус заявок и статистика</small></span><ChevronRight/></button>
-          <button onClick={()=>setTab('profile-votes')}><ThumbsUp/><span><b>Мои голосования</b><small>Сообщества, за которые ты голосовал</small></span><ChevronRight/></button>
-          <button onClick={()=>setTab('profile-favorites')}><Bookmark/><span><b>Избранное</b><small>Сохранённые сообщества</small></span><ChevronRight/></button>
-          <button onClick={()=>{setSupportSelectedTicketId(null);setSupportCreateOpen(false);setTab('support');}}><Headset/><span><b>Техподдержка</b><small>Помощь и история обращений</small></span>{supportUnread && <i className="support-unread-dot" aria-label="Есть непрочитанный ответ"/>}<ChevronRight/></button>
-          <button onClick={()=>setTab('notifications')}><Bell/><span><b>Уведомления</b></span>{unreadNoteCount > 0 && <span className="notification-count" aria-label={`Непрочитанных уведомлений: ${unreadNoteCount}`}>{unreadNoteCount > 99 ? '99+' : unreadNoteCount}</span>}<ChevronRight/></button>
-          {isStaff && <button onClick={()=>{setTab('admin');loadAdmin().catch(e=>notify(e.message));}}><LayoutDashboard/><span><b>Панель управления</b></span><ChevronRight/></button>}
-        </div>
-      </>}
-    </>
+    <ProfilePage
+      PageHeader={PageHeader}
+      TelegramGate={TelegramGate}
+      Metric={Metric}
+      initData={initData}
+      telegramUser={telegramUser}
+      me={me}
+      myCommunities={myCommunities}
+      supportUnread={supportUnread}
+      unreadNoteCount={unreadNoteCount}
+      isStaff={isStaff}
+      setTab={setTab}
+      setSupportSelectedTicketId={setSupportSelectedTicketId}
+      setSupportCreateOpen={setSupportCreateOpen}
+      loadAdmin={loadAdmin}
+      notify={notify}
+    />
   );
 
   const renderProfileSubpage = (page, title, subtitle, content) => (
