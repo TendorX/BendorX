@@ -14,6 +14,7 @@ import useHomeData from './hooks/useHomeData.js';
 import { STAFF, REPORT_CATEGORIES, STATUS, CARD_THEMES } from './constants/app.js';
 import { fmt } from './utils/format.js';
 import { supportStatusLabel, supportCategoryLabel } from './utils/support.js';
+import { categoryLabel, categoryNames, categoryCountLabel } from './utils/categories.js';
 
 const CFG = window.CFG || {};
 const supabase = CFG.url && CFG.anon ? createClient(CFG.url, CFG.anon, {
@@ -1474,21 +1475,7 @@ export default function App() {
     const edit = (me?.community_edits || []).find((entry) => Number(entry.community_id) === Number(item.id));
     return edit ? { ...item, edit_status: edit.status, edit_reason: edit.reject_reason, edit_created_at: edit.created_at } : item;
   });
-  const categoryLabel = (id) => categories.find((x) => Number(x.id) === Number(id))?.title || 'Без категории';
-  const categoryNames = (item) => {
-    const ids = Array.isArray(item?.category_ids) && item.category_ids.length
-      ? item.category_ids : item?.category_id ? [item.category_id] : [];
-    const names = [...new Set(ids.map((id) => categoryLabel(id)))];
-    return names.length ? names.join(' · ') : (item?.category || 'Без категории');
-  };
-  const categoryCountLabel = (count) => {
-    const n = Math.abs(Number(count)) % 100;
-    const last = n % 10;
-    if (n >= 11 && n <= 14) return 'категорий';
-    if (last === 1) return 'категория';
-    if (last >= 2 && last <= 4) return 'категории';
-    return 'категорий';
-  };
+
   const avatarUrl = (item) => { const path = media[item.id] || item.avatar_path; return path ? `${CFG.url}/storage/v1/object/public/community-media/${path}` : ''; };
 
   const CommunityCard = ({ item, compact = false, badge = '', featured = false }) => (
@@ -1499,7 +1486,7 @@ export default function App() {
         <span className="community-copy">
           <strong>{item.title}</strong>
           {badge && <span className="community-card-badge">{badge}</span>}
-          {!featured && <small>{item.username && !String(item.username).startsWith('priv_') ? `@${item.username}` : 'Закрытое сообщество'} <i>·</i> {categoryNames(item)}</small>}
+          {!featured && <small>{item.username && !String(item.username).startsWith('priv_') ? `@${item.username}` : 'Закрытое сообщество'} <i>·</i> {categoryNames(item, categories)}</small>}
           {!compact && <span className="community-description">{item.description || 'Описание пока не добавлено.'}</span>}
           {!featured && !item.is_external_promotion && <span className="community-meta"><span><ThumbsUp size={13}/>{fmt(item.votes)}</span><span><Flame size={13}/>{fmt(item.growth)} за 7 дней</span></span>}
         </span>
@@ -1626,7 +1613,7 @@ export default function App() {
       </div>
       <div id="catalog-results" className="categories-results-anchor">
         <div className="section-head categories-community-heading">
-          <div><div className="eyebrow">РЕЗУЛЬТАТЫ</div><h2>{category==='all'?'Все сообщества':categoryLabel(category)}</h2></div>
+          <div><div className="eyebrow">РЕЗУЛЬТАТЫ</div><h2>{category==='all'?'Все сообщества':categoryLabel(category, categories)}</h2></div>
           {category!=='all' && <button className="text-action" onClick={()=>selectCatalogCategory('all')}>Все категории <X size={14}/></button>}
         </div>
         <div className="search-box">
@@ -1748,7 +1735,7 @@ export default function App() {
                 <td><span className={`leaderboard-place place-${index+1}`}>{index===0 && <Crown className="leaderboard-crown" size={17} strokeWidth={2.4}/>}<span>{index+1}</span></span></td>
                 <td><button className="leaderboard-channel" onClick={()=>openCommunity(item)}>
                   {avatarUrl(item)?<img src={avatarUrl(item)} alt=""/>:<span className="avatar fallback">{(item.title||'?').slice(0,1).toUpperCase()}</span>}
-                  <span><b>{item.title}</b><small>{item.username && !String(item.username).startsWith('priv_') ? '@' + item.username : 'Закрытое сообщество'} · {categoryNames(item)}</small></span>
+                  <span><b>{item.title}</b><small>{item.username && !String(item.username).startsWith('priv_') ? '@' + item.username : 'Закрытое сообщество'} · {categoryNames(item, categories)}</small></span>
                 </button></td>
                 <td><strong className="leaderboard-score">{fmt(item.metric_value)}</strong></td>
               </tr>
@@ -2032,7 +2019,7 @@ export default function App() {
             <button className="modal-close" disabled={promotionAdminConfirming} onClick={()=>setPromotionAdminSelected(null)}><X size={18}/></button>
             <div className="detail-modal-scroll promotion-admin-manage-scroll">
             <div className="detail-avatar">{avatarUrl(promotionAdminSelected.community||{})?<img src={avatarUrl(promotionAdminSelected.community||{})} alt=""/>:(promotionAdminSelected.community?.title||promotionAdminSelected.channel_title||"?").slice(0,1).toUpperCase()}</div>
-            <div className="eyebrow">{promotionAdminSelected.community?categoryNames(promotionAdminSelected.community):"РЕКЛАМНОЕ РАЗМЕЩЕНИЕ"}</div>
+            <div className="eyebrow">{promotionAdminSelected.community?categoryNames(promotionAdminSelected.community, categories):"РЕКЛАМНОЕ РАЗМЕЩЕНИЕ"}</div>
             <h2>{promotionAdminSelected.community?.title||promotionAdminSelected.channel_title||"Баннер"}</h2>
             {promotionAdminSelected.community?.username&&<p className="detail-username">@{promotionAdminSelected.community.username}</p>}
             {promotionAdminSelected.community?.description&&<p>{promotionAdminSelected.community.description}</p>}
@@ -2330,7 +2317,7 @@ export default function App() {
           <span className="status status-pending">{selectedQueueItem.type === 'edit' ? 'Изменение опубликованного профиля' : 'На модерации'}</span>
           {selectedQueueItem.type === 'edit' && <div className="queue-edit-comparison">
             <div className="queue-edit-version"><small>ТЕКУЩАЯ ВЕРСИЯ</small>{selectedQueueItem.current?.avatar_path && <img className="queue-edit-avatar" src={CFG.url + '/storage/v1/object/public/community-media/' + selectedQueueItem.current.avatar_path} alt="Текущий аватар"/>}<b>{selectedQueueItem.current?.title}</b><p>{selectedQueueItem.current?.description || 'Описание не добавлено.'}</p></div>
-            <div className="queue-edit-version proposed"><small>ПРЕДЛОЖЕННЫЕ ИЗМЕНЕНИЯ</small>{selectedQueueItem.proposed?.avatar_path && <img className="queue-edit-avatar" src={CFG.url + '/storage/v1/object/public/community-media/' + selectedQueueItem.proposed.avatar_path} alt="Новый аватар"/>}<b>{selectedQueueItem.proposed?.title}</b><p>{selectedQueueItem.proposed?.description || 'Описание не добавлено.'}</p><small>Категории: {(selectedQueueItem.proposed?.category_ids || []).map(categoryLabel).join(', ')}</small></div>
+            <div className="queue-edit-version proposed"><small>ПРЕДЛОЖЕННЫЕ ИЗМЕНЕНИЯ</small>{selectedQueueItem.proposed?.avatar_path && <img className="queue-edit-avatar" src={CFG.url + '/storage/v1/object/public/community-media/' + selectedQueueItem.proposed.avatar_path} alt="Новый аватар"/>}<b>{selectedQueueItem.proposed?.title}</b><p>{selectedQueueItem.proposed?.description || 'Описание не добавлено.'}</p><small>Категории: {(selectedQueueItem.proposed?.category_ids || []).map((id) => categoryLabel(id, categories)).join(', ')}</small></div>
           </div>}
           <div className="queue-detail-section">
             <h3><FileText size={16}/> {selectedQueueItem.type === 'edit' ? 'Описание текущего профиля' : 'Описание'}</h3>
@@ -2367,7 +2354,7 @@ export default function App() {
       {details && <div className="modal-backdrop" onClick={()=>setDetails(null)}><section className={`detail-modal card-theme-${CARD_THEMES.some((theme) => theme.id === details.card_theme) ? details.card_theme : 'default'} ${details.is_admin_preview ? 'admin-community-detail-modal' : ''} ${avatarUrl(details) ? 'detail-modal-art' : ''}`} style={avatarUrl(details) ? {'--community-art': `url("${avatarUrl(details)}")`} : undefined} onClick={(e)=>e.stopPropagation()}><div className="detail-modal-top-actions">
           {!details.is_admin_preview && <button className="modal-report" type="button" onClick={openCommunityReport} aria-label="Пожаловаться на сообщество" title="Пожаловаться"><CircleAlert size={18}/></button>}
           <button className="modal-close" onClick={()=>setDetails(null)} aria-label="Закрыть"><X size={18}/></button>
-        </div><div className="detail-modal-scroll"><div className="detail-avatar">{avatarUrl(details)?<img src={avatarUrl(details)} alt=""/>:(details.title||'?').slice(0,1)}</div><div className="eyebrow">{categoryNames(details)}</div><h2>{details.title}</h2><p className="detail-username">@{details.username}</p><p>{details.description || 'Описание не добавлено.'}</p><div className="detail-stats"><Metric icon={Trophy} value={fmt(details.rank)} label="Место"/><Metric icon={ThumbsUp} value={fmt(details.votes)} label="Голоса"/><Metric icon={Flame} value={`+${fmt(details.growth)}`} label="За неделю"/></div>{details.is_admin_preview ? <><div className="admin-detail-status"><span className={`status status-${details.status}`}>{STATUS[details.status]?.[0] || details.status}</span>{details.admin_action_reason && <small>Причина последнего действия: {details.admin_action_reason}</small>}</div>
+        </div><div className="detail-modal-scroll"><div className="detail-avatar">{avatarUrl(details)?<img src={avatarUrl(details)} alt=""/>:(details.title||'?').slice(0,1)}</div><div className="eyebrow">{categoryNames(details, categories)}</div><h2>{details.title}</h2><p className="detail-username">@{details.username}</p><p>{details.description || 'Описание не добавлено.'}</p><div className="detail-stats"><Metric icon={Trophy} value={fmt(details.rank)} label="Место"/><Metric icon={ThumbsUp} value={fmt(details.votes)} label="Голоса"/><Metric icon={Flame} value={`+${fmt(details.growth)}`} label="За неделю"/></div>{details.is_admin_preview ? <><div className="admin-detail-status"><span className={`status status-${details.status}`}>{STATUS[details.status]?.[0] || details.status}</span>{details.admin_action_reason && <small>Причина последнего действия: {details.admin_action_reason}</small>}</div>
           <section className="admin-owner-verified-panel">
           <div className="admin-owner-verified-copy">
             <b>Владелец подтверждён</b>
