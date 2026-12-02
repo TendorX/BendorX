@@ -1232,6 +1232,7 @@ export default function App() {
       CommunityCard={CommunityCard}
       initData={initData}
       favCommunities={favCommunities}
+      communityCardProps={communityCardProps}
     />
   );
 
