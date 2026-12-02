@@ -185,3 +185,14 @@ Production `api_rate_limits` сейчас содержит 45 строк (~80 kB
 - Предыдущие записи о том, что runtime-проверка ожидает CI, устарели и superseded этой контрольной точкой.
 - Следующий конкретный участок реальной перестройки: продолжить SQL/API аудит с проверкой корректности report/support lifecycle и затем разобрать migration drift AUDIT-016 в отдельной безопасной миграционной задаче. Не менять rate-limit продуктовые лимиты, не применять production migrations. Для каждого найденного дефекта — воспроизведение на чистой БД, исправление в рабочей ветке и регрессионный тест.
 - `main`, production deployment, production database и Telegram webhook не изменялись; merge/deploy не выполнялись.
+
+
+## Контрольная точка — покрытие support lifecycle (2 декабря 2026)
+
+- После закрытия AUDIT-012 начат следующий участок SQL/API lifecycle: support tickets.
+- Добавлен `supabase/tests/support_workflows.test.sql` с 16 pgTAP assertions: атомарное создание ticket + first message; корректный переход в waiting_user после staff reply; закрытие и единственное уведомление при переходе в resolved; отсутствие дублирующего уведомления при повторном resolved; reopen после ответа владельца; запрет ответа чужому пользователю; сохранение лимита пяти активных обращений и отказ шестому.
+- Тест опирается на текущие RPC и не меняет лимиты/поведение продукта. Код handlers и support migration пока не менялись.
+- Commit теста: `e15b3ec61fde7f907bff522e17a473ccad57c882`. CI runs `46837195606` и `46837203967` для этого head на момент записи выполнялись; build, unit tests, Edge Functions type-check уже прошли, local Supabase ещё запускался. Результат migration reset и pgTAP test пока не подтверждён.
+- Следующий конкретный шаг: дождаться завершения `supabase test db`; исправить тест только по фактическому логу. После зелёного результата оценить покрытие оставшихся support edge cases и продолжить API/SQL аудит.
+- Последняя подтверждённая полностью зелёная проверка перед этим тестом: CI run `46836565313` для `0850d70f5c9849c684beb863371f25fd0613afde` (включая clean migrations и pgTAP AUDIT-012).
+- `main`, production database, production deployment и Telegram webhook не менялись; PR #3 остаётся open/draft/not merged.
