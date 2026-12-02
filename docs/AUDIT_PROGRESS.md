@@ -153,3 +153,15 @@ Production `api_rate_limits` сейчас содержит 45 строк (~80 kB
 - Следующий конкретный шаг: спроектировать атомарную запись in-app уведомления внутри `tx_resolve_report` (с сохранением существующего текста/полей уведомления и first-decision-wins), добавить SQL regression test на rollback/commit вместе с решением по жалобе; внешнюю Telegram DM отправку оставить best-effort. Для миграции использовать штатный Supabase CLI в локальном checkout; пока среда недоступна, migration filename вручную не создавать.
 - Rate-limit migration drift AUDIT-016 остаётся отдельной технической задачей воспроизводимости clean install. Не менять продуктовые лимиты и не запускать production migrations.
 - Текущий PR head после записи этой контрольной точки нужно будет обновить по результату GitHub commit; main, deployment и production database не изменялись.
+
+
+## Контрольная точка — кодовое исправление AUDIT-012 (2 декабря 2026)
+
+- Пользователь подтвердил, что нужно переходить от одного аудита к реальной последовательной перестройке/замене основы проекта. Продолжать изменения в `refactor/project-structure`, не ограничиваться отчётами. `main`, production deploy и production database не менять без отдельного прямого разрешения.
+- Реализовано в коде: `supabase/migrations/20261201210000_lock_staff_authorization_admin_actions.sql` обновляет `tx_resolve_report` так, чтобы запись in-app уведомления пользователя происходила в одной транзакции с решением по жалобе и изменением сообщества. При сбое уведомления транзакция должна откатиться.
+- Из `supabase/functions/api/handlers/community-reports.ts` удалён отдельный INSERT в `notifications`; отправка Telegram DM сохранена как best-effort.
+- Добавлен тест `tests/report-resolution-atomic-notification.test.js` на структуру атомарного SQL-контракта и отсутствие дублирующего INSERT в handler. Это статический тест; runtime rollback/commit тест ещё не сделан.
+- Production migration ledger проверен SELECT-запросом: `20261201210000` не применена. Production не изменялся.
+- Коммиты изменений: migration `e363254cc18e61abc082e1c38c16bed39a1d9901`, handler `096bfbe98cd157176d0459557068598093b6390b`, test `47e985fcb29c119227dff88c30a855df99644ec0`.
+- CI run `46835728631` для актуального head `47e985fcb29c119227dff88c30a855df99644ec0` находится в `in_progress`; ждать финального статуса, не заявлять успех.
+- Следующий конкретный шаг: получить результат CI; если clean migration reset и unit tests зелёные, добавить/выполнить runtime SQL test для rollback/commit уведомления. Затем продолжить аудит/перестройку SQL-функций, не меняя rate-limit product semantics. AUDIT-016 остаётся только задачей согласования production migration drift, а не разрешением менять лимиты.
