@@ -409,3 +409,24 @@ Supabase get_issues (performance, severity info) завершился успеш
 - использовать communities_category_ids_gin при исправлении multi-category фильтра, если форма запроса позволит planner использовать GIN.
 
 Supabase health checks вернули пустой список issues. Security advisor сообщил только ожидаемые публичные read-only SECURITY DEFINER RPC: tx_catalog, tx_categories, tx_leaderboard, tx_media. Их назначение — выдавать только публичные данные одобренных сообществ/категорий/рейтингов при закрытом прямом доступе к таблицам. tx_categories в production пока имеет search_path=public, pg_temp, но PR миграция 20261201110000 переводит его на пустой search_path; tx_catalog, tx_leaderboard и tx_media уже используют пустой search_path. Не отзывать публичный EXECUTE без замены на эквивалентный безопасный публичный API.
+
+
+### AUDIT-016 — rate-limit объекты production отсутствуют в tracked migration chain
+
+Повторная read-only проверка production (PostgreSQL 17.11, project ref `jbqyndtrbqmvzghqihak`) подтвердила наличие следующих объектов:
+- `public.api_rate_limits` с колонками `action_key text NOT NULL`, `actor_tid bigint NOT NULL`, `hits integer NOT NULL`, `window_started timestamptz NOT NULL`;
+- `public.tx_rate_limit_consume(text, bigint, integer, integer)`, SECURITY DEFINER, владелец `postgres`, ACL: EXECUTE только у `postgres` и `service_role`;
+- `public.tx_limit_vote()` и `public.tx_limit_favorite()`, SECURITY DEFINER;
+- триггер `trg_limit_vote` BEFORE INSERT ON `votes` (30 действий/час) и `trg_limit_favorite` BEFORE INSERT OR DELETE ON `favorites` (60 действий/час).
+
+Ветка `refactor/project-structure` содержит только вызов `tx_rate_limit_consume` внутри `002_repair.sql` в ветке повторной активации ранее отменённого голоса. Определений функции, таблицы, trigger-функций и CREATE TRIGGER в tracked migrations не найдено; `001_init.sql` и `002_repair.sql` просмотрены отдельно. GitHub code search по репозиторию также находит только вызов в `002_repair.sql` и API router, но не миграцию с определением.
+
+Подтверждённые последствия для чистой установки:
+- базовый лимит голосов в `tx_vote` частично реализован подсчётом голосов за последний час, поэтому отсутствие production trigger не означает полного отсутствия vote limit;
+- повторная активация отменённого голоса вызывает отсутствующую `tx_rate_limit_consume` и завершится ошибкой, если этот путь будет достигнут на чистой базе;
+- rate-limit для избранного на чистой базе отсутствует, поскольку триггер `trg_limit_favorite` не создаётся tracked migrations;
+- production triggers добавляют отдельный механизм rate-limit, которого CI `db reset` не проверяет.
+
+Production функции используют `search_path = public, pg_temp`. В текущей конфигурации `anon`/ `authenticated` не имеют CREATE на `public`, а EXECUTE у rate-limit RPC ограничен; это не доказывает наличие удалённо эксплуатируемого search-path exploit. Однако определения требуют переноса в воспроизводимую миграционную историю и hardening с пустым `search_path` и квалифицированными именами.
+
+Статус: подтверждённый migration drift, исправление не внесено. Следующий шаг — получить локальный checkout/Supabase CLI, создать миграцию штатной командой, воспроизвести production-совместимые объекты на чистой локальной базе и добавить runtime SQL tests для нового голоса, повторной активации и избранного. Не запускать production migrations без отдельного согласования.
