@@ -552,3 +552,16 @@ Read-only каталог production функций показал:
 - `main`, production database, deploy и Telegram webhook не изменялись.
 
 Статус: `ИСПРАВЛЕНО В РАБОЧЕЙ ВЕТКЕ, НУЖНА ФИНАЛЬНАЯ CI ПРОВЕРКА`.
+
+
+### CI orchestration — устранена гонка параллельных Supabase stack startup (2 декабря 2026)
+
+Проверка двух одинаковых workflow events на один branch commit выявила инфраструктурную гонку: `push` и `pull_request` одновременно запускали Supabase на одном runner environment; один job завершился ошибкой Docker bind `0.0.0.0:54322: address already in use`. Это не дефект миграций или SQL regression tests.
+
+В `.github/workflows/refactor-check.yml` добавлена concurrency policy:
+- group: `refactor-check-${{ github.head_ref || github.ref_name }}`;
+- `cancel-in-progress: true`.
+
+Так один branch не запускает два конкурирующих локальных Supabase stack; при новом commit старый запуск отменяется, а проверяется актуальный head. Commit: `67197feceaaa8f3bd9be2722d926ea9a71c1d380`. Push event был отменён concurrency policy, PR run `46838753469` на момент записи выполнялся.
+
+Последний полный успешный pipeline до изменения workflow — run `46838472941` для commit `0057a6920b0ab6c5f51334512155b0e620889f23`: все этапы success, включая unit tests, Edge Functions type-check, clean local migration reset, pgTAP tests и build output verification. Этот commit включает замену `useAppDataLoaders.js` / `useAppRefresh.js` и новые regression tests.
