@@ -24,6 +24,7 @@ import StaffManagement from './components/StaffManagement.jsx';
 import ModerationQueue from './components/ModerationQueue.jsx';
 import AdminMetrics from './components/AdminMetrics.jsx';
 import AdminCommunities from './components/AdminCommunities.jsx';
+import PromotionSlots from './components/PromotionSlots.jsx';
 import { BootLoader, EmptyState, Metric, SubscriptionGate, TelegramGate } from './components/AppStates.jsx';
 import { telegramLink, isTelegramDestination, parseTelegramLink } from './utils/telegram.js';
 import useHomeData from './hooks/useHomeData.js';
@@ -1818,30 +1819,13 @@ export default function App() {
               <button type="button" className="primary-button" disabled={promotionAdminSaving||!promotionAdminCommunityId||promotionAdminRows.filter(row=>["active","pending"].includes(row.status)).length>=5} onClick={async()=>{if(await createAdminPromotion())setPromotionAdminAddOpen(false);}}>{promotionAdminSaving?"Добавление…":"Добавить баннер"}</button>
             </div>
           </div>}
-          <div className="promotion-admin-slots">
-            {Array.from({length:5},(_,index)=>{
-              const slot=index+1;
-              const activeRows=promotionAdminRows.filter(row=>["active","pending"].includes(row.status)).sort((a,b)=>(Number(a.slot_number)||999)-(Number(b.slot_number)||999));
-              const row=activeRows.find(item=>Number(item.slot_number)===slot)||(!activeRows.some(item=>Number(item.slot_number)>0)&&activeRows[index])||null;
-              if(!row) return <button type="button" className="promotion-admin-slot promotion-admin-slot-empty" key={slot} onClick={()=>{setPromotionAdminAddOpen(true);setPromotionAdminCommunityId("");setPromotionAdminCommunityQuery("");}}>
-                <span className="promotion-admin-slot-plus"><Plus size={27}/></span><b>Место {slot}</b><small>Добавить рекламу</small>
-              </button>;
-              const title=row.community?.title||row.channel_title||"Сообщество";
-              const end=row.ends_at?new Date(row.ends_at):null;
-              const remaining=end?Math.max(0,end.getTime()-Date.now()):null;
-              return <button type="button" className="promotion-admin-slot promotion-admin-slot-filled" key={slot} onClick={()=>openPromotionAdminDetail(row)}>
-                <span className="promotion-admin-slot-image">{row.community?.avatar_path?<img src={avatarUrl(row.community)} alt=""/>:<b>{title.slice(0,1).toUpperCase()}</b>}</span>
-                <span className="promotion-admin-slot-number">МЕСТО {slot}</span>
-                <strong>{title}</strong>
-                <small>{row.status==="pending"?"Ожидает оплаты · ":""}{row.duration_days===0?"Навсегда":(row.duration_days||"—")+" дн."} · {end?"до "+end.toLocaleDateString("ru-RU"):"без срока"}</small>
-                <span className="promotion-admin-slot-clicks">Переходы: {fmt(row.community?.clicks||0)}</span>
-              </button>;
-            })}
-          </div>
-          {promotionAdminRows.some(row=>!["active","pending"].includes(row.status)) && <div className="promotion-admin-history">
-            <h3>История и временные замещения</h3>
-            {promotionAdminRows.filter(row=>!["active","pending"].includes(row.status)).map(row=><button type="button" key={row.id} onClick={()=>openPromotionAdminDetail(row)}><span>{row.community?.title||row.channel_title||"Сообщество"}</span><small>{row.status==="preempted"?"Временно замещён":row.status==="expired"?"Завершено":"Снято"}</small></button>)}
-          </div>}
+          <PromotionSlots
+            rows={promotionAdminRows}
+            fmt={fmt}
+            avatarUrl={avatarUrl}
+            onAdd={()=>{setPromotionAdminAddOpen(true);setPromotionAdminCommunityId("");setPromotionAdminCommunityQuery("");}}
+            onOpen={openPromotionAdminDetail}
+          />
           {promotionAdminSelected && <div className="modal-backdrop promotion-admin-detail-backdrop" onClick={()=>{if(!promotionAdminConfirm&&!promotionAdminConfirming)setPromotionAdminSelected(null);}}><section className={`detail-modal promotion-modal promotion-admin-manage-modal card-theme-${CARD_THEMES.some(theme=>theme.id===promotionAdminSelected.community?.card_theme)?promotionAdminSelected.community.card_theme:"default"} ${avatarUrl(promotionAdminSelected.community||{})?"detail-modal-art":""}`} style={avatarUrl(promotionAdminSelected.community||{})?{"--community-art":`url("${avatarUrl(promotionAdminSelected.community||{})}")`}:undefined} onClick={e=>e.stopPropagation()}>
             <button className="modal-close" disabled={promotionAdminConfirming} onClick={()=>setPromotionAdminSelected(null)}><X size={18}/></button>
             <div className="detail-modal-scroll promotion-admin-manage-scroll">
