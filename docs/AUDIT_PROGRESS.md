@@ -224,3 +224,16 @@ Production `api_rate_limits` сейчас содержит 45 строк (~80 kB
 - Следующий конкретный шаг: получить доступный локальный checkout с Supabase CLI и штатно создать миграцию для AUDIT-016; затем добавить pgTAP tests для API consume window/429 rollback, vote insert trigger, favorite insert/delete triggers и ACL/RLS. После этого прогнать чистый `supabase db reset` и `supabase test db` в CI. Не применять миграцию к production без отдельного разрешения.
 - Следующий независимый участок после AUDIT-016: проверить оставшиеся SECURITY DEFINER функции с `search_path=public, pg_temp`, затем перейти к Storage lifecycle и frontend lifecycle audit.
 - Текущий `main`: `b6017a9d621d1ccf646574c324d022a2792d29be`. Production deployment, production database, Telegram webhook и production migrations не изменялись.
+
+
+## Контрольная точка — lifecycle effects, 2 декабря 2026
+
+- Актуальная база на начало этого этапа: `main` = `ee983d10f10f8f5436dc987b23c9a4b1d3472f9d`. PR #3 закрыт и merged; старые записи выше, где он указан как open/draft, исторические и superseded этой контрольной точкой.
+- В `src/features/admin/useStaffManagement.js` функция `loadStaff` раньше создавалась заново на каждом рендере. Её нельзя было безопасно добавить в зависимости эффекта `useAppLifecycle`, не стабилизировав callback: это могло вызывать повторные загрузки на каждом рендере.
+- В отдельной ветке `audit/lifecycle-effect-stability` `loadStaff` переведена на `useCallback` с зависимостями `api`, `initData`, `me?.role`, `setStaffLoading`, `setStaffMembers`. Административный effect в `useAppLifecycle` теперь явно отслеживает `loadAdmin`, `isStaff`, `loadStaff`, `notify`, `me?.role` и `tab`; полный объект `me` намеренно не добавлен, чтобы обновления несвязанных полей профиля не перезапускали загрузку админ-данных.
+- Добавлен `tests/app-lifecycle-stability.test.js`, фиксирующий мемоизацию загрузчика и состав зависимостей эффекта.
+- PR #4: https://github.com/TendorX/BendorX/pull/4, head `fbb3b3c73b9df997f9b12f81120f6bc7ba5d5065`, base `main` = `ee983d10f10f8f5436dc987b23c9a4b1d3472f9d`. PR открыт, не merged.
+- CI run `46842133024` для head PR #4 завершился success: production build, unit tests, Edge Functions type-check, local Supabase startup, clean migration reset, pgTAP database regression tests и build output verification.
+- Изменения не попали в `main`; GitHub Pages workflow не запускался. Production Supabase, production Telegram и production migrations не затрагивались.
+- Дополнение к AUDIT-016: в production также существует orphan-функция `tx_limit_community_submit()` (SECURITY DEFINER, вызывает `tx_rate_limit_consume('submit', NEW.owner_tid, 5, 86400)`), но ни один действующий trigger её не вызывает. Не создавать для неё trigger при восстановлении migration chain: это добавило бы новый лимит на подачу сообществ и изменило бы production-поведение.
+- Следующий конкретный шаг: продолжить frontend scenario/lifecycle audit; отдельно разблокировать AUDIT-016 получением локального checkout и Supabase CLI, затем создать migration только через `supabase migration new` и добавить runtime pgTAP coverage. Production migration не запускать без отдельного разрешения.
