@@ -113,7 +113,9 @@ select throws_ok(
 );
 
 select lives_ok(
-  $$do $test$
+  $query$do $body$
+    declare
+      i integer;
     begin
       for i in 1..5 loop
         perform public.tx_support_create(
@@ -124,7 +126,7 @@ select lives_ok(
         );
       end loop;
     end;
-  $test$$$,
+  $body$query$,
   'a user can create five active support tickets'
 );
 
