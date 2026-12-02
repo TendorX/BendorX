@@ -123,3 +123,10 @@ GitHub Actions run `46715130069` для commit `47ee3e15c1c413d1d882a77a6a798043
 ### Retention rate-limit таблицы
 
 Production `api_rate_limits` сейчас содержит 45 строк (~80 kB), PK по `(action_key, actor_tid)` и индекс по `window_started`; RLS выключен, прямые grants есть только у postgres. `pg_cron`/`pg_net` и `cron.job` отсутствуют, tracked cleanup не найден. Внешний cleanup не исключён. Зафиксировано как долгосрочная задача retention, не как текущий инцидент.
+
+
+### Проверка Telegram Stars refund reconciliation
+
+- Просмотрены `20261201160000_durable_promotion_payment_ledger.sql` и `supabase/functions/bot-webhook/payments.ts`: durable ledger, duplicate charge conflict, refund lease/recovery и outbox.
+- Сверена логика `findRefundInStarHistory` с официальным Bot API 10.5: refund transaction сохраняет исходный charge ID, а получатель отражается в `receiver`; текущая проверка charge ID + user ID соответствует спецификации. По истёкшему lease повторный refund API не вызывается — только сверка истории, при неполной истории операция переводится в ручную проверку.
+- Платёжный код не менялся. Действующая логика платежей пользователя сохранена.
