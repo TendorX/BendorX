@@ -173,3 +173,15 @@ Production `api_rate_limits` сейчас содержит 45 строк (~80 kB
 - В `.github/workflows/refactor-check.yml` добавлен запуск `supabase test db` после `supabase db reset --local`.
 - Предыдущий CI run `46835854050` упал не из-за кода: `supabase/setup-cli@v1` не смог получить latest release из-за GitHub API rate limit. CLI закреплён на версии `3.5.0`; актуальный run для commit `b981d318eb05d39a110bff746566e510499805a9` — `46836159591`, на момент записи в процессе.
 - Следующий шаг: проверить финальный статус `46836159591` и особенно `Run database regression tests`. При ошибке исправить SQL test/CI по фактическому логу; после зелёного результата продолжить аудит/перестройку следующих базовых модулей. Product rate-limit semantics не менять.
+
+
+## Контрольная точка — исправление и runtime-проверка AUDIT-012 (2 декабря 2026)
+
+- Актуальный PR #3: open/draft/not merged. Ветка `refactor/project-structure`, head на момент этой записи: `0850d70f5c9849c684beb863371f25fd0613afde`; base `main`: `86f78ddfa766448fd4675824e3e6960be007ef08`.
+- Runtime pgTAP test выявил ещё одну реальную ошибку в `tx_resolve_report`: функция пыталась обновить `community_reports.review_comment`, которого нет в схеме, созданной tracked migrations. Из-за этого и обработка жалоб ломалась на чистой базе до вставки уведомления.
+- Исправлено в commit `0850d70f5c9849c684beb863371f25fd0613afde`: UPDATE теперь меняет только существующие поля `status`, `resolved_at`, `resolved_by`. Текст комментария модератора по-прежнему включается в атомарное in-app уведомление и возвращаемый JSON RPC; несуществующий столбец больше не используется.
+- CI run `46836565313` для head `0850d70f...` завершился success. Успешны production build, unit tests, Edge Functions type-check, запуск local Supabase, применение всех tracked migrations на чистую БД, `supabase test db` (pgTAP runtime test) и build output verification. Это подтверждает тестовый сценарий на локальной CI базе, не production.
+- Второй дублирующий run `46836571272` на тот же commit на момент проверки ещё выполнялся; для подтверждения использован полностью завершённый успешный run `46836565313`.
+- Предыдущие записи о том, что runtime-проверка ожидает CI, устарели и superseded этой контрольной точкой.
+- Следующий конкретный участок реальной перестройки: продолжить SQL/API аудит с проверкой корректности report/support lifecycle и затем разобрать migration drift AUDIT-016 в отдельной безопасной миграционной задаче. Не менять rate-limit продуктовые лимиты, не применять production migrations. Для каждого найденного дефекта — воспроизведение на чистой БД, исправление в рабочей ветке и регрессионный тест.
+- `main`, production deployment, production database и Telegram webhook не изменялись; merge/deploy не выполнялись.
