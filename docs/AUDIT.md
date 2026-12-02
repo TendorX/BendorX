@@ -482,3 +482,14 @@ Read-only каталог production функций показал:
 - В тестах `tests/` не найден отдельный runtime/integration test для транзакционной доставки уведомления при `report_resolve`; имеющиеся проверки жалоб покрывают иные аспекты.
 
 Статус AUDIT-012 остаётся открытым только по атомарной записи in-app уведомления. Не менять это поведение до подготовки миграции и регрессионного SQL-теста; Telegram DM остаётся best-effort внешней отправкой и не может быть частью Postgres-транзакции.
+
+
+### AUDIT-012 — реализация атомарного in-app уведомления (2 декабря 2026)
+
+В рабочей ветке `refactor/project-structure` внесено исправление:
+- В `20261201210000_lock_staff_authorization_admin_actions.sql` функция `tx_resolve_report` теперь вставляет `public.notifications` в той же транзакции, что и обновление статуса жалобы и действие над сообществом. Ошибка вставки уведомления откатывает всё решение целиком.
+- `community-reports.ts` больше не делает отдельный best-effort INSERT в `notifications`; внешнее Telegram DM оставлено best-effort, так как Telegram API не может участвовать в транзакции Postgres.
+- Добавлен `tests/report-resolution-atomic-notification.test.js`: он проверяет структурный контракт SQL-функции и отсутствие повторной вставки из handler. Это статический регрессионный тест, не полноценная runtime проверка rollback.
+- Read-only проверка production `supabase_migrations.schema_migrations` подтвердила, что версия `20261201210000` ещё не применена в production. Запрос был только SELECT.
+
+Статус: `ИСПРАВЛЕНО В РАБОЧЕЙ ВЕТКЕ, НУЖНА CI И RUNTIME ПРОВЕРКА`. CI run `46835728631` для commit `47e985fcb29c119227dff88c30a855df99644ec0` запущен; до получения финального результата не считать проверки пройденными. Следующее усиление — runtime SQL test, доказывающий rollback/commit на локальной БД.
