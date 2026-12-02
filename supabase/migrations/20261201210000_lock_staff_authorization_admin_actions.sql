@@ -278,7 +278,6 @@ begin
 
   update public.community_reports
      set status = p_status,
-         review_comment = nullif(btrim(coalesce(p_comment,'')),''),
          resolved_at = v_now,
          resolved_by = p_actor
    where id = v_report.id;
