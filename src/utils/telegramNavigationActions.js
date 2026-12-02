@@ -4,8 +4,8 @@ export function createTelegramNavigationActions({ tg, notify, api, initData }) {
   const openTelegram = (target) => {
     const value = String(target || '').trim();
     if (!value) return notify('У сообщества нет доступной ссылки Telegram.');
-    const link = /^(?:https?:\\/\\/)?(?:www\\.)?(?:t\\.me|telegram\\.me)\\//i.test(value)
-      ? (/^https?:\\/\\//i.test(value) ? value : 'https://' + value.replace(/^\\/\\//, ''))
+    const link = /^(?:https?:\/\/)?(?:www\.)?(?:t\.me|telegram\.me)\//i.test(value)
+      ? (/^https?:\/\//i.test(value) ? value : 'https://' + value.replace(/^\/\//, ''))
       : telegramLink(value);
     if (tg?.openTelegramLink) tg.openTelegramLink(link);
     else window.open(link, '_blank', 'noopener,noreferrer');
