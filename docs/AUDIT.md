@@ -565,3 +565,68 @@ Read-only каталог production функций показал:
 Так один branch не запускает два конкурирующих локальных Supabase stack; при новом commit старый запуск отменяется, а проверяется актуальный head. Commit: `67197feceaaa8f3bd9be2722d926ea9a71c1d380`. Push event был отменён concurrency policy, PR run `46838753469` на момент записи выполнялся.
 
 Последний полный успешный pipeline до изменения workflow — run `46838472941` для commit `0057a6920b0ab6c5f51334512155b0e620889f23`: все этапы success, включая unit tests, Edge Functions type-check, clean local migration reset, pgTAP tests и build output verification. Этот commit включает замену `useAppDataLoaders.js` / `useAppRefresh.js` и новые regression tests.
+
+
+## AUDIT-016 — подтверждённый production migration drift rate-limit (2 декабря 2026, повторная read-only сверка)
+
+### Область проверки
+
+Сопоставлены:
+- текущая tracked migration chain в `main`;
+- production migration ledger через Supabase `list_migrations`;
+- production определения функций, триггеры, ACL, RLS, индексы и ограничения через SELECT к системному каталогу;
+- все API handler modules, содержащие вызовы `tx_rate_limit_consume`, и RPC error mapping в `supabase/functions/api/index.ts`.
+
+### Подтверждённое production состояние
+
+1. `public.api_rate_limits`
+   - owner: `postgres`;
+   - RLS enabled, FORCE RLS disabled;
+   - прямой ACL таблицы выдан только `postgres` (нет прямого доступа клиентским ролям или service_role);
+   - primary key: `(action_key, actor_tid)`;
+   - дополнительный индекс: `api_rate_limits_window_idx(window_started)`;
+   - на момент проверки: 45 строк;
+   - отдельные CHECK constraints отсутствуют.
+
+2. `public.tx_rate_limit_consume(text,bigint,integer,integer)`
+   - SECURITY DEFINER, owner `postgres`;
+   - production `search_path=public, pg_temp`;
+   - EXECUTE выдан `postgres` и `service_role`, но не PUBLIC/anon/authenticated;
+   - валидирует action, actor, limit и window; выполняет UPSERT по `(action_key, actor_tid)`, сбрасывает окно после истечения `p_window_seconds`, иначе увеличивает hits; при превышении вызывает SQLSTATE `TX429`;
+   - API RPC helper переводит `TX429` в HTTP 429 с пользовательским сообщением. При ошибке SQL statement транзакционно откатывает попытку, оставляя счётчик на достигнутом лимите, поэтому последующие попытки блокируются до окончания окна.
+
+3. Trigger functions:
+   - `tx_limit_vote()`: SECURITY DEFINER, owner postgres, EXECUTE только postgres; BEFORE INSERT на `votes`; фиксированный лимит 30 действий за 3600 секунд. Существующая строка того же пользователя/сообщества исключается из расходования лимита при последовательной проверке.
+   - `tx_limit_favorite()`: SECURITY DEFINER, owner postgres, EXECUTE только postgres; BEFORE INSERT OR DELETE на `favorites`; фиксированный лимит 60 операций за 3600 секунд.
+   - Активные production triggers: `votes.trg_limit_vote`, `favorites.trg_limit_favorite`.
+
+### API endpoint лимиты из текущего кода
+
+| Action key | Лимит | Endpoint/назначение |
+|---|---:|---|
+| `click` | 60/час | регистрация клика по сообществу |
+| `unvote` | 20/час | отмена голоса |
+| `report_submit` | 10/час | отправка жалобы |
+| `promotion_invoice` | 5/час | создание счёта на продвижение |
+| `upload` | 10/час | выдача upload URL |
+| `support_create` | 5/час | создание обращения |
+| `support_reply` | 30/час | ответ в обращении |
+| `telegram_preview` | 30/час | Telegram preview |
+
+### Migration drift
+
+Production migration ledger содержит 41 применённую запись; tracked `supabase/migrations` не содержит migration, которая создаёт таблицу `api_rate_limits`, RPC `tx_rate_limit_consume`, trigger functions `tx_limit_vote` / `tx_limit_favorite` и соответствующие triggers. Это подтверждённое расхождение между production и чистой tracked migration chain.
+
+Последствия для clean install:
+- восемь API actions, вызывающих `tx_rate_limit_consume`, будут падать на отсутствующем RPC до выполнения основного действия;
+- повторная активация отменённого голоса из `002_repair.sql` зависит от отсутствующей функции;
+- лимиты insert/delete избранного и insert голоса не воспроизводятся без production triggers.
+
+### Безопасность и границы изменений
+
+- Прямой доступ к таблице закрыт; RLS включён; вызов RPC доступен только `service_role`; trigger functions доступны только владельцу/trigger execution.
+- У функций production `search_path=public, pg_temp`. При восстановлении migration chain можно закрепить пустой search_path и полностью квалифицировать объекты, сохранив текущие ACL и поведение.
+- Существующие бюджеты действий и лимиты голосования/избранного не менялись и не должны меняться в рамках восстановления миграции. Глобальный потолок голосов от разных пользователей не вводить.
+- Production запросы были только read-only SELECT. Ни одна migration не применялась; production данные и настройки не менялись.
+- До создания migration file необходимо получить локальный checkout и использовать штатную команду Supabase CLI `supabase migration new`; ручное придумывание migration filename запрещено правилами проекта/skill.
+- Требуемые runtime tests: атомарный UPSERT/window reset; TX429 при превышении; отсутствие увеличения счётчика после rollback; vote trigger на 30/час; favorite INSERT/DELETE на 60/час; rollback бизнес-операции при превышении; проверка RLS, table ACL, function EXECUTE ACL и trigger installation.
