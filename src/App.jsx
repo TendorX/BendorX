@@ -16,6 +16,7 @@ import NotificationsPage from './components/NotificationsPage.jsx';
 import ProfilePage from './components/ProfilePage.jsx';
 import MyPublicationsPage from './components/MyPublicationsPage.jsx';
 import MyVotesPage from './components/MyVotesPage.jsx';
+import MyFavoritesPage from './components/MyFavoritesPage.jsx';
 import { BootLoader, EmptyState, Metric, SubscriptionGate, TelegramGate } from './components/AppStates.jsx';
 import { telegramLink, isTelegramDestination, parseTelegramLink } from './utils/telegram.js';
 import useHomeData from './hooks/useHomeData.js';
@@ -1775,9 +1776,15 @@ export default function App() {
     />
   );
 
-  const renderMyFavorites = () => renderProfileSubpage(
-    'favorites', 'Избранное', 'Сохранённые сообщества.',
-    <div className="community-list">{favCommunities.length ? favCommunities.map((item)=><CommunityCard key={item.id} item={item} compact/>) : <EmptyState text="В избранном пока пусто. Сохраняй понравившиеся сообщества закладкой."/>}</div>
+  const renderMyFavorites = () => (
+    <MyFavoritesPage
+      PageHeader={PageHeader}
+      TelegramGate={TelegramGate}
+      EmptyState={EmptyState}
+      CommunityCard={CommunityCard}
+      initData={initData}
+      favCommunities={favCommunities}
+    />
   );
 
   const deleteAllNotes = async () => {
