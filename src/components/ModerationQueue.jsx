@@ -7,6 +7,7 @@ export default function ModerationQueue({
   moderateEdit, moderate, setRejecting, setRejectReason
 }) {
   return (
+    <>
             <div className="section-head"><h3>Очередь модерации</h3><button className="text-action" onClick={()=>loadAdmin()}>Обновить</button></div>
             {queue.length?queue.map(item=><article className={`queue-item ${item.type === 'report' ? 'queue-item-report' : ''}`} key={item.type + '-' + item.id}>
               <button className="queue-item-open" onClick={()=>{setReportReviewComment('');setSelectedQueueItem(item);}}>
@@ -17,5 +18,6 @@ export default function ModerationQueue({
               </button>
               {item.type !== 'report' && <div className="queue-actions">{canModerate && <><button className="approve-button" onClick={()=>item.type === 'edit' ? moderateEdit(item,'approved') : moderate(item,'approved')}><Check size={15}/> Одобрить</button><button className="reject-button" onClick={()=>{setSelectedQueueItem(null);setRejecting(item);setRejectReason('');}}><X size={15}/> Отклонить</button></>}</div>}
             </article>):<EmptyState text="Очередь модерации пуста."/>}
+    </>
   );
 }
