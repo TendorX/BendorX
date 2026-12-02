@@ -15,6 +15,7 @@ import SupportPage from './components/SupportPage.jsx';
 import NotificationsPage from './components/NotificationsPage.jsx';
 import ProfilePage from './components/ProfilePage.jsx';
 import MyPublicationsPage from './components/MyPublicationsPage.jsx';
+import MyVotesPage from './components/MyVotesPage.jsx';
 import { BootLoader, EmptyState, Metric, SubscriptionGate, TelegramGate } from './components/AppStates.jsx';
 import { telegramLink, isTelegramDestination, parseTelegramLink } from './utils/telegram.js';
 import useHomeData from './hooks/useHomeData.js';
@@ -1762,9 +1763,16 @@ export default function App() {
     />
   );
 
-  const renderMyVotes = () => renderProfileSubpage(
-    'votes', 'Мои голосования', 'Сообщества, за которые ты отдавал голос.',
-    <div className="community-list">{votedCommunities.length ? votedCommunities.map((item)=><CommunityCard {...communityCardProps} key={item.id} item={item} compact/>) : <EmptyState text="Ты ещё не голосовал за сообщества."/>}</div>
+  const renderMyVotes = () => (
+    <MyVotesPage
+      PageHeader={PageHeader}
+      TelegramGate={TelegramGate}
+      EmptyState={EmptyState}
+      CommunityCard={CommunityCard}
+      initData={initData}
+      votedCommunities={votedCommunities}
+      communityCardProps={communityCardProps}
+    />
   );
 
   const renderMyFavorites = () => renderProfileSubpage(
