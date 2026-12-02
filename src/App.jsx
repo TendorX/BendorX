@@ -30,6 +30,9 @@ import PromotionDetail from './components/PromotionDetail.jsx';
 import PromoPostWizard from './components/PromoPostWizard.jsx';
 import PromotionPurchaseModal from './components/PromotionPurchaseModal.jsx';
 import EditCommunityModal from './components/EditCommunityModal.jsx';
+import RejectModal from './components/RejectModal.jsx';
+import ModerationActionModals from './components/ModerationActionModals.jsx';
+import SupportAdminModal from './components/SupportAdminModal.jsx';
 import { BootLoader, EmptyState, Metric, SubscriptionGate, TelegramGate } from './components/AppStates.jsx';
 import { telegramLink, isTelegramDestination, parseTelegramLink } from './utils/telegram.js';
 import useHomeData from './hooks/useHomeData.js';
@@ -2060,68 +2063,9 @@ export default function App() {
           </>}
         </section>
       </div>}
-      {rejecting && <div className="modal-backdrop" onClick={()=>setRejecting(null)}><section className="confirm-modal" onClick={(e)=>e.stopPropagation()}><button className="modal-close" onClick={()=>setRejecting(null)}><X size={18}/></button><h2>{rejecting.type === 'edit' ? 'Отклонить изменения профиля' : 'Отклонить публикацию'}</h2><p>{rejecting.title}</p><label>Причина (минимум 3 символа)</label><textarea rows={3} value={rejectReason} onChange={(e)=>setRejectReason(e.target.value)} placeholder="Укажи причину отказа"/><button className="reject-button full" disabled={rejectReason.trim().length<3} onClick={()=>rejecting.type === 'edit' ? moderateEdit(rejecting,'rejected',rejectReason) : moderate(rejecting,'rejected',rejectReason)}>Подтвердить отклонение</button></section></div>}
-      {reportActionItem && <div className="modal-backdrop" onClick={()=>setReportActionItem(null)}>
-        <section className="confirm-modal moderation-action-modal" onClick={(e)=>e.stopPropagation()}>
-          <button className="modal-close" onClick={()=>setReportActionItem(null)} aria-label="Закрыть"><X size={18}/></button>
-          <div className="eyebrow">РЕШЕНИЕ ПО ЖАЛОБЕ</div>
-          <h2>Жалоба принята. Что сделать с сообществом?</h2>
-          <p>{reportActionItem.title}</p>
-          <div className="report-action-options">
-            <label><input type="radio" name="report-action" checked={reportActionChoice==='none'} onChange={()=>setReportActionChoice('none')}/> Ничего не делать — оставить сообщество как есть</label>
-            <label><input type="radio" name="report-action" checked={reportActionChoice==='freeze'} onChange={()=>setReportActionChoice('freeze')}/> Заморозить — временно скрыть из каталога</label>
-            <label><input type="radio" name="report-action" checked={reportActionChoice==='delete'} onChange={()=>setReportActionChoice('delete')}/> Удалить — переместить сообщество в архив. Его можно будет восстановить</label>
-          </div>
-          {reportActionChoice !== 'none' && <>
-            <label>{reportActionChoice === 'freeze' ? 'Причина заморозки (обязательно)' : 'Причина удаления в архив (обязательно)'}</label>
-            <textarea rows={3} maxLength={500} value={reportActionReason} onChange={(e)=>setReportActionReason(e.target.value)} placeholder="Обоснуй принятое решение (минимум 3 символа)"/>
-          </>}
-          <div className="queue-detail-actions">
-            <button className="secondary-button" onClick={()=>setReportActionItem(null)}>Отмена</button>
-            <button className={reportActionChoice==='delete'?'reject-button':'approve-button'} disabled={reportActionChoice!=='none' && reportActionReason.trim().length<3} onClick={()=>resolveCommunityReport(reportActionItem,'resolved',reportActionChoice,reportActionReason)}>{reportActionChoice==='delete'?'Переместить в архив':reportActionChoice==='freeze'?'Подтвердить заморозку':'Принять без изменений'}</button>
-          </div>
-        </section>
-      </div>}
-      {communityAction && <div className="modal-backdrop" onClick={()=>!communityActionSaving && setCommunityAction(null)}>
-        <section className="confirm-modal moderation-action-modal" onClick={(e)=>e.stopPropagation()}>
-          <button className="modal-close" onClick={()=>!communityActionSaving && setCommunityAction(null)} aria-label="Закрыть"><X size={18}/></button>
-          <h2>{communityAction.type==='freeze'?'Временно заморозить сообщество':communityAction.type==='restore'?'Восстановить сообщество':communityAction.type==='purge'?'Окончательно удалить сообщество':'Переместить сообщество в архив'}</h2>
-          <p>{communityAction.item.title}</p>
-          <label>{communityAction.type==='freeze'?'Причина заморозки':communityAction.type==='restore'?'Почему принято решение восстановить сообщество':communityAction.type==='purge'?'Причина окончательного удаления':'Причина перемещения в архив'} (обязательно)</label>
-          <textarea rows={3} maxLength={500} value={communityActionReason} onChange={(e)=>setCommunityActionReason(e.target.value)} placeholder="Обоснуй решение (минимум 3 символа)"/>
-          <div className="queue-detail-actions">
-            <button className="secondary-button" disabled={communityActionSaving} onClick={()=>setCommunityAction(null)}>Отмена</button>
-            <button className={communityAction.type==='delete'?'reject-button':'approve-button'} disabled={communityActionSaving || communityActionReason.trim().length<3} onClick={submitCommunityAction}>{communityActionSaving?'Сохраняем…':communityAction.type==='freeze'?'Заморозить':communityAction.type==='restore'?'Восстановить':communityAction.type==='purge'?'Удалить окончательно':'В архив'}</button>
-          </div>
-        </section>
-      </div>}
-      {supportAdminOpen && <div className="modal-backdrop support-center-backdrop" onClick={()=>{setSupportAdminOpen(false);setSupportAdminSelectedId(null);setSupportAdminReplyDraft('');}}>
-        <section className="support-center-modal" role="dialog" aria-modal="true" aria-label="Техподдержка" onClick={e=>e.stopPropagation()}>
-          <button type="button" className="modal-close" onClick={()=>{setSupportAdminOpen(false);setSupportAdminSelectedId(null);setSupportAdminReplyDraft('');}} aria-label="Закрыть"><X size={18}/></button>
-          <div className="support-center-heading"><div><span className="support-ticket-number">РАБОТА С ОБРАЩЕНИЯМИ</span><h2><Headset size={20}/> Техподдержка {supportAdminUnread && <i className="support-unread-dot"/>}</h2><p>Новые обращения остаются в рабочей очереди, решённые — в архиве.</p></div><button type="button" className="text-action" onClick={()=>loadAdmin().catch(err=>notify(err.message))}><RefreshCw size={14}/> Обновить</button></div>
-          <div className="support-admin-tabs">
-            <button type="button" className={supportAdminView==='active'?'active':''} onClick={()=>setSupportAdminView('active')}>Активные <span>{supportAdminTickets.filter(t=>!['resolved','closed'].includes(t.status)).length}</span></button>
-            <button type="button" className={supportAdminView==='archive'?'active':''} onClick={()=>setSupportAdminView('archive')}>Архив <span>{supportAdminTickets.filter(t=>['resolved','closed'].includes(t.status)).length}</span></button>
-          </div>
-          {supportAdminTickets.filter(ticket=>supportAdminView==='archive'?['resolved','closed'].includes(ticket.status):!['resolved','closed'].includes(ticket.status)).length ? <div className="support-admin-list support-center-list">
-            {supportAdminTickets.filter(ticket=>supportAdminView==='archive'?['resolved','closed'].includes(ticket.status):!['resolved','closed'].includes(ticket.status)).map(ticket=><button type="button" key={ticket.id} className="support-admin-row" onClick={()=>openAdminSupportTicket(ticket.id)}>
-              <span><b>{ticket.subject}</b><small>№{ticket.id} · {ticket.user_name}{ticket.user_username?' · @'+ticket.user_username:''} · {new Date(ticket.updated_at||ticket.created_at).toLocaleDateString('ru-RU')}</small></span>
-              <span className={'support-status support-status-'+ticket.status}>{supportStatusLabel(ticket.status)}</span><ChevronRight size={17}/>
-            </button>)}
-          </div> : <EmptyState text={supportAdminView==='archive'?'В архиве пока нет обращений.':'Активных обращений нет.'}/>}
-        </section>
-      </div>}
-      {supportAdminOpen && supportAdminSelectedId && supportAdminTickets.filter(ticket=>Number(ticket.id)===Number(supportAdminSelectedId)).map(ticket=><div className="modal-backdrop support-ticket-modal-backdrop" key={ticket.id} onClick={()=>{setSupportAdminSelectedId(null);setSupportAdminReplyDraft('');}}>
-        <section className="detail-modal support-ticket-dialog" role="dialog" aria-modal="true" aria-label={'Обращение '+ticket.id} onClick={e=>e.stopPropagation()}>
-          <button type="button" className="modal-close" onClick={()=>{setSupportAdminSelectedId(null);setSupportAdminReplyDraft('');}} aria-label="Закрыть"><X size={18}/></button>
-          <div className="support-admin-detail-head"><div><span className="support-ticket-number">ОБРАЩЕНИЕ №{ticket.id}</span><h2>{ticket.subject}</h2><small>{ticket.user_name}{ticket.user_username?' · @'+ticket.user_username:''} · {supportCategoryLabel(ticket.category)}</small></div><span className={'support-status support-status-'+ticket.status}>{supportStatusLabel(ticket.status)}</span></div>
-          <div className="support-conversation support-admin-conversation">{(ticket.messages||[]).map(message=><article className={'support-message '+(message.sender_role==='staff'?'support-message-staff':'support-message-user')} key={message.id}><div className="support-message-meta"><b>{message.sender_role==='staff'?'Техподдержка':ticket.user_name}</b><time>{new Date(message.created_at).toLocaleString('ru-RU')}</time></div><p>{message.body}</p></article>)}</div>
-          {canManage ? <>
-            <form className="support-reply-form" onSubmit={replyAdminSupportTicket}><textarea rows={3} maxLength={4000} value={supportAdminReplyDraft} onChange={e=>setSupportAdminReplyDraft(e.target.value)} placeholder="Ответ пользователю…"/><div><small>{supportAdminReplyDraft.length}/4000</small><button className="primary-button" type="submit" disabled={supportAdminSending||supportAdminReplyDraft.trim().length<2}>{supportAdminSending?<LoaderCircle className="spin" size={15}/>:<Send size={15}/>} Ответить</button></div></form>
-            <div className="support-admin-actions">{['resolved','closed'].includes(ticket.status) ? <button className="approve-button" onClick={()=>setAdminSupportStatus(ticket.id,'in_progress')}><RefreshCw size={15}/> Вернуть в работу</button> : <><button className="secondary-button" onClick={()=>setAdminSupportStatus(ticket.id,'in_progress')}>В работу</button><button className="approve-button" onClick={()=>setAdminSupportStatus(ticket.id,'resolved')}><Check size={15}/> Решено</button></>}</div>
-          </> : <small className="staff-footnote">Просмотр обращений доступен в режиме чтения.</small>}
-        </section>
-      </div>)}
+      <RejectModal rejecting={rejecting} setRejecting={setRejecting} rejectReason={rejectReason} setRejectReason={setRejectReason} moderateEdit={moderateEdit} moderate={moderate}/>
+      <ModerationActionModals reportActionItem={reportActionItem} setReportActionItem={setReportActionItem} reportActionChoice={reportActionChoice} setReportActionChoice={setReportActionChoice} reportActionReason={reportActionReason} setReportActionReason={setReportActionReason} resolveCommunityReport={resolveCommunityReport} communityAction={communityAction} setCommunityAction={setCommunityAction} communityActionReason={communityActionReason} setCommunityActionReason={setCommunityActionReason} communityActionSaving={communityActionSaving} submitCommunityAction={submitCommunityAction}/>
+      <SupportAdminModal open={supportAdminOpen} selectedId={supportAdminSelectedId} setSelectedId={setSupportAdminSelectedId} setOpen={setSupportAdminOpen} replyDraft={supportAdminReplyDraft} setReplyDraft={setSupportAdminReplyDraft} unread={supportAdminUnread} view={supportAdminView} setView={setSupportAdminView} tickets={supportAdminTickets} loadAdmin={loadAdmin} notify={notify} openTicket={openAdminSupportTicket} canManage={canManage} replyTicket={replyAdminSupportTicket} sending={supportAdminSending} setStatus={setAdminSupportStatus}/>
       <footer className="footer-note">Bendor-X · Каталог Telegram-сообществ</footer>
     </div>
   );
