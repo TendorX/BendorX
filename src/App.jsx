@@ -39,6 +39,7 @@ import CommunityReportModal from './components/CommunityReportModal.jsx';
 import { BootLoader, EmptyState, Metric, SubscriptionGate, TelegramGate } from './components/AppStates.jsx';
 import { telegramLink, isTelegramDestination, parseTelegramLink } from './utils/telegram.js';
 import useHomeData from './hooks/useHomeData.js';
+import { useStaffActions } from './hooks/useStaffActions.js';
 import { STAFF, REPORT_CATEGORIES, STATUS, CARD_THEMES } from './constants/app.js';
 import { fmt } from './utils/format.js';
 import { supportStatusLabel, supportCategoryLabel } from './utils/support.js';
@@ -552,36 +553,10 @@ export default function App() {
 
 
 
-  const loadStaff = useCallback(async () => {
-    if (!initData || me?.role !== 'master_admin') return;
-    setStaffLoading(true);
-    try { setStaffMembers(await api('staff_list') || []); }
-    finally { setStaffLoading(false); }
-  }, [api, initData, me?.role]);
-
-  const searchStaff = async () => {
-    if (!staffQuery.trim()) return notify('Введи Telegram ID или username.');
-    setStaffLoading(true);
-    setStaffResult(null);
-    try { setStaffResult(await api('staff_search', { query: staffQuery.trim() })); }
-    catch (err) { notify(err.message); }
-    finally { setStaffLoading(false); }
-  };
-
-  const changeStaffRole = async (person, role) => {
-    const label = role === 'admin' ? 'администратором' : role === 'moderator' ? 'модератором' : 'обычным пользователем';
-    if (!window.confirm(`Изменить роль пользователя ${person.name || person.username || person.tid} на «${label}»?`)) return;
-    setStaffSaving(true);
-    try {
-      await api('staff_set_role', { target_tid: person.tid, role });
-      const updated = { ...person, role };
-      setStaffResult(updated);
-      await loadStaff();
-      await loadMe();
-      notify(role === 'user' ? 'Права пользователя сняты' : 'Роль успешно назначена');
-    } catch (err) { notify(err.message); }
-    finally { setStaffSaving(false); }
-  };
+  const { loadStaff, searchStaff, changeStaffRole } = useStaffActions({
+    api, initData, role: me?.role, staffQuery, setStaffLoading, setStaffMembers,
+    setStaffResult, setStaffSaving, loadMe, notify
+  });
 
   const refresh = useCallback(async (quiet = false) => {
     if (quiet) setRefreshing(true); else setLoading(true);
