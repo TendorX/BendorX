@@ -514,3 +514,17 @@ Read-only каталог production функций показал:
 - CI run `46836565313` для commit `0850d70f5c9849c684beb863371f25fd0613afde` завершился success: production build, unit tests, Edge Functions type-check, clean local migration apply, database regression tests и build output verification.
 
 Статус AUDIT-012: ПРОВЕРЕНО на чистой локальной CI базе. Production migration не применялась; production не изменялся. Telegram DM остаётся best-effort внешним уведомлением.
+
+
+### Support lifecycle — добавлен runtime regression suite (2 декабря 2026)
+
+В рабочей ветке добавлен `supabase/tests/support_workflows.test.sql` (16 pgTAP assertions) для существующих RPC:
+- создание обращения и первого сообщения;
+- переход в `waiting_user` после ответа сотрудника;
+- атомарное закрытие/решение обращения и одно in-app уведомление;
+- отсутствие дублирующего уведомления при повторном выставлении `resolved`;
+- повторное открытие обращения ответом владельца;
+- запрет пользователю отвечать на чужое обращение;
+- сохранение ограничения пяти активных обращений на пользователя и отказ шестому.
+
+Код support handlers и продуктовые правила в рамках этого шага не менялись. Тест добавлен в commit `e15b3ec61fde7f907bff522e17a473ccad57c882`; CI runs `46837195606` / `46837203967` на момент записи ещё выполнялись, поэтому runtime-результат пока не подтверждён. Не считать область проверенной до успешного `supabase test db`.
