@@ -17,6 +17,7 @@ import ProfilePage from './components/ProfilePage.jsx';
 import MyPublicationsPage from './components/MyPublicationsPage.jsx';
 import MyVotesPage from './components/MyVotesPage.jsx';
 import MyFavoritesPage from './components/MyFavoritesPage.jsx';
+import CatalogPage from './components/CatalogPage.jsx';
 import { BootLoader, EmptyState, Metric, SubscriptionGate, TelegramGate } from './components/AppStates.jsx';
 import { telegramLink, isTelegramDestination, parseTelegramLink } from './utils/telegram.js';
 import useHomeData from './hooks/useHomeData.js';
@@ -1569,39 +1570,23 @@ export default function App() {
   };
 
   const renderCatalog = () => (
-    <>
-      <PageHeader eyebrow="ПОИСК ПО ТЕМАМ И СООБЩЕСТВАМ" title="Категории" subtitle="Выбери интересующую тему — сообщества откроются сразу."/>
-      <div className="categories-picker-head">
-        <div><span className="eyebrow">ТЕМАТИКИ</span><h2>Что тебя интересует?</h2></div>
-        <span className="categories-picker-count">{categories.length} {categoryCountLabel(categories.length)}</span>
-      </div>
-      <div className="categories-page-grid">
-        <button className={`category-list-item ${category==='all'?'category-list-item-active':''}`} aria-pressed={category==='all'} onClick={()=>selectCatalogCategory('all')}>
-          <span className="category-symbol"><Grid2X2 size={17}/></span>
-          <span className="category-list-copy"><b>Все сообщества</b><small>{fmt(categories.reduce((sum,item)=>sum+Number(item.groups||0),0))} сообществ</small></span>
-          {category==='all' ? <Check size={18}/> : <ChevronRight size={17}/>}
-        </button>
-        {filteredCategories.map((item,index)=>(
-          <button className={`category-list-item ${category===String(item.id)?'category-list-item-active':''}`} key={item.id} aria-pressed={category===String(item.id)} onClick={()=>selectCatalogCategory(String(item.id))}>
-            <span className={`category-symbol tone-${index%6}`}>{item.icon || '✦'}</span>
-            <span className="category-list-copy"><b>{item.title}</b><small>{fmt(item.groups)} сообществ</small></span>
-            {category===String(item.id) ? <Check size={18}/> : <ChevronRight size={17}/>}
-          </button>
-        ))}
-      </div>
-      <div id="catalog-results" className="categories-results-anchor">
-        <div className="section-head categories-community-heading">
-          <div><div className="eyebrow">РЕЗУЛЬТАТЫ</div><h2>{category==='all'?'Все сообщества':categoryLabel(category, categories)}</h2></div>
-          {category!=='all' && <button className="text-action" onClick={()=>selectCatalogCategory('all')}>Все категории <X size={14}/></button>}
-        </div>
-        <div className="search-box">
-          <Search size={18}/>
-          <input value={query} onChange={(e)=>setQuery(e.target.value)} onKeyDown={(e)=>e.key==='Enter'&&loadPublic({query:e.target.value,category,sort:'top'}).catch(err=>notify(err.message))} placeholder="Поиск сообществ, каналов и @username"/>
-          <button onClick={()=>loadPublic({query,category,sort:'top'}).catch(err=>notify(err.message))}><ArrowRight size={17}/></button>
-        </div>
-        {filtered.length ? <div className="community-list categories-community-list">{filtered.map(item=><CommunityCard key={item.id} item={item}/>)}</div> : <EmptyState text="Сообщества не найдены. Попробуй другую категорию или поисковый запрос."/>}
-      </div>
-    </>
+    <CatalogPage
+      PageHeader={PageHeader}
+      categories={categories}
+      categoryCountLabel={categoryCountLabel}
+      category={category}
+      selectCatalogCategory={selectCatalogCategory}
+      fmt={fmt}
+      filteredCategories={filteredCategories}
+      categoryLabel={categoryLabel}
+      query={query}
+      setQuery={setQuery}
+      loadPublic={loadPublic}
+      notify={notify}
+      filtered={filtered}
+      CommunityCard={CommunityCard}
+      EmptyState={EmptyState}
+    />
   );
 
   const renderAdd = () => (
