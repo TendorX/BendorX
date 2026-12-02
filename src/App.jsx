@@ -14,6 +14,7 @@ import PublicationAnalyticsPage from './components/PublicationAnalyticsPage.jsx'
 import SupportPage from './components/SupportPage.jsx';
 import NotificationsPage from './components/NotificationsPage.jsx';
 import ProfilePage from './components/ProfilePage.jsx';
+import MyPublicationsPage from './components/MyPublicationsPage.jsx';
 import { BootLoader, EmptyState, Metric, SubscriptionGate, TelegramGate } from './components/AppStates.jsx';
 import { telegramLink, isTelegramDestination, parseTelegramLink } from './utils/telegram.js';
 import useHomeData from './hooks/useHomeData.js';
@@ -1732,9 +1733,17 @@ export default function App() {
     </>
   );
 
-  const renderMyPublications = () => renderProfileSubpage(
-    'publications', 'Мои публикации', 'Нажми на публикацию, чтобы открыть её статистику.',
-    <div className="my-pubs">{myCommunities.length ? myCommunities.map((item)=><button className="my-pub my-pub-button" key={item.id} onClick={()=>openPublication(item)}><div className="my-pub-main"><b>{item.title}</b><small>{item.username && !String(item.username).startsWith('priv_') ? '@' + item.username : 'Закрытое сообщество'} · {fmt(item.votes)} голосов</small>{item.edit_status === 'pending' && <small className="edit-status-note">Изменения профиля на модерации</small>}{item.edit_status === 'rejected' && <small className="edit-status-note edit-status-rejected">Последняя редакция отклонена</small>}</div><span className={'status status-' + item.status}>{STATUS[item.status]?.[0] || item.status}</span><ChevronRight className="my-pub-chevron" size={17}/></button>) : <EmptyState text="У тебя пока нет публикаций."/>}</div>
+  const renderMyPublications = () => (
+    <MyPublicationsPage
+      PageHeader={PageHeader}
+      TelegramGate={TelegramGate}
+      EmptyState={EmptyState}
+      initData={initData}
+      myCommunities={myCommunities}
+      openPublication={openPublication}
+      fmt={fmt}
+      STATUS={STATUS}
+    />
   );
 
   const renderPublicationDetail = () => (
