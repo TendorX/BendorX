@@ -220,3 +220,5 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
     </section>
   );
 }
+
+export default PromotionCarousel;
