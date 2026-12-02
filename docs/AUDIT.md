@@ -501,3 +501,16 @@ Read-only каталог production функций показал:
 - В `.github/workflows/refactor-check.yml` добавлен шаг `supabase test db` после чистого `supabase db reset --local`, чтобы SQL regression tests исполнялись в CI.
 - Setup Supabase CLI закреплён на `3.5.0`: использование `version: latest` упало на GitHub API rate limit (`Failed to resolve latest Supabase CLI release: rate limit exceeded`). В CLI v3 учтено, что проект использует локальный стек и в `supabase/config.toml` нет устаревшей секции `[inbucket]`; DB test направлен на local stack.
 - Финальная проверка нового pgTAP теста ожидает завершения CI; не объявлять runtime test пройденным до зелёного результата `supabase test db`.
+
+
+### AUDIT-012 — runtime-проверка и исправление несовместимости со схемой (2 декабря 2026)
+
+Первый запуск нового pgTAP-теста обнаружил, что `tx_resolve_report` обновлял `community_reports.review_comment`, хотя такого столбца нет в tracked schema. Это была самостоятельная ошибка существующего SQL-контракта, из-за которой clean install не мог успешно обработать жалобу.
+
+Исправление в рабочей ветке:
+- Удалено присваивание несуществующего столбца из UPDATE. Статус, resolved_at и resolved_by записываются в реальные поля таблицы.
+- Комментарий модератора не потерян для текущего API-процесса: он остаётся в возвращаемом JSON RPC и в атомарном уведомлении пользователя. В схему не добавляли новый столбец без необходимости и без подтверждённого требования хранить его отдельно.
+- Runtime pgTAP test после исправления прошёл: искусственная ошибка INSERT notifications вызывает rollback решения по жалобе и изменения сообщества; успешный вызов фиксирует статус и ровно одну корректную in-app notification.
+- CI run `46836565313` для commit `0850d70f5c9849c684beb863371f25fd0613afde` завершился success: production build, unit tests, Edge Functions type-check, clean local migration apply, database regression tests и build output verification.
+
+Статус AUDIT-012: ПРОВЕРЕНО на чистой локальной CI базе. Production migration не применялась; production не изменялся. Telegram DM остаётся best-effort внешним уведомлением.
