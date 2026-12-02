@@ -9,7 +9,7 @@ export default function AdminCommunities({ data, actions }) {
 
   return (
     <section className="admin-communities-section">
-      <div className="section-head"><div><h3>Сообщества</h3><p className="staff-caption">Удалённые сообщества остаются в архиве и резервируют ссылку. Повторная подача станет возможна только после окончательного удаления.</p></div><button className="text-action" onClick={()=>loadAdmin().catch(e=>console.error(e))}>Обновить</button></div>
+      <div className="section-head"><div><h3>Сообщества</h3><p className="staff-caption">Удалённые сообщества остаются в архиве и резервируют ссылку. Повторная подача станет возможна только после окончательного удаления.</p></div><button className="text-action" onClick={()=>loadAdmin().catch(e=>notify(e.message))}>Обновить</button></div>
       <div className="admin-community-tabs">
         {[
           ['active','Активные',adminCommunityCounts.active],
