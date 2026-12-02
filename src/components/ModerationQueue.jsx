@@ -4,7 +4,7 @@ import { EmptyState } from './AppStates.jsx';
 
 export default function ModerationQueue({
   queue, canModerate, loadAdmin, setReportReviewComment, setSelectedQueueItem,
-  moderateEdit, moderate, setRejecting, setRejectReason, setSelectedQueueItem
+  moderateEdit, moderate, setRejecting, setRejectReason
 }) {
   return (
             <div className="section-head"><h3>Очередь модерации</h3><button className="text-action" onClick={()=>loadAdmin()}>Обновить</button></div>
