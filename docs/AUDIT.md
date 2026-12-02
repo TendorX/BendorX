@@ -493,3 +493,11 @@ Read-only каталог production функций показал:
 - Read-only проверка production `supabase_migrations.schema_migrations` подтвердила, что версия `20261201210000` ещё не применена в production. Запрос был только SELECT.
 
 Статус: `ИСПРАВЛЕНО В РАБОЧЕЙ ВЕТКЕ, НУЖНА CI И RUNTIME ПРОВЕРКА`. CI run `46835728631` для commit `47e985fcb29c119227dff88c30a855df99644ec0` запущен; до получения финального результата не считать проверки пройденными. Следующее усиление — runtime SQL test, доказывающий rollback/commit на локальной БД.
+
+
+### AUDIT-012 — добавлен runtime-тест и усилен CI (2 декабря 2026)
+
+- Добавлен pgTAP тест `supabase/tests/report_resolution_atomic_notification.test.sql`. Он искусственно вызывает ошибку вставки уведомления и проверяет, что статус жалобы и действие над сообществом откатываются; затем проверяет успешное решение и появление ровно одного in-app уведомления с ожидаемым комментарием.
+- В `.github/workflows/refactor-check.yml` добавлен шаг `supabase test db` после чистого `supabase db reset --local`, чтобы SQL regression tests исполнялись в CI.
+- Setup Supabase CLI закреплён на `3.5.0`: использование `version: latest` упало на GitHub API rate limit (`Failed to resolve latest Supabase CLI release: rate limit exceeded`). В CLI v3 учтено, что проект использует локальный стек и в `supabase/config.toml` нет устаревшей секции `[inbucket]`; DB test направлен на local stack.
+- Финальная проверка нового pgTAP теста ожидает завершения CI; не объявлять runtime test пройденным до зелёного результата `supabase test db`.
