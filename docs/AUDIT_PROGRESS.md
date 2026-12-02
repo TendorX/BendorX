@@ -92,3 +92,16 @@ GitHub Actions run `46715130069` для commit `47ee3e15c1c413d1d882a77a6a798043
 4. Проверить полный lifecycle платежей, возвратов, платных размещений и фоновых задач.
 5. Проверить Telegram webhook, Storage, уведомления и восстановление после сетевых ошибок.
 6. Обновить и расширить интеграционные тесты; отдельно отметить то, что невозможно проверить без реального Telegram.
+
+
+## Контрольная точка — 2 декабря 2026
+
+- Актуальный PR #3 остаётся open/draft. Проверенная ветка: `refactor/project-structure`; base `main`: `86f78ddfa766448fd4675824e3e6960be007ef08`.
+- Проверенный head перед обновлением этого журнала: `cf9249663494ddb3edaf72a174f5062a68ce7704`.
+- CI run `46728472136` для этого head: completed/success. Все шаги успешны: production build, unit tests, Edge Functions type-check, local Supabase startup, применение миграций к чистой локальной БД, build output verification.
+- Ветка уже содержит исправление multi-category каталога в `20261201110000_harden_tx_categories.sql` и regression test; CI выше подтвердил clean migration apply на данном head.
+- Новый подтверждённый пункт AUDIT-016: production rate-limit таблица/RPC/trigger-функции и два триггера отсутствуют в tracked migration chain. `002_repair.sql` вызывает `tx_rate_limit_consume` только при повторной активации отменённого голоса. Чистый DB reset не выполняет этот runtime path, поэтому зелёный CI не ловит дефект. Для избранного production trigger ограничивает 60 операций/час, но clean install такого триггера не имеет.
+- Production сверка выполнялась только SELECT по системному каталогу и определениям функций/триггеров. Никаких DDL, DML, migrations или настроек production не выполнялось.
+- Следующий конкретный шаг: подготовить локальный checkout и Supabase CLI, затем через `supabase migration new` создать миграцию, восстанавливающую согласованный rate-limit механизм (таблица, constraints/indexes, RLS/ACL, функции и triggers), не меняя текущие лимиты 30 голосов/час и 60 действий избранного/час. Добавить runtime SQL tests для insert, повторной активации, превышения лимита, delete/insert favorites и rollback при TX429. До появления локального checkout/CLI не создавать migration filename вручную.
+- После этого продолжить каталог SECURITY DEFINER и проверку оставшихся функций с `search_path = public, pg_temp`, затем notification outbox для `tx_resolve_report`, storage lifecycle и frontend scenario audit.
+- Merge, deploy, production migrations и изменение Telegram webhook остаются запрещены без отдельного явного разрешения пользователя.
