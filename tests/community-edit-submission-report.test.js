@@ -8,7 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 test('community edit changed fields are calculated from the locked database snapshot', async () => {
   const migration = await readFile(
-    path.join(root, 'supabase/migrations/20261201233100_atomic_community_edit_submission_report.sql'),
+    path.join(root, 'supabase/migrations/20261202084239_atomic_community_edit_submission_report.sql'),
     'utf8',
   );
   const handler = await readFile(

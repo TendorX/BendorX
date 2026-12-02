@@ -8,7 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 test('admin community edit authorizes, updates, and audits atomically', async () => {
   const migration = await readFile(
-    path.join(root, 'supabase/migrations/20261201233000_atomic_admin_community_edit.sql'),
+    path.join(root, 'supabase/migrations/20261202084236_atomic_admin_community_edit.sql'),
     'utf8',
   );
   const handler = await readFile(

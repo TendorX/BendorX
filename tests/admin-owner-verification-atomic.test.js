@@ -8,7 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 test('owner verification authorizes, updates, and audits atomically', async () => {
   const migration = await readFile(
-    path.join(root, 'supabase/migrations/20261201230000_atomic_owner_verification.sql'),
+    path.join(root, 'supabase/migrations/20261202084232_atomic_owner_verification.sql'),
     'utf8',
   );
   const handler = await readFile(

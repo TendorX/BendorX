@@ -75,7 +75,7 @@ test('support staff access matches the four application roles', async () => {
 
 test('profile role migration preserves existing data and enforces four roles', async () => {
   const migration = await readFile(
-    path.join(root, 'supabase/migrations/20261201090000_align_profile_roles.sql'),
+    path.join(root, 'supabase/migrations/20261202084151_align_profile_roles.sql'),
     'utf8',
   );
 
@@ -87,7 +87,7 @@ test('profile role migration preserves existing data and enforces four roles', a
 
 test('community reports grants migration only revokes non-CRUD privileges', async () => {
   const migration = await readFile(
-    path.join(root, 'supabase/migrations/20261201090100_revoke_excess_community_report_privileges.sql'),
+    path.join(root, 'supabase/migrations/20261202084154_revoke_excess_community_report_privileges.sql'),
     'utf8',
   );
 
@@ -110,7 +110,7 @@ test('frontend staff access uses only the four supported application roles', asy
 
 test('staff helper migration pins an empty search path', async () => {
   const migration = await readFile(
-    path.join(root, 'supabase/migrations/20261201090000_align_profile_roles.sql'),
+    path.join(root, 'supabase/migrations/20261202084151_align_profile_roles.sql'),
     'utf8',
   );
 
@@ -147,7 +147,7 @@ test('community submission preserves the supergroup kind', async () => {
 
   assert.match(source, /p_kind: cleanText\(body\.kind, 12\)/);
   const migration = await readFile(
-    path.join(root, 'supabase/migrations/20261201234000_atomic_community_submission.sql'),
+    path.join(root, 'supabase/migrations/20261202084243_atomic_community_submission.sql'),
     'utf8',
   );
   assert.match(migration, /p_kind in \('group', 'supergroup', 'channel'\)/);
@@ -156,7 +156,7 @@ test('community submission preserves the supergroup kind', async () => {
 
 test('category count migration excludes soft-deleted communities and pins search path', async () => {
   const migration = await readFile(
-    path.join(root, 'supabase/migrations/20261201110000_harden_tx_categories.sql'),
+    path.join(root, 'supabase/migrations/20261202084158_harden_tx_categories.sql'),
     'utf8',
   );
 
@@ -236,7 +236,7 @@ test('community report submissions use a persistent per-user rate limit', async 
 
 test('favorite toggle serializes on the community row before changing favorites', async () => {
   const migration = await readFile(
-    path.join(root, 'supabase/migrations/20261201170000_serialize_favorite_toggles.sql'),
+    path.join(root, 'supabase/migrations/20261202084208_serialize_favorite_toggles.sql'),
     'utf8',
   );
 
@@ -255,7 +255,7 @@ test('favorite toggle serializes on the community row before changing favorites'
 
 test('moderation decisions require a pending community and stale decisions return HTTP 409', async () => {
   const migration = await readFile(
-    path.join(root, 'supabase/migrations/20261201180000_guard_moderation_pending_status.sql'),
+    path.join(root, 'supabase/migrations/20261202084211_guard_moderation_pending_status.sql'),
     'utf8',
   );
   const api = await readFile(apiPath, 'utf8');
@@ -305,7 +305,7 @@ test('connected community picker bounds concurrent Telegram API fan-out', async 
 
 test('adaptive catalog preserves secondary categories and escapes literal LIKE wildcards', async () => {
   const migration = await readFile(
-    path.join(root, 'supabase/migrations/20261201110000_harden_tx_categories.sql'),
+    path.join(root, 'supabase/migrations/20261202084158_harden_tx_categories.sql'),
     'utf8',
   );
 

@@ -30,7 +30,7 @@ test('support workflows use atomic RPCs instead of separate message and ticket w
 
 test('support SQL RPCs serialize ticket caps and keep message/status writes atomic', async () => {
   const migration = await readFile(
-    path.join(root, 'supabase/migrations/20261201190000_atomic_support_workflows.sql'),
+    path.join(root, 'supabase/migrations/20261202084214_atomic_support_workflows.sql'),
     'utf8',
   );
   const api = await readFile(path.join(root, 'supabase/functions/api/index.ts'), 'utf8');

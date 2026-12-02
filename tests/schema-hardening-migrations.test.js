@@ -8,7 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readMigration = (name) => readFile(path.join(root, 'supabase/migrations', name), 'utf8');
 
 test('profile role hardening refuses unexpected legacy roles before tightening the constraint', async () => {
-  const sql = await readMigration('20261201090000_align_profile_roles.sql');
+  const sql = await readMigration('20261202084151_align_profile_roles.sql');
   const guard = sql.indexOf("where role not in ('user', 'moderator', 'admin', 'master_admin')");
   const drop = sql.indexOf('drop constraint if exists profiles_role_check');
   const add = sql.indexOf('add constraint profiles_role_check');
@@ -20,7 +20,7 @@ test('profile role hardening refuses unexpected legacy roles before tightening t
 });
 
 test('community report hardening revokes non-DML table privileges from API roles and future postgres tables', async () => {
-  const sql = await readMigration('20261201090100_revoke_excess_community_report_privileges.sql');
+  const sql = await readMigration('20261202084154_revoke_excess_community_report_privileges.sql');
 
   assert.match(sql, /revoke truncate, references, trigger, maintain[\s\S]*from anon, authenticated/i);
   assert.match(sql, /alter default privileges for role postgres in schema public[\s\S]*revoke truncate, references, trigger, maintain[\s\S]*from anon, authenticated/i);
@@ -28,7 +28,7 @@ test('community report hardening revokes non-DML table privileges from API roles
 });
 
 test('public category counts exclude archived communities and pin the definer search path', async () => {
-  const sql = await readMigration('20261201110000_harden_tx_categories.sql');
+  const sql = await readMigration('20261202084158_harden_tx_categories.sql');
 
   assert.match(sql, /security definer[\s\S]*set search_path = ''/i);
   assert.match(sql, /where m\.status = 'approved'[\s\S]*and m\.deleted_at is null/i);

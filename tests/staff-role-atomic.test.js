@@ -8,7 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 test('staff role changes and audit logging are performed by one protected RPC', async () => {
   const migration = await readFile(
-    path.join(root, 'supabase/migrations/20261201200000_atomic_staff_role_changes.sql'),
+    path.join(root, 'supabase/migrations/20261202084217_atomic_staff_role_changes.sql'),
     'utf8',
   );
   const handler = await readFile(

@@ -25,7 +25,7 @@ test('all admin promotion writes use the atomic audited RPCs', async () => {
 
 test('admin promotion RPCs lock actor authorization and write audit records in the same transaction', async () => {
   const sql = await readFile(
-    path.join(root, 'supabase/migrations/20261202000000_audit_admin_promotion_removal.sql'),
+    path.join(root, 'supabase/migrations/20261202084249_audit_admin_promotion_removal.sql'),
     'utf8',
   );
   for (const name of ['tx_admin_create_promotion', 'tx_admin_update_promotion', 'tx_admin_remove_promotion']) {

@@ -8,7 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 test('community submission locks the profile before deciding direct approval', async () => {
   const migration = await readFile(
-    path.join(root, 'supabase/migrations/20261201220000_lock_submission_role_check.sql'),
+    path.join(root, 'supabase/migrations/20261202084229_lock_submission_role_check.sql'),
     'utf8',
   );
 

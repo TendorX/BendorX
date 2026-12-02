@@ -8,7 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 test('favorite toggles serialize with account bans and community lifecycle changes', async () => {
   const migration = await readFile(
-    path.join(root, 'supabase/migrations/20261202010000_serialize_favorite_lifecycle.sql'),
+    path.join(root, 'supabase/migrations/20261202084252_serialize_favorite_lifecycle.sql'),
     'utf8',
   );
 

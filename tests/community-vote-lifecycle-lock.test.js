@@ -8,7 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 test('vote and unvote serialize against account bans and community lifecycle changes', async () => {
   const migration = await readFile(
-    path.join(root, 'supabase/migrations/20261201235000_serialize_vote_lifecycle_with_community_status.sql'),
+    path.join(root, 'supabase/migrations/20261202084246_serialize_vote_lifecycle_with_community_status.sql'),
     'utf8',
   );
 

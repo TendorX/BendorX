@@ -8,7 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 test('all remaining admin community RPCs lock the staff profile before business rows', async () => {
   const migration = await readFile(
-    path.join(root, 'supabase/migrations/20261201210000_lock_staff_authorization_admin_actions.sql'),
+    path.join(root, 'supabase/migrations/20261202084222_lock_staff_authorization_admin_actions.sql'),
     'utf8',
   );
 

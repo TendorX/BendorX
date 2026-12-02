@@ -8,7 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 test('community report table revokes RLS-bypassing client privileges and fixes postgres defaults', async () => {
   const migration = await readFile(
-    path.join(root, 'supabase/migrations/20261201090100_revoke_excess_community_report_privileges.sql'),
+    path.join(root, 'supabase/migrations/20261202084154_revoke_excess_community_report_privileges.sql'),
     'utf8',
   );
 
