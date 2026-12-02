@@ -1927,7 +1927,7 @@ export default function App() {
         />
         {canManage && <AdminCommunities
           data={{adminCommunityCounts, adminCommunityTab, adminCommunityQuery, filteredAdminItems}}
-          actions={{setAdminCommunityTab, setAdminCommunityQuery, loadAdmin, openAdminCommunity, adminFreeze, adminRestore, adminDelete, adminPurge, avatarUrl}}
+          actions={{setAdminCommunityTab, setAdminCommunityQuery, loadAdmin, openAdminCommunity, adminFreeze, adminRestore, adminDelete, adminPurge, avatarUrl, notify}}
         />}
       </div>}
     </>
