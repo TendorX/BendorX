@@ -430,6 +430,12 @@ Supabase health checks вернули пустой список issues. Security
 
 Production функции используют `search_path = public, pg_temp`. В текущей конфигурации `anon`/ `authenticated` не имеют CREATE на `public`, а EXECUTE у rate-limit RPC ограничен; это не доказывает наличие удалённо эксплуатируемого search-path exploit. Однако определения требуют переноса в воспроизводимую миграционную историю и hardening с пустым `search_path` и квалифицированными именами.
 
+Дополнительная проверка production таблицы `api_rate_limits`:
+- PRIMARY KEY `(action_key, actor_tid)`, дополнительный индекс `window_started`;
+- RLS выключен, но table ACL содержит права только у владельца `postgres`; прямого доступа `anon`, `authenticated` и `service_role` нет, RPC работает с правами владельца;
+- на момент проверки 45 строк, размер около 80 kB; диапазон `window_started` — с 14 ноября по 1 декабря 2026;
+- расширения `pg_cron`/`pg_net` и таблицы `cron.job` в production не обнаружены. Это не исключает внешний cleanup, но в tracked migrations автоматическая очистка не найдена. Из-за PK таблица растёт примерно по одной записи на пару action/user, а не на каждый запрос; всё равно следует определить retention/cleanup для долгосрочного роста.
+
 Статус: подтверждённый migration drift, исправление не внесено. Следующий шаг — получить локальный checkout/Supabase CLI, создать миграцию штатной командой, воспроизвести production-совместимые объекты на чистой локальной базе и добавить runtime SQL tests для нового голоса, повторной активации и избранного. Не запускать production migrations без отдельного согласования.
 
 
