@@ -113,3 +113,8 @@ GitHub Actions run `46715130069` для commit `47ee3e15c1c413d1d882a77a6a798043
 - Две promotion trigger functions имеют EXECUTE через PUBLIC, но не являются SECURITY DEFINER и не могут вызываться как обычные SQL-функции; у `anon`, `authenticated` и `service_role` нет CREATE на public. Подтверждённого пути эксплуатации через search_path не найдено.
 - CI run `46830938031` для head `74ce7192985d967915aa57f927c4b183d1375924` завершился успешно, включая unit tests и clean local DB migration apply.
 - Следующий шаг остаётся конкретным: воспроизвести недостающие rate-limit объекты в новой штатно созданной миграции и добавить runtime SQL-проверки. В текущей среде нет локального checkout/Supabase CLI, сетевой clone из контейнера недоступен; поэтому миграционный файл вручную не создавался и production не менялся.
+
+
+### Уточнение migration drift — все API зависимости rate-limit
+
+Дополнительная проверка всех 29 API handler modules в PR подтвердила восемь прямых вызовов `tx_rate_limit_consume`: `click`, `unvote`, `report_submit`, `promotion_invoice`, `upload_url`, `support_create`, `support_reply`, `telegram_preview`. На чистой базе без определения функции все эти операции будут завершаться ошибкой до основного действия. Также повторная активация отменённого голоса вызывает RPC из `002_repair.sql`, а избранное теряет production trigger rate-limit. Это расширяет impact AUDIT-016: проблема затрагивает не только edge cases голосования, а восемь основных API flows.
