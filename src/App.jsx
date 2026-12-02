@@ -50,6 +50,7 @@ import { createAdminCommunityActions } from './utils/adminCommunityActions.js';
 import { createPromotionAdminActions } from './utils/promotionAdminActions.js';
 import { createCommunityInteractionActions } from './utils/communityInteractionActions.js';
 import { createModerationFlowActions } from './utils/moderationFlowActions.js';
+import { createSupportTicketActions } from './utils/supportTicketActions.js';
 import { categoryLabel, categoryNames, categoryCountLabel } from './utils/categories.js';
 
 const CFG = window.CFG || {};
@@ -540,38 +541,16 @@ export default function App() {
     finally { setSupportLoading(false); }
   }, [api, initData]);
 
-  const openSupportTicket = async (ticketId) => {
-    try {
-      await api('support_mark_read', { ticket_id: ticketId });
-      setSupportTickets(current => current.map(ticket => Number(ticket.id) === Number(ticketId) ? { ...ticket, unread_for_user: false } : ticket));
-      setSupportUnread(supportTickets.some(ticket => Number(ticket.id) !== Number(ticketId) && ticket.unread_for_user));
-    } catch (err) { notify(err.message || 'Не удалось открыть обращение.'); }
-    setSupportSelectedTicketId(Number(ticketId));
-    setSupportReplyDraft('');
-  };
-
-  const openAdminSupportTicket = async (ticketId) => {
-    try {
-      await api('support_admin_mark_read', { ticket_id: ticketId });
-      setSupportAdminTickets(current => current.map(ticket => Number(ticket.id) === Number(ticketId) ? { ...ticket, unread_for_staff: false } : ticket));
-      setSupportAdminUnread(supportAdminTickets.some(ticket => Number(ticket.id) !== Number(ticketId) && ticket.unread_for_staff));
-    } catch (err) { notify(err.message || 'Не удалось открыть обращение.'); }
-    setSupportAdminSelectedId(Number(ticketId));
-    setSupportAdminReplyDraft('');
-  };
+  const { openSupportTicket, openAdminSupportTicket, setAdminSupportStatus } = createSupportTicketActions({
+    api, supportTickets, supportAdminTickets, setSupportTickets, setSupportUnread,
+    setSupportSelectedTicketId, setSupportReplyDraft, setSupportAdminTickets,
+    setSupportAdminUnread, setSupportAdminSelectedId, setSupportAdminReplyDraft,
+    setSupportAdminView, loadAdmin, notify
+  });
 
   const { createSupportTicket, replySupportTicket, replyAdminSupportTicket } = createSupportActions({ api, supportSending, setSupportSending, supportSubject, supportCategory, supportMessage, setSupportSubject, setSupportMessage, setSupportCreateOpen, loadSupportTickets, setSupportSelectedTicketId, notify, supportReplyDraft, supportSelectedTicketId, setSupportReplyDraft, supportAdminReplyDraft, supportAdminSelectedId, supportAdminSending, setSupportAdminSending, setSupportAdminReplyDraft, loadAdmin });
 
-  const setAdminSupportStatus = async (ticketId, status) => {
-    try {
-      await api('support_admin_status', { ticket_id: ticketId, status });
-      await loadAdmin();
-      setSupportAdminSelectedId(null);
-      setSupportAdminReplyDraft('');
-      if (status === 'in_progress') setSupportAdminView('active');
-      notify(status === 'resolved' ? 'Обращение перемещено в архив.' : status === 'in_progress' ? 'Обращение возвращено в работу.' : 'Статус обращения обновлён.');
-    } catch (err) { notify(err.message || 'Не удалось изменить статус.'); }
-  };
+
 
   const loadStaff = useCallback(async () => {
     if (!initData || me?.role !== 'master_admin') return;
