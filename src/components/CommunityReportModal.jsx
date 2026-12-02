@@ -4,7 +4,8 @@ import { REPORT_CATEGORIES } from '../constants/app.js';
 
 export default function CommunityReportModal({ reportOpen, details, reportSubmitting, setReportOpen, reportMode, setReportMode, startOwnerCommunityRequest, reportCategory, setReportCategory, reportReason, setReportReason, submitCommunityReport }) {
   return (
-          {reportOpen && details && <div className="modal-backdrop report-modal-backdrop" onClick={()=>!reportSubmitting && setReportOpen(false)}>
+    <>
+      {reportOpen && details && <div className="modal-backdrop report-modal-backdrop" onClick={()=>!reportSubmitting && setReportOpen(false)}>
         <section className="report-modal" onClick={(e)=>e.stopPropagation()}>
           <button className="modal-close" type="button" onClick={()=>setReportOpen(false)} disabled={reportSubmitting} aria-label="Закрыть"><X size={18}/></button>
           {reportMode === 'choose' ? <>
@@ -44,5 +45,6 @@ export default function CommunityReportModal({ reportOpen, details, reportSubmit
           </>}
         </section>
       </div>}
+    </>
   );
 }
