@@ -3,7 +3,8 @@ import { Check, CircleAlert, ExternalLink, FileText, MessageCircle, Send, Users,
 
 export default function QueueDetailModal({ selectedQueueItem, setSelectedQueueItem, CFG, canModerate, reportReviewComment, setReportReviewComment, setReportActionItem, setReportActionChoice, setReportActionReason, resolveCommunityReport, categories, categoryLabel, openTelegram, openTelegramUser, moderateEdit, moderate, setRejecting, setRejectReason }) {
   return (
-          {selectedQueueItem && <div className="modal-backdrop queue-detail-backdrop" onClick={()=>setSelectedQueueItem(null)}>
+    <>
+      {selectedQueueItem && <div className="modal-backdrop queue-detail-backdrop" onClick={()=>setSelectedQueueItem(null)}>
         <section className="queue-detail-modal" onClick={(e)=>e.stopPropagation()}>
           <button className="modal-close" onClick={()=>setSelectedQueueItem(null)} aria-label="Закрыть"><X size={18}/></button>
           {selectedQueueItem.type === 'report' ? <>
@@ -91,5 +92,6 @@ export default function QueueDetailModal({ selectedQueueItem, setSelectedQueueIt
           </>}
         </section>
       </div>}
+    </>
   );
 }
