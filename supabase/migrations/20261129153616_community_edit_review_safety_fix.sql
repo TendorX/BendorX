@@ -1,9 +1,9 @@
-CREATE OR REPLACE FUNCTION public.tx_submit_community_edit(p_tid bigint, p_community_id bigint, p_payload jsonb)
- RETURNS bigint
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
+
+create or replace function public.tx_submit_community_edit(
+  p_tid bigint, p_community_id bigint, p_payload jsonb
+) returns bigint
+language plpgsql security definer set search_path to ''
+as $function$
 declare
   v_community public.communities%rowtype;
   v_title text;
@@ -73,14 +73,13 @@ begin
   values (p_tid,'community_edit_submit','community:' || p_community_id,jsonb_build_object('revision_id',v_revision_id));
   return v_revision_id;
 end;
-$function$
+$function$;
 
-CREATE OR REPLACE FUNCTION public.tx_review_community_edit(p_actor bigint, p_revision_id bigint, p_status text, p_reason text DEFAULT NULL::text)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
+create or replace function public.tx_review_community_edit(
+  p_actor bigint, p_revision_id bigint, p_status text, p_reason text default null
+) returns jsonb
+language plpgsql security definer set search_path to ''
+as $function$
 declare
   v_revision public.community_edit_revisions%rowtype;
   v_community public.communities%rowtype;
@@ -144,5 +143,4 @@ begin
   return jsonb_build_object('community_id',v_community.id,'owner_tid',v_revision.owner_tid,
     'status',p_status,'title',case when p_status='approved' then v_revision.payload->>'title' else v_community.title end);
 end;
-$function$
-
+$function$;

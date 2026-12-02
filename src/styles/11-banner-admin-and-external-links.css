@@ -1,0 +1,248 @@
+/* Match the mobile carousel clipping radius to the featured card corners */
+@media(max-width:560px){
+  .promotion-carousel-viewport{border-radius:18px}
+}
+
+
+/* Admin banner management: deliberate editing and confirmation flow */
+.promotion-admin-manage-modal{display:flex;flex-direction:column;gap:10px}
+.promotion-admin-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#a6adba;font-size:12px}
+.promotion-admin-summary .is-active{color:#7bd8a4}
+.promotion-admin-summary .is-inactive{color:#e6bd79}
+.promotion-admin-dates{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:5px 0 8px}
+.promotion-admin-dates>div,.promotion-admin-preview,.promotion-admin-forever-box{display:flex;flex-direction:column;gap:5px;padding:12px;border:1px solid #ffffff14;border-radius:12px;background:#141923;min-width:0}
+.promotion-admin-dates small,.promotion-admin-preview small,.promotion-admin-forever-box small{color:#929db0;font-size:10px;line-height:1.45}
+.promotion-admin-dates b,.promotion-admin-preview b{color:#edf0f6;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.promotion-admin-adjust{display:grid;grid-template-columns:58px 1fr 58px;align-items:center;gap:10px}
+.promotion-admin-adjust>button{height:48px;border:1px solid #8b7cff55;border-radius:12px;background:#8b7cff18;color:#d8d1ff;font-size:18px;font-weight:800}
+.promotion-admin-adjust>button:disabled,.promotion-admin-quick-adjust button:disabled{opacity:.35}
+.promotion-admin-adjust>div{display:flex;flex-direction:column;align-items:center;gap:4px}
+.promotion-admin-adjust>div b{font-size:18px;color:#f2f1ff;font-variant-numeric:tabular-nums}
+.promotion-admin-adjust>div small{font-size:9px;color:#929db0;text-align:center}
+.promotion-admin-quick-adjust{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.promotion-admin-quick-adjust button{padding:9px 4px;border:1px solid #ffffff18;border-radius:9px;background:#141923;color:#cbd1dc;font-size:11px}
+.promotion-admin-preview,.promotion-admin-forever-box{margin-top:2px}
+.promotion-admin-forever-box label{margin:6px 0 0;color:#c5c9d2;font-size:11px;font-weight:700}
+.promotion-admin-forever-toggle{align-self:flex-start;padding:4px 0}
+.promotion-admin-save{margin-top:3px;min-height:46px}
+.promotion-admin-remove{margin-top:2px;color:#e8a3a3}
+.promotion-admin-confirm-backdrop{position:absolute;z-index:3;inset:0;display:grid;place-items:center;padding:16px;border-radius:22px;background:#080a0fdd;backdrop-filter:blur(5px)}
+.promotion-admin-confirm{width:100%;padding:20px;border:1px solid #ffffff20;border-radius:17px;background:#20242e;box-shadow:0 18px 50px #0009}
+.promotion-admin-confirm h3{margin:9px 0;font-size:17px;color:#f5f6fa}
+.promotion-admin-confirm p{margin:0 0 18px;color:#aeb5c2;font-size:12px;line-height:1.55}
+.promotion-admin-confirm>div:last-child{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+@media(max-width:560px){
+ .promotion-admin-dates{grid-template-columns:1fr}
+ .promotion-admin-confirm-backdrop{border-radius:18px}
+ .promotion-admin-confirm{padding:17px}
+}
+
+
+/* Админская карточка сообщества: рамка как у обычной карточки и единая прокрутка */
+.admin-community-detail-modal{
+  box-sizing:border-box!important;
+  border:1px solid rgba(255,255,255,.12)!important;
+  border-radius:22px!important;
+  background-clip:padding-box!important;
+  isolation:isolate;
+}
+.admin-community-detail-modal.card-theme-violet{border-color:#895cff80!important}
+.admin-community-detail-modal.card-theme-ocean{border-color:#18b9d080!important}
+.admin-community-detail-modal.card-theme-sunset{border-color:#f0785080!important}
+.admin-community-detail-modal.card-theme-emerald{border-color:#29c58a80!important}
+.admin-community-detail-modal.card-theme-ruby{border-color:#ed4d7880!important}
+.admin-community-detail-modal.card-theme-gold{border-color:#e0a52b80!important}
+.admin-community-detail-modal.card-theme-blue{border-color:#548cff80!important}
+.admin-community-detail-modal.card-theme-midnight{border-color:#6879a880!important}
+.admin-community-detail-modal .detail-modal-scroll{
+  flex:1 1 auto!important;
+  width:100%;
+  min-width:0;
+  min-height:0!important;
+  max-height:none!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
+  scrollbar-width:none;
+}
+.admin-community-detail-modal .detail-modal-scroll::-webkit-scrollbar{display:none}
+.admin-community-detail-modal .admin-insights-panel,
+.admin-community-detail-modal .detail-actions{min-width:0}
+.admin-community-detail-modal .admin-insights-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:560px){
+  .admin-community-detail-modal{
+    width:100%!important;
+    max-height:calc(100dvh - 24px - env(safe-area-inset-bottom))!important;
+    border-radius:19px!important;
+  }
+  .admin-community-detail-modal .detail-modal-scroll{
+    max-height:none!important;
+    padding-bottom:4px;
+  }
+  .admin-community-detail-modal .admin-insights-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .admin-community-detail-modal .admin-detail-actions{gap:8px}
+}
+
+
+/* Карточка сообщества в управлении баннерами повторяет модальное окно главной */
+.promotion-admin-manage-modal{
+  box-sizing:border-box!important;
+  display:flex!important;
+  flex-direction:column!important;
+  gap:0!important;
+  max-height:calc(100dvh - 36px)!important;
+  overflow:hidden!important;
+  border-radius:22px!important;
+  padding:0!important;
+}
+.promotion-admin-manage-modal.detail-modal-art{
+  background:transparent!important;
+}
+.promotion-admin-manage-scroll{
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  min-height:0;
+  max-height:calc(100dvh - 96px)!important;
+  flex:1 1 auto;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+  padding:26px;
+  scrollbar-width:none;
+}
+.promotion-admin-manage-scroll::-webkit-scrollbar{display:none}
+.promotion-admin-manage-modal .modal-close{
+  position:absolute;
+  z-index:6;
+}
+.promotion-admin-manage-modal .promotion-admin-summary,
+.promotion-admin-manage-modal .promotion-admin-dates,
+.promotion-admin-manage-modal .promotion-admin-adjust,
+.promotion-admin-manage-modal .promotion-admin-quick-adjust,
+.promotion-admin-manage-modal .promotion-admin-preview,
+.promotion-admin-manage-modal .promotion-admin-forever-box,
+.promotion-admin-manage-modal .promotion-admin-save,
+.promotion-admin-manage-modal .promotion-admin-remove,
+.promotion-admin-manage-modal .promotion-admin-forever-toggle{
+  position:relative;
+  z-index:1;
+}
+.promotion-admin-manage-modal .promotion-admin-confirm-backdrop{
+  position:absolute;
+  z-index:8;
+  inset:0;
+}
+@media(max-width:560px){
+  .promotion-admin-manage-modal{
+    width:100%!important;
+    max-height:calc(100dvh - 24px - env(safe-area-inset-bottom))!important;
+    border-radius:19px!important;
+  }
+  .promotion-admin-manage-scroll{
+    max-height:calc(100dvh - 72px - env(safe-area-inset-bottom))!important;
+    padding:22px 17px 18px;
+  }
+  .promotion-admin-manage-modal .detail-stats{gap:7px}
+  .promotion-admin-manage-modal .detail-stats>*{min-width:0}
+}
+
+
+/* Переключатель разрешения временного замещения админского баннера */
+.promotion-admin-replacement-option{
+  display:flex;
+  align-items:flex-start;
+  gap:11px;
+  width:100%;
+  box-sizing:border-box;
+  margin:4px 0 8px;
+  padding:13px 14px;
+  border:1px solid rgba(95,145,255,.28);
+  border-radius:14px;
+  background:rgba(35,83,150,.12);
+  cursor:pointer;
+}
+.promotion-admin-replacement-option input{
+  flex:0 0 auto;
+  width:19px;
+  height:19px;
+  margin:2px 0 0;
+  accent-color:#1685ff;
+}
+.promotion-admin-replacement-option span{
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+  min-width:0;
+}
+.promotion-admin-replacement-option b{
+  color:var(--text-primary,#fff);
+  font-size:13px;
+  line-height:1.35;
+}
+.promotion-admin-replacement-option small{
+  color:var(--text-muted,#9ba8bd);
+  font-size:11px;
+  line-height:1.45;
+  font-weight:400;
+}
+.promotion-admin-preempted-note{
+  margin:12px 0;
+  padding:12px 14px;
+  border:1px solid rgba(95,145,255,.28);
+  border-radius:13px;
+  background:rgba(35,83,150,.12);
+  color:var(--text-primary,#eaf1ff);
+  font-size:12px;
+  line-height:1.5;
+}
+
+
+/* Внешние сайты сообществ */
+.featured-actions{position:relative;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:2px 0 0 94px}
+.featured-actions .featured-visit-button{margin:0;flex:1 1 150px}
+.featured-site-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:126px;padding:11px 16px;border:1px solid rgba(111,180,255,.38);border-radius:11px;background:linear-gradient(110deg,rgba(39,93,145,.95),rgba(30,62,112,.95));color:#eaf4ff;font-size:12px;font-weight:800;box-shadow:0 7px 20px rgba(25,82,145,.18);transition:transform .18s,filter .18s}
+.featured-site-button:hover{transform:translateY(-1px);filter:brightness(1.1)}
+.community-card-art .featured-actions,.community-card.has-card-emoji .featured-actions{position:relative;z-index:2}
+.field-hint{display:block;margin:6px 0 2px;color:#858da2;font-size:11px;line-height:1.45}
+.add-form .field-hint{margin:6px 0 12px}
+.add-form input[type="url"]{width:100%;box-sizing:border-box;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:#10121b;color:#f5f6fb;padding:12px 13px;font:inherit;font-size:14px;outline:none}
+.add-form input[type="url"]:focus{border-color:rgba(157,130,255,.65);box-shadow:0 0 0 3px rgba(132,102,230,.12)}
+@media(max-width:560px){
+  .featured-actions{margin-left:74px;gap:7px}
+  .featured-actions .featured-visit-button{min-width:120px;padding:10px 12px}
+  .featured-site-button{min-width:112px;padding:10px 12px}
+}
+
+
+/* Кнопка просмотра баннера — строго по центру нижней части карточки */
+.featured-actions{display:flex;width:100%;justify-content:center;align-items:center;margin:2px 0 0;gap:0}
+.featured-actions .featured-visit-button{align-self:center;flex:0 0 auto;min-width:190px;margin:0;padding:11px 22px}
+@media(max-width:560px){
+  .featured-actions{margin:2px 0 0}
+  .featured-actions .featured-visit-button{align-self:center;width:min(100%,190px);min-width:0;padding:10px 19px}
+}
+/* Нижняя панель действий у карточек: контент сверху, избранное снизу */
+.community-card:not(.featured-promotion-card){display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:12px}
+.community-card:not(.featured-promotion-card) .community-main{width:100%;min-width:0;flex:none}
+.community-card:not(.featured-promotion-card) .community-actions{grid-column:1;display:flex;width:100%;justify-content:flex-end;align-items:center;margin:0}
+.community-card .favorite-button{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;min-width:38px;padding:0;border:1px solid rgba(255,255,255,.22);border-radius:11px;background:rgba(255,255,255,.08);color:#e8ebf3;transition:background .18s,border-color .18s,color .18s}
+.community-card .favorite-button:hover{border-color:rgba(255,211,91,.65);color:#ffdf83}
+.community-card .favorite-button.favorite-selected{color:#17130a;border-color:#f6c84a;background:linear-gradient(145deg,#ffe879,#ffc928 62%,#f2a900);box-shadow:0 0 16px #ffc92838}
+/* В рекламной карточке закладка снизу справа, а «Смотреть» остаётся строго по центру */
+.featured-actions{position:relative;display:flex;width:100%;min-height:40px;justify-content:center;align-items:center;margin:2px 0 0;padding:0}
+.featured-actions .featured-visit-button{align-self:center;flex:0 0 auto;min-width:190px;margin:0;padding:11px 22px}
+.featured-actions .favorite-button{position:absolute;right:0;bottom:0;width:38px;height:38px;min-width:38px}
+@media(max-width:560px){
+  .community-card:not(.featured-promotion-card){gap:10px}
+  .community-card:not(.featured-promotion-card) .community-actions{margin:0}
+  .featured-actions{margin:2px 0 0;min-height:38px}
+  .featured-actions .featured-visit-button{align-self:center;width:min(100%,190px);min-width:0;padding:10px 19px}
+  .featured-actions .favorite-button{right:0;bottom:0;width:36px;height:36px;min-width:36px}
+}
+
+

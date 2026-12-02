@@ -1,3 +1,4 @@
+
 ALTER TABLE public.promotions
   ADD COLUMN IF NOT EXISTS allow_paid_replacement boolean NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS preempted_by_promotion_id bigint,

@@ -1,0 +1,115 @@
+import { useCallback } from 'react';
+import { STAFF } from '../../config/appConfig.js';
+
+/**
+ * Независимые загрузчики данных аккаунта и рабочих разделов.
+ *
+ * Профиль — критичные данные для входа в приложение. История правок и
+ * обращения поддержки — дополнительные разделы: их временный сбой не должен
+ * превращать успешную авторизацию в ошибку всего приложения.
+ */
+export default function useAppDataLoaders({
+  api, initData, me, canManage, loadPromotionAdmin,
+  setMe, setSupportTickets, setSupportUnread,
+  setQueue, setStats, setAdminItems, setSupportAdminTickets,
+  setSupportAdminUnread, setSupportLoading,
+}) {
+  const loadMe = useCallback(async () => {
+    if (!initData) {
+      setMe(null);
+      return;
+    }
+
+    const [profileResult, editsResult, ticketsResult] = await Promise.allSettled([
+      api('me'),
+      api('my_edits'),
+      api('support_list'),
+    ]);
+
+    if (profileResult.status === 'rejected') {
+      throw profileResult.reason;
+    }
+
+    const profile = profileResult.value;
+    setMe((current) => {
+      if (!profile) return null;
+      const communityEdits = editsResult.status === 'fulfilled'
+        ? editsResult.value || []
+        : current?.community_edits || [];
+
+      return { ...profile, community_edits: communityEdits };
+    });
+
+    if (editsResult.status === 'rejected') {
+      console.warn('[APP DATA] Community edit history is temporarily unavailable');
+    }
+
+    if (ticketsResult.status === 'fulfilled') {
+      const tickets = ticketsResult.value || [];
+      setSupportTickets(tickets);
+      setSupportUnread(tickets.some((ticket) => ticket.unread_for_user));
+    } else {
+      console.warn('[APP DATA] User support tickets are temporarily unavailable');
+    }
+  }, [api, initData, setMe, setSupportTickets, setSupportUnread]);
+
+  const loadAdmin = useCallback(async () => {
+    if (!initData || !STAFF.includes(me?.role)) return;
+
+    const [queueResult, statsResult, supportResult] = await Promise.allSettled([
+      api('queue'),
+      api('stats'),
+      api('support_admin_list'),
+    ]);
+
+    if (queueResult.status === 'fulfilled') {
+      setQueue(queueResult.value || []);
+    } else {
+      console.warn('[APP DATA] Moderation queue is temporarily unavailable');
+    }
+
+    if (statsResult.status === 'fulfilled') {
+      setStats(statsResult.value || null);
+    } else {
+      console.warn('[APP DATA] Admin statistics are temporarily unavailable');
+    }
+
+    if (supportResult.status === 'fulfilled') {
+      const tickets = supportResult.value || [];
+      setSupportAdminTickets(tickets);
+      setSupportAdminUnread(tickets.some((ticket) => ticket.unread_for_staff));
+    } else {
+      console.warn('[APP DATA] Admin support tickets are temporarily unavailable');
+    }
+
+    if (canManage) {
+      try {
+        const items = await api('admin_list', { deleted: false });
+        setAdminItems(items || []);
+      } catch {
+        console.warn('[APP DATA] Admin community list is temporarily unavailable');
+      }
+    }
+
+    if (['master_admin', 'admin'].includes(me?.role)) {
+      await loadPromotionAdmin().catch(() => {});
+    }
+  }, [
+    api, initData, me?.role, canManage, loadPromotionAdmin,
+    setQueue, setStats, setAdminItems, setSupportAdminTickets, setSupportAdminUnread,
+  ]);
+
+  const loadSupportTickets = useCallback(async () => {
+    if (!initData) return;
+    setSupportLoading(true);
+    try {
+      const tickets = await api('support_list') || [];
+      setSupportTickets(tickets);
+      setSupportUnread(tickets.some((ticket) => ticket.unread_for_user));
+    } finally {
+      setSupportLoading(false);
+    }
+  }, [api, initData, setSupportLoading, setSupportTickets, setSupportUnread]);
+
+  return { loadMe, loadAdmin, loadSupportTickets };
+}

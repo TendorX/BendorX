@@ -14,7 +14,7 @@ BEGIN
        OR NEW.slot_number IS NULL THEN
       PERFORM pg_advisory_xact_lock(72931042);
 
-      -- Админский баннер всегда занимает четвёртую позицию.
+      -- The administrator's own banner always occupies position 4.
       IF TG_OP = 'INSERT'
          AND NEW.status = 'active'
          AND NEW.stars_amount = 0
@@ -30,7 +30,7 @@ BEGIN
         END IF;
       END IF;
 
-      -- При восстановлении возвращаем админский баннер на исходную позицию.
+      -- When restoring a displaced admin banner, return it to its original slot.
       IF candidate IS NULL
          AND TG_OP = 'UPDATE'
          AND OLD.status = 'preempted'
@@ -45,8 +45,8 @@ BEGIN
         candidate := NEW.return_slot_number;
       END IF;
 
-      -- Платная реклама сначала занимает позиции 1, 2, 3 и 5.
-      -- Четвёртая позиция используется только если там нет админского баннера.
+      -- Paid ads use positions 1, 2, 3 and 5 first. Position 4 is used
+      -- only when no admin banner occupies it.
       IF candidate IS NULL THEN
         FOREACH slot_candidate IN ARRAY ARRAY[1, 2, 3, 5, 4]::smallint[] LOOP
           IF NOT EXISTS (
@@ -62,8 +62,8 @@ BEGIN
         END LOOP;
       END IF;
 
-      -- Если заняты все пять мест, временно заменяем только разрешивший это
-      -- админский баннер, находящийся на четвёртой позиции.
+      -- If all five places are occupied, only an opted-in admin banner
+      -- in position 4 may be temporarily replaced by a paid promotion.
       IF candidate IS NULL
          AND TG_OP = 'INSERT'
          AND NEW.status = 'pending'

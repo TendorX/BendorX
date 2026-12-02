@@ -1,0 +1,2 @@
+[functions.promotion-maintenance]
+verify_jwt = false

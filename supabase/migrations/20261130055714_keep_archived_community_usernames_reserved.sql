@@ -34,7 +34,8 @@ begin
     raise exception 'Ссылка неверная' using errcode = 'TX002';
   end if;
 
-  -- Archived communities continue to reserve their usernames.
+  -- Архивированные сообщества продолжают резервировать username.
+  -- Повторная подача станет возможна только после окончательного удаления из архива.
   if exists (select 1 from public.communities where lower(username) = u) then
     raise exception 'Сообщество уже добавлено или находится в архиве. Обратитесь к администратору.' using errcode = 'TX003';
   end if;

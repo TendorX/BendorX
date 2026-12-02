@@ -10,30 +10,27 @@ create table if not exists public.community_edit_revisions (
   reviewed_at timestamptz,
   reviewed_by bigint references public.profiles(tid)
 );
+
 create unique index if not exists community_edit_revisions_one_pending
-  on public.community_edit_revisions(community_id) where status = 'pending';
+  on public.community_edit_revisions(community_id)
+  where status = 'pending';
 create index if not exists community_edit_revisions_owner_created
   on public.community_edit_revisions(owner_tid, created_at desc);
+
 alter table public.community_edit_revisions enable row level security;
 revoke all on public.community_edit_revisions from public, anon, authenticated;
 grant select, insert, update, delete on public.community_edit_revisions to service_role;
 grant usage, select on sequence public.community_edit_revisions_id_seq to service_role;
 
-revoke all on function public.tx_submit_community_edit(bigint,bigint,jsonb) from public, anon, authenticated;
-revoke all on function public.tx_my_community_edits(bigint) from public, anon, authenticated;
-revoke all on function public.tx_edit_queue(bigint) from public, anon, authenticated;
-revoke all on function public.tx_review_community_edit(bigint,bigint,text,text) from public, anon, authenticated;
-grant execute on function public.tx_submit_community_edit(bigint,bigint,jsonb) to service_role;
-grant execute on function public.tx_my_community_edits(bigint) to service_role;
-grant execute on function public.tx_edit_queue(bigint) to service_role;
-grant execute on function public.tx_review_community_edit(bigint,bigint,text,text) to service_role;
-
-CREATE OR REPLACE FUNCTION public.tx_submit_community_edit(p_tid bigint, p_community_id bigint, p_payload jsonb)
- RETURNS bigint
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
+create or replace function public.tx_submit_community_edit(
+  p_tid bigint,
+  p_community_id bigint,
+  p_payload jsonb
+) returns bigint
+language plpgsql
+security definer
+set search_path to ''
+as $function$
 declare
   v_community public.communities%rowtype;
   v_title text;
@@ -46,21 +43,33 @@ begin
   if coalesce((select p.banned from public.profiles p where p.tid = p_tid), true) then
     raise exception 'Аккаунт ограничен' using errcode = 'TX001';
   end if;
-  select * into v_community from public.communities
-  where id = p_community_id and owner_tid = p_tid and deleted_at is null for update;
+
+  select * into v_community
+  from public.communities
+  where id = p_community_id and owner_tid = p_tid and deleted_at is null
+  for update;
+
   if not found then
     raise exception 'Сообщество не найдено или у вас нет прав на его редактирование' using errcode = 'TX403';
   end if;
   if v_community.status <> 'approved' then
     raise exception 'Редактировать можно только опубликованное сообщество' using errcode = 'TX004';
   end if;
-  if exists (select 1 from public.community_edit_revisions r where r.community_id = p_community_id and r.status = 'pending') then
+  if exists (
+    select 1 from public.community_edit_revisions r
+    where r.community_id = p_community_id and r.status = 'pending'
+  ) then
     raise exception 'Изменения этого сообщества уже ожидают модерации. Дождитесь решения.' using errcode = 'TX409';
   end if;
+
   v_title := btrim(coalesce(p_payload->>'title', v_community.title));
   v_description := coalesce(p_payload->>'description', v_community.description);
   v_kind := coalesce(p_payload->>'kind', v_community.kind);
-  v_avatar := case when p_payload ? 'avatar_path' then nullif(p_payload->>'avatar_path', '') else v_community.avatar_path end;
+  v_avatar := case
+    when p_payload ? 'avatar_path' then nullif(p_payload->>'avatar_path', '')
+    else v_community.avatar_path
+  end;
+
   if char_length(v_title) < 2 or char_length(v_title) > 80 then
     raise exception 'Название должно содержать от 2 до 80 символов' using errcode = 'TX004';
   end if;
@@ -70,19 +79,24 @@ begin
   if v_kind not in ('channel','group','supergroup') then
     raise exception 'Неверный тип сообщества' using errcode = 'TX004';
   end if;
-  if v_avatar is not null and v_avatar <> v_community.avatar_path
-     and v_avatar !~ ('^a/' || p_tid::text || '/[0-9a-f-]{36}[.]jpg$') then
+  if v_avatar is not null
+     and v_avatar <> v_community.avatar_path
+     and v_avatar !~ ('^a/' || p_tid::text || '/[0-9a-f-]{36}\.jpg$') then
     raise exception 'Некорректное изображение' using errcode = 'TX004';
   end if;
-  if jsonb_typeof(p_payload->'category_ids') is distinct from 'array' then
+
+  if jsonb_typeof(p_payload->'category_ids') <> 'array' then
     raise exception 'Выбери от 1 до 3 категорий' using errcode = 'TX005';
   end if;
-  if exists (select 1 from jsonb_array_elements_text(p_payload->'category_ids') as x(value) where x.value !~ '^[0-9]+$') then
+  if exists (
+    select 1 from jsonb_array_elements_text(p_payload->'category_ids') x
+    where x !~ '^[0-9]+$'
+  ) then
     raise exception 'Выбрана некорректная категория' using errcode = 'TX005';
   end if;
-  select array_agg(distinct x.value::integer order by x.value::integer)
+  select array_agg(distinct x::integer order by x::integer)
   into v_categories
-  from jsonb_array_elements_text(p_payload->'category_ids') as x(value);
+  from jsonb_array_elements_text(p_payload->'category_ids') x;
   if coalesce(cardinality(v_categories),0) < 1 or cardinality(v_categories) > 3 then
     raise exception 'Выбери от 1 до 3 категорий' using errcode = 'TX005';
   end if;
@@ -93,24 +107,36 @@ begin
   ) then
     raise exception 'Выбрана недействующая категория' using errcode = 'TX005';
   end if;
+
   insert into public.community_edit_revisions(community_id, owner_tid, payload)
-  values (p_community_id, p_tid, jsonb_build_object(
-    'title',v_title,'description',v_description,'kind',v_kind,
-    'category_ids',to_jsonb(v_categories),'avatar_path',v_avatar
-  ))
+  values (
+    p_community_id,
+    p_tid,
+    jsonb_build_object(
+      'title', v_title,
+      'description', v_description,
+      'kind', v_kind,
+      'category_ids', to_jsonb(v_categories),
+      'avatar_path', v_avatar
+    )
+  )
   returning id into v_revision_id;
+
   insert into public.audit_log(actor_tid, action, target, details)
-  values (p_tid,'community_edit_submit','community:' || p_community_id,jsonb_build_object('revision_id',v_revision_id));
+  values (p_tid, 'community_edit_submit', 'community:' || p_community_id,
+          jsonb_build_object('revision_id', v_revision_id));
+
   return v_revision_id;
 end;
-$function$
+$function$;
 
-CREATE OR REPLACE FUNCTION public.tx_my_community_edits(p_tid bigint)
- RETURNS jsonb
- LANGUAGE sql
- STABLE SECURITY DEFINER
- SET search_path TO ''
-AS $function$
+create or replace function public.tx_my_community_edits(p_tid bigint)
+returns jsonb
+language sql
+stable
+security definer
+set search_path to ''
+as $function$
   select coalesce(jsonb_agg(to_jsonb(latest) order by latest.created_at desc), '[]'::jsonb)
   from (
     select distinct on (r.community_id)
@@ -119,14 +145,15 @@ AS $function$
     where r.owner_tid = p_tid
     order by r.community_id, r.created_at desc, r.id desc
   ) latest;
-$function$
+$function$;
 
-CREATE OR REPLACE FUNCTION public.tx_edit_queue(p_actor bigint)
- RETURNS jsonb
- LANGUAGE plpgsql
- STABLE SECURITY DEFINER
- SET search_path TO ''
-AS $function$
+create or replace function public.tx_edit_queue(p_actor bigint)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path to ''
+as $function$
 begin
   if not public.tx_is_staff(p_actor) then
     raise exception 'Недостаточно прав' using errcode = 'TX403';
@@ -166,14 +193,18 @@ begin
     where r.status = 'pending'
   ), '[]'::jsonb);
 end;
-$function$
+$function$;
 
-CREATE OR REPLACE FUNCTION public.tx_review_community_edit(p_actor bigint, p_revision_id bigint, p_status text, p_reason text DEFAULT NULL::text)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
+create or replace function public.tx_review_community_edit(
+  p_actor bigint,
+  p_revision_id bigint,
+  p_status text,
+  p_reason text default null
+) returns jsonb
+language plpgsql
+security definer
+set search_path to ''
+as $function$
 declare
   v_revision public.community_edit_revisions%rowtype;
   v_community public.communities%rowtype;
@@ -190,52 +221,76 @@ begin
   if p_status = 'rejected' and char_length(btrim(coalesce(p_reason,''))) < 3 then
     raise exception 'Укажите причину отклонения' using errcode = 'TX005';
   end if;
-  select * into v_revision from public.community_edit_revisions
-  where id = p_revision_id and status = 'pending' for update;
+
+  select * into v_revision
+  from public.community_edit_revisions
+  where id = p_revision_id and status = 'pending'
+  for update;
   if not found then
     raise exception 'Изменение уже обработано или не найдено' using errcode = 'TX006';
   end if;
-  select * into v_community from public.communities
+
+  select * into v_community
+  from public.communities
   where id = v_revision.community_id and owner_tid = v_revision.owner_tid and deleted_at is null
   for update;
   if not found then
     raise exception 'Исходное сообщество не найдено' using errcode = 'TX006';
   end if;
+
   if p_status = 'approved' then
     update public.communities
     set title = v_revision.payload->>'title',
         description = v_revision.payload->>'description',
         kind = v_revision.payload->>'kind',
         category_ids = array(
-          select item.value::integer
-          from jsonb_array_elements_text(v_revision.payload->'category_ids') as item(value)
-          order by item.value::integer
+          select value::integer
+          from jsonb_array_elements_text(v_revision.payload->'category_ids') value
+          order by value::integer
         ),
         category_id = (
-          select min(item.value::integer)
-          from jsonb_array_elements_text(v_revision.payload->'category_ids') as item(value)
+          select min(value::integer)
+          from jsonb_array_elements_text(v_revision.payload->'category_ids') value
         ),
         avatar_path = nullif(v_revision.payload->>'avatar_path','')
     where id = v_community.id;
   end if;
+
   update public.community_edit_revisions
   set status = p_status,
       reject_reason = case when p_status = 'rejected' then left(btrim(p_reason),300) else null end,
       reviewed_at = now(),
       reviewed_by = p_actor
   where id = p_revision_id;
+
   insert into public.audit_log(actor_tid, action, target, details)
   values (p_actor, 'community_edit_review', 'community:' || v_community.id,
           jsonb_build_object('revision_id',p_revision_id,'status',p_status,'reason',p_reason));
+
   insert into public.notifications(tid,title,body)
   values (
     v_revision.owner_tid,
     case when p_status = 'approved' then 'Изменения профиля одобрены' else 'Изменения профиля отклонены' end,
-    case when p_status = 'approved' then 'Новый профиль сообщества опубликован.'
-      else 'Причина: ' || left(btrim(coalesce(p_reason,'не указана')),300) end
+    case when p_status = 'approved'
+      then 'Новый профиль сообщества опубликован.'
+      else 'Причина: ' || left(btrim(coalesce(p_reason,'не указана')),300)
+    end
   );
-  return jsonb_build_object('community_id',v_community.id,'owner_tid',v_revision.owner_tid,
-    'status',p_status,'title',case when p_status='approved' then v_revision.payload->>'title' else v_community.title end);
-end;
-$function$
 
+  return jsonb_build_object(
+    'community_id',v_community.id,
+    'owner_tid',v_revision.owner_tid,
+    'status',p_status,
+    'title',case when p_status='approved' then v_revision.payload->>'title' else v_community.title end
+  );
+end;
+$function$;
+
+revoke all on function public.tx_submit_community_edit(bigint,bigint,jsonb) from public, anon, authenticated;
+revoke all on function public.tx_my_community_edits(bigint) from public, anon, authenticated;
+revoke all on function public.tx_edit_queue(bigint) from public, anon, authenticated;
+revoke all on function public.tx_review_community_edit(bigint,bigint,text,text) from public, anon, authenticated;
+grant execute on function public.tx_submit_community_edit(bigint,bigint,jsonb) to service_role;
+grant execute on function public.tx_my_community_edits(bigint) to service_role;
+grant execute on function public.tx_edit_queue(bigint) to service_role;
+grant execute on function public.tx_review_community_edit(bigint,bigint,text,text) to service_role;

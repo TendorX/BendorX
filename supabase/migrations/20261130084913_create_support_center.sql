@@ -1,3 +1,4 @@
+
 begin;
 
 create table if not exists public.support_tickets (
