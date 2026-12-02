@@ -27,6 +27,9 @@ import AdminCommunities from './components/AdminCommunities.jsx';
 import PromotionSlots from './components/PromotionSlots.jsx';
 import PromotionComposer from './components/PromotionComposer.jsx';
 import PromotionDetail from './components/PromotionDetail.jsx';
+import PromoPostWizard from './components/PromoPostWizard.jsx';
+import PromotionPurchaseModal from './components/PromotionPurchaseModal.jsx';
+import EditCommunityModal from './components/EditCommunityModal.jsx';
 import { BootLoader, EmptyState, Metric, SubscriptionGate, TelegramGate } from './components/AppStates.jsx';
 import { telegramLink, isTelegramDestination, parseTelegramLink } from './utils/telegram.js';
 import useHomeData from './hooks/useHomeData.js';
@@ -1876,115 +1879,25 @@ export default function App() {
       {tab === 'catalog' && showCatalogTopButton && <button type="button" className="catalog-scroll-top" aria-label="Вернуться к категориям" title="Наверх к категориям" onClick={() => document.querySelector('.categories-picker-head')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><ArrowUp size={21}/></button>}
       {toast && <div className="toast-message">{toast}</div>}
       {refreshing && <div className="refresh-indicator"><LoaderCircle className="spin" size={15}/> Обновляем данные</div>}
-      {promoPostOpen && <div className="modal-backdrop" onClick={()=>setPromoPostOpen(false)}>
-        <section className="confirm-modal promo-post-modal" onClick={(e)=>e.stopPropagation()}>
-          <button className="modal-close" onClick={()=>setPromoPostOpen(false)} aria-label="Закрыть"><X size={18}/></button>
-          <div className="eyebrow"><Send size={13}/> ПРОДВИЖЕНИЕ СООБЩЕСТВА</div>
-          {promoPostStep === 'intro' && <>
-            <h2>Расскажи о своём сообществе!</h2>
-            <p>Пригласи подписчиков в Bendor-X, чтобы они нашли твоё сообщество и поддержали его голосами в рейтинге.</p>
-            <div className="promo-post-benefit"><b>{promoPostCommunity?.title}</b><span>Подготовим готовую публикацию и отправим её в выбранный тобой Telegram-канал или группу.</span></div>
-            <div className="queue-detail-actions">
-              <button className="approve-button" onClick={startPromoPost} disabled={promoPostLoading}>{promoPostLoading ? <LoaderCircle className="spin" size={15}/> : <Send size={15}/>} Создать пост</button>
-              <button className="secondary-button" onClick={()=>setPromoPostOpen(false)}>Позже</button>
-            </div>
-          </>}
-          {promoPostStep === 'select' && <>
-            <h2>Куда опубликовать пост?</h2>
-            <p>Покажем только те группы и каналы, где ты администратор, а у бота есть право публиковать сообщения.</p>
-            {promoPostLoading ? <div className="connected-communities-empty"><LoaderCircle className="spin" size={18}/> Загружаем список…</div>
-              : promoPostChats.length ? <div className="connected-communities-list promo-post-chat-list">
-                {promoPostChats.map(chat=><button type="button" key={String(chat.chat_id)} className="connected-community-option" onClick={()=>choosePromoPostChat(chat)}>
-                  <span className="connected-community-avatar">{chat.avatar_url ? <img src={chat.avatar_url} alt="" referrerPolicy="no-referrer"/> : (chat.title || (chat.kind === 'channel' ? 'К' : 'Г')).slice(0,1).toUpperCase()}</span>
-                  <span className="connected-community-copy"><b>{chat.title}</b><small>{chat.kind === 'channel' ? 'Канал' : 'Группа'}{chat.username ? ' · @'+chat.username : ''}</small></span><ChevronRight size={17}/>
-                </button>)}
-              </div> : <div className="connected-communities-empty">Подходящих сообществ пока нет. Добавь бота в свою группу или канал и выдай ему право публиковать сообщения.</div>}
-            <div className="queue-detail-actions"><button className="secondary-button" onClick={()=>setPromoPostStep('intro')}>Назад</button><button className="secondary-button" onClick={()=>setPromoPostOpen(false)}>Закрыть</button></div>
-          </>}
-          {promoPostStep === 'preview' && <>
-            <h2>Проверь публикацию</h2>
-            <p>Пост будет отправлен в выбранное сообщество. При желании измени текст перед отправкой.</p>
-            <textarea className="promo-post-textarea" rows={9} maxLength={3000} value={promoPostText} onChange={e=>setPromoPostText(e.target.value)} />
-            <div className="promo-post-selected">Публикация в: {promoPostChats.find(chat=>String(chat.chat_id)===promoPostChatId)?.title || 'выбранном сообществе'}</div>
-            <div className="queue-detail-actions">
-              <button className="secondary-button" onClick={()=>setPromoPostStep('select')}>Назад</button>
-              <button className="approve-button" disabled={!promoPostText.trim() || promoPostPublishing} onClick={publishPromoPost}>{promoPostPublishing ? <LoaderCircle className="spin" size={15}/> : <Send size={15}/>} Опубликовать</button>
-            </div>
-          </>}
-          {promoPostStep === 'done' && <>
-            <h2>Пост опубликован!</h2>
-            <p>Готово — публикация отправлена в выбранное Telegram-сообщество.</p>
-            <div className="promo-post-benefit"><b>{promoPostResult?.chat_title || 'Публикация отправлена'}</b><span>Теперь подписчики смогут перейти в Bendor-X и поддержать твоё сообщество.</span></div>
-            <div className="queue-detail-actions">
-              {promoPostResult?.message_url && <a className="approve-button" href={promoPostResult.message_url} target="_blank" rel="noreferrer">Посмотреть пост <ExternalLink size={15}/></a>}
-              <button className="secondary-button" onClick={()=>setPromoPostOpen(false)}>Готово</button>
-            </div>
-          </>}
-        </section>
-      </div>}
-      {promotionOpen && <div className="modal-backdrop" onClick={()=>setPromotionOpen(false)}>
-        <section className="promotion-modal" onClick={(e)=>e.stopPropagation()}>
-          <button className="modal-close" onClick={()=>setPromotionOpen(false)} aria-label="Закрыть"><X size={18}/></button>
-          <div className="eyebrow"><Star size={13}/> ПРОДВИЖЕНИЕ ЗА TELEGRAM STARS</div>
-          <h2>Разместить баннер на главной</h2>
-          <p className="promotion-modal-copy">'Выберите своё опубликованное сообщество и срок продвижения.'</p>
-          {!initData ? <TelegramGate/> : <>
-            <label>Моё сообщество</label>
-            <select className="promotion-select" value={promotionCommunityId} onChange={(e)=>setPromotionCommunityId(e.target.value)}>
-              <option value="">Выберите опубликованное сообщество</option>
-              {myCommunities.filter(item=>item.status==='approved').map(item=><option key={item.id} value={item.id}>{item.title}</option>)}
-            </select>
-            <label>Срок размещения</label>
-            <div className="promotion-duration-row">{[['1','1 день','50'],['3','3 дня','120'],['7','7 дней','250']].map(([value,label,price])=><button type="button" key={value} className={promotionDuration===value?'active':''} onClick={()=>setPromotionDuration(value)}><span>{label}</span><b>{price} ⭐</b></button>)}</div>
-            {!myCommunities.some(item=>item.status==='approved') && <p className="promotion-modal-copy">Сначала добавьте сообщество и дождитесь одобрения модератора. После этого оно появится здесь.</p>}
-            <button className="primary-button full" onClick={startPromotionPurchase} disabled={promotionPurchasing || !promotionCommunityId || !myCommunities.some(item=>Number(item.id)===Number(promotionCommunityId) && item.status==='approved')}>{promotionPurchasing ? 'Создаём счёт…' : <>Оплатить {({1:50,3:120,7:250})[Number(promotionDuration)]} <Star size={15} fill="currentColor"/></>}</button>
-          </>}
-        </section>
-      </div>}
-      {editingPublication && editDraft && <div className="modal-backdrop edit-community-backdrop" onClick={()=>!editSubmitting && setEditingPublication(null)}>
-        <section className="edit-community-modal" onClick={(e)=>e.stopPropagation()}>
-          <button className="modal-close" type="button" onClick={()=>setEditingPublication(null)} aria-label="Закрыть"><X size={18}/></button>
-          <div className="eyebrow">РЕДАКТИРОВАНИЕ СООБЩЕСТВА</div>
-          <h2>Обновить профиль</h2>
-          <p className="edit-community-intro">{editingPublication.is_admin_edit ? 'Администратор может обновить профиль напрямую. Изменения сразу появятся в каталоге, а действие попадёт в историю и отчётную группу.' : 'Изменения сначала проверит модератор. До одобрения прежняя версия останется в каталоге, а голоса и рейтинг сохранятся.'}</p>
-          <form onSubmit={submitCommunityEdit}>
-            <label>Название сообщества</label>
-            <input required maxLength={80} value={editDraft.title} onChange={(e)=>setEditDraft((current)=>({...current,title:e.target.value}))}/>
-            <label>Описание</label>
-            <textarea rows={4} maxLength={500} value={editDraft.description} onChange={(e)=>setEditDraft((current)=>({...current,description:e.target.value}))} placeholder="Расскажи о сообществе"/>
-            <label>Ссылка на сайт <small>(необязательно, только HTTPS)</small></label>
-            <input type="url" inputMode="url" value={editDraft.website_url || ''} onChange={(e)=>setEditDraft((current)=>({...current,website_url:e.target.value}))} placeholder="https://example.com"/>
-            <small className="field-hint">После одобрения изменений в карточке появится кнопка «Открыть сайт».</small>
-            <label>Тип сообщества</label>
-            <div className="choice-row">
-              <button type="button" className={editDraft.kind === 'channel' ? 'chosen' : ''} onClick={()=>setEditDraft((current)=>({...current,kind:'channel'}))}>Канал</button>
-              <button type="button" className={editDraft.kind !== 'channel' ? 'chosen' : ''} onClick={()=>setEditDraft((current)=>({...current,kind:'group'}))}>Группа / чат</button>
-            </div>
-            <label>Категории <small>(от 1 до 3)</small></label>
-            <div className="edit-category-grid">
-              {categories.map((item)=><label className={'edit-category-option ' + (editDraft.category_ids.includes(Number(item.id)) ? 'selected' : '')} key={item.id}>
-                <input type="checkbox" checked={editDraft.category_ids.includes(Number(item.id))} onChange={()=>setEditDraft((current)=>{
-                  const exists=current.category_ids.includes(Number(item.id));
-                  if(exists) return {...current,category_ids:current.category_ids.filter((id)=>id!==Number(item.id))};
-                  if(current.category_ids.length>=3) { notify('Можно выбрать не более трёх категорий.'); return current; }
-                  return {...current,category_ids:[...current.category_ids,Number(item.id)]};
-                })}/>
-                <span>{item.icon || '•'} {item.title}</span>
-              </label>)}
-            </div>
-            {editingPublication.is_admin_edit && <><label>Причина изменения (обязательно)</label><textarea rows={2} maxLength={500} value={adminEditReason} onChange={(e)=>setAdminEditReason(e.target.value)} placeholder="Например: исправление ошибочного описания"/></>}
-            <label>Фотография сообщества</label>
-            <div className="edit-avatar-row">
-              <div className="edit-avatar-preview">{editImagePreview ? <img src={editImagePreview} alt="Предпросмотр"/> : avatarUrl(editingPublication) ? <img src={avatarUrl(editingPublication)} alt="Текущая фотография"/> : (editDraft.title || '?').slice(0,1).toUpperCase()}</div>
-              <div><input type="file" accept="image/*" onChange={(e)=>{const next=e.target.files?.[0] || null;setEditImageFile(next);setEditImagePreview(next ? URL.createObjectURL(next) : '');}}/><small>JPG, PNG или WEBP · до 8 МБ</small></div>
-            </div>
-            <div className="edit-community-actions">
-              <button type="button" className="secondary-button" disabled={editSubmitting} onClick={()=>setEditingPublication(null)}>Отмена</button>
-              <button type="submit" className="primary-button" disabled={editSubmitting || (editingPublication.is_admin_edit && adminEditReason.trim().length < 3)}>{editSubmitting ? <><LoaderCircle className="spin" size={15}/> Сохраняем…</> : editingPublication.is_admin_edit ? <><Check size={15}/> Сохранить изменения</> : <><Send size={15}/> Отправить на модерацию</>}</button>
-            </div>
-          </form>
-        </section>
-      </div>}
+      <PromoPostWizard
+        open={promoPostOpen} setOpen={setPromoPostOpen} step={promoPostStep} setStep={setPromoPostStep}
+        community={promoPostCommunity} loading={promoPostLoading} start={startPromoPost}
+        chats={promoPostChats} chooseChat={choosePromoPostChat} chatId={promoPostChatId}
+        text={promoPostText} setText={setPromoPostText} publishing={promoPostPublishing}
+        publish={publishPromoPost} result={promoPostResult}
+      />
+      <PromotionPurchaseModal
+        open={promotionOpen} setOpen={setPromotionOpen} initData={initData}
+        communityId={promotionCommunityId} setCommunityId={setPromotionCommunityId}
+        communities={myCommunities} duration={promotionDuration} setDuration={setPromotionDuration}
+        purchasing={promotionPurchasing} startPurchase={startPromotionPurchase}
+      />
+      <EditCommunityModal
+        editing={editingPublication} draft={editDraft} setDraft={setEditDraft}
+        submitting={editSubmitting} setEditing={setEditingPublication} submit={submitCommunityEdit}
+        categories={categories} notify={notify} adminReason={adminEditReason} setAdminReason={setAdminEditReason}
+        imagePreview={editImagePreview} avatarUrl={avatarUrl} setImageFile={setEditImageFile} setImagePreview={setEditImagePreview}
+      />
       {selectedQueueItem && <div className="modal-backdrop queue-detail-backdrop" onClick={()=>setSelectedQueueItem(null)}>
         <section className="queue-detail-modal" onClick={(e)=>e.stopPropagation()}>
           <button className="modal-close" onClick={()=>setSelectedQueueItem(null)} aria-label="Закрыть"><X size={18}/></button>
