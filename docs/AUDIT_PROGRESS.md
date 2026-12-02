@@ -165,3 +165,11 @@ Production `api_rate_limits` сейчас содержит 45 строк (~80 kB
 - Коммиты изменений: migration `e363254cc18e61abc082e1c38c16bed39a1d9901`, handler `096bfbe98cd157176d0459557068598093b6390b`, test `47e985fcb29c119227dff88c30a855df99644ec0`.
 - CI run `46835728631` для актуального head `47e985fcb29c119227dff88c30a855df99644ec0` находится в `in_progress`; ждать финального статуса, не заявлять успех.
 - Следующий конкретный шаг: получить результат CI; если clean migration reset и unit tests зелёные, добавить/выполнить runtime SQL test для rollback/commit уведомления. Затем продолжить аудит/перестройку SQL-функций, не меняя rate-limit product semantics. AUDIT-016 остаётся только задачей согласования production migration drift, а не разрешением менять лимиты.
+
+
+## Дополнение к контрольной точке — runtime SQL test и CI (2 декабря 2026)
+
+- Создан `supabase/tests/report_resolution_atomic_notification.test.sql` (pgTAP): проверка forced notification failure с rollback статуса жалобы и community action; затем успешный resolve с ровно одной in-app notification.
+- В `.github/workflows/refactor-check.yml` добавлен запуск `supabase test db` после `supabase db reset --local`.
+- Предыдущий CI run `46835854050` упал не из-за кода: `supabase/setup-cli@v1` не смог получить latest release из-за GitHub API rate limit. CLI закреплён на версии `3.5.0`; актуальный run для commit `b981d318eb05d39a110bff746566e510499805a9` — `46836159591`, на момент записи в процессе.
+- Следующий шаг: проверить финальный статус `46836159591` и особенно `Run database regression tests`. При ошибке исправить SQL test/CI по фактическому логу; после зелёного результата продолжить аудит/перестройку следующих базовых модулей. Product rate-limit semantics не менять.
