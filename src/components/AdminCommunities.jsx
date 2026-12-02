@@ -5,7 +5,7 @@ import { EmptyState } from './AppStates.jsx';
 
 export default function AdminCommunities({ data, actions }) {
   const { adminCommunityCounts, adminCommunityTab, adminCommunityQuery, filteredAdminItems } = data;
-  const { setAdminCommunityTab, setAdminCommunityQuery, loadAdmin, openAdminCommunity, adminFreeze, adminRestore, adminDelete, adminPurge, avatarUrl } = actions;
+  const { setAdminCommunityTab, setAdminCommunityQuery, loadAdmin, openAdminCommunity, adminFreeze, adminRestore, adminDelete, adminPurge, avatarUrl, notify } = actions;
 
   return (
     <section className="admin-communities-section">
