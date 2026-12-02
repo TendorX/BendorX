@@ -33,6 +33,9 @@ import EditCommunityModal from './components/EditCommunityModal.jsx';
 import RejectModal from './components/RejectModal.jsx';
 import ModerationActionModals from './components/ModerationActionModals.jsx';
 import SupportAdminModal from './components/SupportAdminModal.jsx';
+import QueueDetailModal from './components/QueueDetailModal.jsx';
+import CommunityDetailModal from './components/CommunityDetailModal.jsx';
+import CommunityReportModal from './components/CommunityReportModal.jsx';
 import { BootLoader, EmptyState, Metric, SubscriptionGate, TelegramGate } from './components/AppStates.jsx';
 import { telegramLink, isTelegramDestination, parseTelegramLink } from './utils/telegram.js';
 import useHomeData from './hooks/useHomeData.js';
@@ -1901,168 +1904,30 @@ export default function App() {
         categories={categories} notify={notify} adminReason={adminEditReason} setAdminReason={setAdminEditReason}
         imagePreview={editImagePreview} avatarUrl={avatarUrl} setImageFile={setEditImageFile} setImagePreview={setEditImagePreview}
       />
-      {selectedQueueItem && <div className="modal-backdrop queue-detail-backdrop" onClick={()=>setSelectedQueueItem(null)}>
-        <section className="queue-detail-modal" onClick={(e)=>e.stopPropagation()}>
-          <button className="modal-close" onClick={()=>setSelectedQueueItem(null)} aria-label="Закрыть"><X size={18}/></button>
-          {selectedQueueItem.type === 'report' ? <>
-            <div className="eyebrow">ЖАЛОБА НА СООБЩЕСТВО · №{selectedQueueItem.report_id || selectedQueueItem.id}</div>
-            <div className="queue-channel-preview">
-              {selectedQueueItem.avatar_path ? <img src={`${CFG.url}/storage/v1/object/public/community-media/${selectedQueueItem.avatar_path}`} alt={`Фотография сообщества ${selectedQueueItem.title}`}/> : <div className="queue-channel-preview-fallback">{(selectedQueueItem.title || '?').slice(0,1).toUpperCase()}</div>}
-              <div><h2>{selectedQueueItem.title}</h2><small>{selectedQueueItem.username ? '@' + selectedQueueItem.username : 'Telegram-сообщество'}</small></div>
-            </div>
-            <span className="status status-report">Жалоба ожидает рассмотрения</span>
-            <div className="queue-detail-section">
-              <h3><CircleAlert size={16}/> Причина жалобы</h3>
-              <b>{selectedQueueItem.category_label || selectedQueueItem.category || 'Не указана'}</b>
-              <p>{selectedQueueItem.report_description || 'Дополнительное описание не указано.'}</p>
-            </div>
-            <div className="queue-detail-grid">
-              <div><small>Сообщество №</small><b>{selectedQueueItem.community_id}</b></div>
-              <div><small>Получена</small><b>{selectedQueueItem.at ? new Date(selectedQueueItem.at).toLocaleString('ru-RU') : 'Дата не указана'}</b></div>
-            </div>
-            <div className="queue-detail-section">
-              <h3><Send size={16}/> Telegram-сообщество</h3>
-              <b className="queue-detail-username">@{selectedQueueItem.username || 'username не указан'}</b>
-              <button className="secondary-button full" disabled={!selectedQueueItem.username} onClick={()=>openTelegram(selectedQueueItem.username)}>Открыть сообщество в Telegram <ExternalLink size={15}/></button>
-            </div>
-            <div className="queue-detail-section queue-sender-section">
-              <h3><Users size={16}/> Кто отправил жалобу</h3>
-              <div className="queue-sender-card">
-                <span className="queue-sender-avatar">{selectedQueueItem.reporter_photo_url ? <img src={selectedQueueItem.reporter_photo_url} alt="" referrerPolicy="no-referrer"/> : (selectedQueueItem.reporter || 'П').slice(0,1).toUpperCase()}</span>
-                <span><b>{selectedQueueItem.reporter || 'Пользователь Telegram'}</b><small>{selectedQueueItem.reporter_username ? '@' + String(selectedQueueItem.reporter_username).replace(/^@/,'') : 'Telegram username не указан'}</small>{selectedQueueItem.reporter_tid && <small>ID: {selectedQueueItem.reporter_tid}</small>}</span>
-              </div>
-              <button className="secondary-button full" disabled={!selectedQueueItem.reporter_username && !selectedQueueItem.reporter_tid} onClick={()=>openTelegramUser(selectedQueueItem.reporter_username,selectedQueueItem.reporter_tid)}>Открыть профиль отправителя <ExternalLink size={15}/></button>
-            </div>
-            {canModerate && <>
-              <div className="queue-detail-section report-review-comment">
-                <h3><MessageCircle size={16}/> Комментарий модератора <small>необязательно</small></h3>
-                <textarea value={reportReviewComment} maxLength={500} onChange={(e)=>setReportReviewComment(e.target.value)} placeholder="Добавь пояснение к решению, если нужно…" />
-                <span>{reportReviewComment.length}/500</span>
-              </div>
-              <div className="queue-detail-actions">
-                <button className="approve-button" onClick={()=>{setReportActionItem(selectedQueueItem);setReportActionChoice('none');setReportActionReason('');setSelectedQueueItem(null);}}><Check size={16}/> Принять жалобу</button>
-                <button className="reject-button" onClick={()=>resolveCommunityReport(selectedQueueItem,'dismissed')}><X size={16}/> Отклонить жалобу</button>
-              </div>
-            </>}
-          </> : <>
-          <div className="eyebrow">{selectedQueueItem.type === "edit" ? "ИЗМЕНЕНИЕ ПРОФИЛЯ" : "ЗАЯВКА НА МОДЕРАЦИЮ"} · №{selectedQueueItem.id}</div>
-          <div className="queue-channel-preview">
-            {selectedQueueItem.avatar_path
-              ? <img src={`${CFG.url}/storage/v1/object/public/community-media/${selectedQueueItem.avatar_path}`} alt={`Фотография канала ${selectedQueueItem.title}`} />
-              : <div className="queue-channel-preview-fallback">{(selectedQueueItem.title || '?').slice(0, 1).toUpperCase()}</div>}
-            <div><h2>{selectedQueueItem.title}</h2><small>{selectedQueueItem.username ? '@' + selectedQueueItem.username : 'Telegram-сообщество'}</small></div>
-          </div>
-          <span className="status status-pending">{selectedQueueItem.type === 'edit' ? 'Изменение опубликованного профиля' : 'На модерации'}</span>
-          {selectedQueueItem.type === 'edit' && <div className="queue-edit-comparison">
-            <div className="queue-edit-version"><small>ТЕКУЩАЯ ВЕРСИЯ</small>{selectedQueueItem.current?.avatar_path && <img className="queue-edit-avatar" src={CFG.url + '/storage/v1/object/public/community-media/' + selectedQueueItem.current.avatar_path} alt="Текущий аватар"/>}<b>{selectedQueueItem.current?.title}</b><p>{selectedQueueItem.current?.description || 'Описание не добавлено.'}</p></div>
-            <div className="queue-edit-version proposed"><small>ПРЕДЛОЖЕННЫЕ ИЗМЕНЕНИЯ</small>{selectedQueueItem.proposed?.avatar_path && <img className="queue-edit-avatar" src={CFG.url + '/storage/v1/object/public/community-media/' + selectedQueueItem.proposed.avatar_path} alt="Новый аватар"/>}<b>{selectedQueueItem.proposed?.title}</b><p>{selectedQueueItem.proposed?.description || 'Описание не добавлено.'}</p><small>Категории: {(selectedQueueItem.proposed?.category_ids || []).map((id) => categoryLabel(id, categories)).join(', ')}</small></div>
-          </div>}
-          <div className="queue-detail-section">
-            <h3><FileText size={16}/> {selectedQueueItem.type === 'edit' ? 'Описание текущего профиля' : 'Описание'}</h3>
-            <p>{selectedQueueItem.description || 'Отправитель не добавил описание.'}</p>
-          </div>
-          <div className="queue-detail-grid">
-            <div><small>Категория</small><b>{selectedQueueItem.category || 'Не указана'}</b></div>
-            <div><small>Тип сообщества</small><b>{['channel','telegram_channel'].includes(String(selectedQueueItem.kind || '').toLowerCase()) ? 'Канал' : ['supergroup','group','chat'].includes(String(selectedQueueItem.kind || '').toLowerCase()) ? 'Группа / чат' : 'Тип не указан'}</b></div>
-            <div><small>Отправлено</small><b>{selectedQueueItem.at ? new Date(selectedQueueItem.at).toLocaleString('ru-RU') : 'Дата не указана'}</b></div>
-            <div><small>Теги</small><b>{Array.isArray(selectedQueueItem.tags) && selectedQueueItem.tags.length ? selectedQueueItem.tags.join(', ') : 'Нет тегов'}</b></div>
-          </div>
-          <div className="queue-detail-section">
-            <h3><Send size={16}/> Telegram-сообщество</h3>
-            <b className="queue-detail-username">@{selectedQueueItem.username || 'username не указан'}</b>
-            <button className="secondary-button full" disabled={!selectedQueueItem.username} onClick={()=>openTelegram(selectedQueueItem.username)}>Открыть канал в Telegram <ExternalLink size={15}/></button>
-          </div>
-          <div className="queue-detail-section queue-sender-section">
-            <h3><Users size={16}/> Кто отправил заявку</h3>
-            <div className="queue-sender-card">
-              <span className="queue-sender-avatar">{selectedQueueItem.owner_photo_url ? <img src={selectedQueueItem.owner_photo_url} alt="" referrerPolicy="no-referrer"/> : (selectedQueueItem.owner || 'П').slice(0,1).toUpperCase()}</span>
-              <span><b>{selectedQueueItem.owner || 'Пользователь Telegram'}</b><small>{selectedQueueItem.owner_username ? '@' + String(selectedQueueItem.owner_username).replace(/^@/,'') : 'Telegram username не указан'}</small>{selectedQueueItem.owner_tid && <small>ID: {selectedQueueItem.owner_tid}</small>}</span>
-            </div>
-            <button className="secondary-button full" disabled={!selectedQueueItem.owner_username && !selectedQueueItem.owner_tid} onClick={()=>openTelegramUser(selectedQueueItem.owner_username,selectedQueueItem.owner_tid)}>Открыть профиль отправителя <ExternalLink size={15}/></button>
-            {!selectedQueueItem.owner_username && !selectedQueueItem.owner_tid && <p className="queue-profile-hint">Данные профиля появятся после применения SQL-миграции в Supabase.</p>}
-          </div>
-          {canModerate && <div className="queue-detail-actions">
-            <button className="approve-button" onClick={()=>selectedQueueItem.type === 'edit' ? moderateEdit(selectedQueueItem,'approved') : moderate(selectedQueueItem,'approved')}><Check size={16}/> {selectedQueueItem.type === 'edit' ? 'Применить изменения' : 'Одобрить заявку'}</button>
-            <button className="reject-button" onClick={()=>{setRejecting(selectedQueueItem);setSelectedQueueItem(null);setRejectReason('');}}><X size={16}/> Отклонить</button>
-          </div>}
-
-          </>}
-        </section>
-      </div>}
-      {details && <div className="modal-backdrop" onClick={()=>setDetails(null)}><section className={`detail-modal card-theme-${CARD_THEMES.some((theme) => theme.id === details.card_theme) ? details.card_theme : 'default'} ${details.is_admin_preview ? 'admin-community-detail-modal' : ''} ${avatarUrl(details) ? 'detail-modal-art' : ''}`} style={avatarUrl(details) ? {'--community-art': `url("${avatarUrl(details)}")`} : undefined} onClick={(e)=>e.stopPropagation()}><div className="detail-modal-top-actions">
-          {!details.is_admin_preview && <button className="modal-report" type="button" onClick={openCommunityReport} aria-label="Пожаловаться на сообщество" title="Пожаловаться"><CircleAlert size={18}/></button>}
-          <button className="modal-close" onClick={()=>setDetails(null)} aria-label="Закрыть"><X size={18}/></button>
-        </div><div className="detail-modal-scroll"><div className="detail-avatar">{avatarUrl(details)?<img src={avatarUrl(details)} alt=""/>:(details.title||'?').slice(0,1)}</div><div className="eyebrow">{categoryNames(details, categories)}</div><h2>{details.title}</h2><p className="detail-username">@{details.username}</p><p>{details.description || 'Описание не добавлено.'}</p><div className="detail-stats"><Metric icon={Trophy} value={fmt(details.rank)} label="Место"/><Metric icon={ThumbsUp} value={fmt(details.votes)} label="Голоса"/><Metric icon={Flame} value={`+${fmt(details.growth)}`} label="За неделю"/></div>{details.is_admin_preview ? <><div className="admin-detail-status"><span className={`status status-${details.status}`}>{STATUS[details.status]?.[0] || details.status}</span>{details.admin_action_reason && <small>Причина последнего действия: {details.admin_action_reason}</small>}</div>
-          <section className="admin-owner-verified-panel">
-          <div className="admin-owner-verified-copy">
-            <b>Владелец подтверждён</b>
-            <small>{details.owner_verified ? "Права владельца подтверждены" : "Подтверждение не пройдено"}</small>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={Boolean(details.owner_verified)}
-            aria-label="Владелец подтверждён"
-            className={`admin-owner-verified-switch ${details.owner_verified ? "is-active" : ""}`}
-            disabled={ownerVerifiedSaving || !["master_admin", "admin"].includes(me?.role)}
-            onClick={() => setAdminOwnerVerified(details, !details.owner_verified)}
-          ><span/></button>
-        </section>
-        <section className="admin-insights-panel">
-            <div className="admin-insights-heading"><b>Статистика и история</b><button type="button" className="text-action" onClick={()=>openAdminCommunity(details)}><RefreshCw size={13}/> Обновить</button></div>
-            {adminInsightsLoading ? <small className="admin-insights-muted">Загружаем данные…</small> : adminInsights ? <>
-              <div className="admin-insights-grid">
-                <div><b>{fmt(adminInsights.clicks_all)}</b><small>Переходы всего</small></div>
-                <div><b>{fmt(adminInsights.clicks_week)}</b><small>Переходы за 7 дней</small></div>
-                <div><b>{fmt(adminInsights.votes_all)}</b><small>Голоса</small></div>
-                <div><b>{fmt(adminInsights.reports_count)}</b><small>Жалобы</small></div>
-              </div>
-              <div className="admin-history-list"><b>Последние действия</b>
-                {adminInsights.history?.length ? adminInsights.history.map((entry)=><div className="admin-history-item" key={entry.id}><span>{entry.label}</span><small>{entry.at ? new Date(entry.at).toLocaleString('ru-RU') : 'Дата неизвестна'}{entry.actor ? ' · '+entry.actor : ''}</small>{entry.reason && <small>Причина: {entry.reason}</small>}</div>) : <small className="admin-insights-muted">История пока пустая.</small>}
-              </div>
-            </> : <small className="admin-insights-muted">Не удалось загрузить статистику.</small>}
-          </section>
-          <div className="detail-actions admin-detail-actions"><button className="primary-button" onClick={()=>openCommunityTelegram(details)}>Открыть в Telegram <ExternalLink size={15}/></button>{!details.deleted_at && details.status !== 'deleted' && <button className="secondary-button" onClick={()=>openAdminEdit(details)}><Pencil size={15}/> Редактировать</button>}{(details.status === 'frozen' || details.status === 'deleted' || details.deleted_at) && <button className="approve-button" onClick={()=>adminRestore(details)}>Восстановить</button>}{!details.deleted_at && details.status === 'approved' && <button className="secondary-button" onClick={()=>adminFreeze(details)}>Заморозить</button>}{!details.deleted_at && details.status !== 'deleted' && <button className="secondary-button" onClick={()=>adminDelete(details)}>В архив</button>}{(details.deleted_at || details.status === 'deleted') && <button className="reject-button" onClick={()=>adminPurge(details)}>Удалить окончательно</button>}</div></> : <div className="detail-actions"><button className="primary-button" onClick={()=>changeVote(details.id)}>{votedIds.has(Number(details.id))?'Отменить голос':'Проголосовать'}</button><button className="secondary-button" onClick={()=>openCommunityTelegram(details)}>Открыть в Telegram <ExternalLink size={15}/></button>{details.website_url && <button className="secondary-button website-detail-button" onClick={()=>openExternalSite(details.website_url)}><ExternalLink size={15}/> Открыть сайт</button>}<button className={`secondary-button favorite-detail-button ${favoriteIds.has(Number(details.id)) ? 'favorite-selected' : ''}`} onClick={()=>changeFavorite(details.id)}><Bookmark size={16}/>{favoriteIds.has(Number(details.id))?'Убрать из избранного':'Добавить в избранное'}</button></div>}</div></section></div>}
-      {reportOpen && details && <div className="modal-backdrop report-modal-backdrop" onClick={()=>!reportSubmitting && setReportOpen(false)}>
-        <section className="report-modal" onClick={(e)=>e.stopPropagation()}>
-          <button className="modal-close" type="button" onClick={()=>setReportOpen(false)} disabled={reportSubmitting} aria-label="Закрыть"><X size={18}/></button>
-          {reportMode === 'choose' ? <>
-            <div className="eyebrow"><CircleAlert size={14}/> СООБЩЕСТВО</div>
-            <h2>Что Вы хотите сделать?</h2>
-            <p className="report-intro">{details.title}</p>
-            <div className="report-choice-list">
-              <button type="button" className="report-choice-card report-choice-owner" onClick={startOwnerCommunityRequest}>
-                <span className="report-choice-icon"><ShieldCheck size={21}/></span>
-                <span className="report-choice-copy"><b>Я владелец сообщества</b><small>Сообщество опубликовано без моего разрешения. Хочу подтвердить свои права.</small></span>
-                <ChevronRight size={18}/>
-              </button>
-              <button type="button" className="report-choice-card report-choice-complaint" onClick={()=>setReportMode('report')}>
-                <span className="report-choice-icon"><Flag size={21}/></span>
-                <span className="report-choice-copy"><b>Пожаловаться на сообщество</b><small>Сообщить о спаме, мошенничестве или нарушении правил.</small></span>
-                <ChevronRight size={18}/>
-              </button>
-            </div>
-          </> : <>
-            <button type="button" className="report-back-button" onClick={()=>setReportMode('choose')} disabled={reportSubmitting}><ChevronLeft size={15}/> Назад</button>
-            <div className="eyebrow"><CircleAlert size={14}/> ЖАЛОБА НА СООБЩЕСТВО</div>
-            <h2>Что не так с этим сообществом?</h2>
-            <p className="report-intro">{details.title}</p>
-            <form onSubmit={submitCommunityReport}>
-              <label htmlFor="report-category">Причина жалобы</label>
-              <select id="report-category" value={reportCategory} onChange={(e)=>setReportCategory(e.target.value)}>
-                {REPORT_CATEGORIES.map(([value,label])=><option key={value} value={value}>{label}</option>)}
-              </select>
-              {reportCategory === 'other' && <>
-                <label htmlFor="report-reason">Опишите проблему</label>
-                <textarea id="report-reason" rows={4} maxLength={500} value={reportReason} onChange={(e)=>setReportReason(e.target.value)} placeholder="Расскажите, что именно нарушает правила…"/>
-                <small className="report-counter">{reportReason.length}/500</small>
-              </>}
-              <button type="submit" className="reject-button full" disabled={reportSubmitting || (reportCategory === 'other' && reportReason.trim().length < 3)}>{reportSubmitting ? <><LoaderCircle className="spin" size={15}/> Отправляем…</> : <><Send size={15}/> Отправить жалобу</>}</button>
-            </form>
-            <p className="report-footnote">Жалоба поступит модераторам. Сообщество не будет удалено автоматически.</p>
-          </>}
-        </section>
-      </div>}
+      <QueueDetailModal
+        selectedQueueItem={selectedQueueItem} setSelectedQueueItem={setSelectedQueueItem} CFG={CFG}
+        canModerate={canModerate} reportReviewComment={reportReviewComment} setReportReviewComment={setReportReviewComment}
+        setReportActionItem={setReportActionItem} setReportActionChoice={setReportActionChoice} setReportActionReason={setReportActionReason}
+        resolveCommunityReport={resolveCommunityReport} categories={categories} categoryLabel={categoryLabel}
+        openTelegram={openTelegram} openTelegramUser={openTelegramUser} moderateEdit={moderateEdit} moderate={moderate}
+        setRejecting={setRejecting} setRejectReason={setRejectReason}
+      />
+      <CommunityDetailModal
+        details={details} setDetails={setDetails} CARD_THEMES={CARD_THEMES} avatarUrl={avatarUrl}
+        categories={categories} categoryNames={categoryNames} fmt={fmt} STATUS={STATUS}
+        ownerVerifiedSaving={ownerVerifiedSaving} me={me} setAdminOwnerVerified={setAdminOwnerVerified}
+        adminInsightsLoading={adminInsightsLoading} adminInsights={adminInsights} openAdminCommunity={openAdminCommunity}
+        openCommunityTelegram={openCommunityTelegram} openAdminEdit={openAdminEdit} adminRestore={adminRestore}
+        adminFreeze={adminFreeze} adminDelete={adminDelete} adminPurge={adminPurge}
+        votedIds={votedIds} changeVote={changeVote} openExternalSite={openExternalSite}
+        favoriteIds={favoriteIds} changeFavorite={changeFavorite}
+      />
+      <CommunityReportModal
+        reportOpen={reportOpen} details={details} reportSubmitting={reportSubmitting} setReportOpen={setReportOpen}
+        reportMode={reportMode} setReportMode={setReportMode} startOwnerCommunityRequest={startOwnerCommunityRequest}
+        reportCategory={reportCategory} setReportCategory={setReportCategory} reportReason={reportReason}
+        setReportReason={setReportReason} submitCommunityReport={submitCommunityReport}
+      />
       <RejectModal rejecting={rejecting} setRejecting={setRejecting} rejectReason={rejectReason} setRejectReason={setRejectReason} moderateEdit={moderateEdit} moderate={moderate}/>
       <ModerationActionModals reportActionItem={reportActionItem} setReportActionItem={setReportActionItem} reportActionChoice={reportActionChoice} setReportActionChoice={setReportActionChoice} reportActionReason={reportActionReason} setReportActionReason={setReportActionReason} resolveCommunityReport={resolveCommunityReport} communityAction={communityAction} setCommunityAction={setCommunityAction} communityActionReason={communityActionReason} setCommunityActionReason={setCommunityActionReason} communityActionSaving={communityActionSaving} submitCommunityAction={submitCommunityAction}/>
       <SupportAdminModal open={supportAdminOpen} selectedId={supportAdminSelectedId} setSelectedId={setSupportAdminSelectedId} setOpen={setSupportAdminOpen} replyDraft={supportAdminReplyDraft} setReplyDraft={setSupportAdminReplyDraft} unread={supportAdminUnread} view={supportAdminView} setView={setSupportAdminView} tickets={supportAdminTickets} loadAdmin={loadAdmin} notify={notify} openTicket={openAdminSupportTicket} canManage={canManage} replyTicket={replyAdminSupportTicket} sending={supportAdminSending} setStatus={setAdminSupportStatus}/>
