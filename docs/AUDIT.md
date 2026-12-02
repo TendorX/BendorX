@@ -449,3 +449,14 @@ Read-only каталог production функций показал:
 - `tx_categories` остаётся SECURITY DEFINER с `search_path = public, pg_temp` в production, но PR уже содержит исправление в ещё не применённой миграции `20261201110000_harden_tx_categories.sql`.
 
 Статус: ACL просмотрен read-only; явного лишнего публичного SECURITY DEFINER endpoint кроме ожидаемых read-only RPC не обнаружено. У trigger functions можно дополнительно отозвать PUBLIC/anon/authenticated EXECUTE для least privilege, но это не подтверждённая уязвимость. Production не изменялся.
+
+
+### AUDIT-018 — сверка восстановления возврата Telegram Stars с актуальным Bot API
+
+Проверена функция `findRefundInStarHistory` в `supabase/functions/bot-webhook/payments.ts` по актуальной официальной документации Telegram Bot API 10.5 (22 ноября 2026):
+- Telegram указывает, что `StarTransaction.id` для refund transaction совпадает с ID исходной транзакции и для входящего платежа совпадает с `SuccessfulPayment.telegram_payment_charge_id`;
+- исходящий возврат имеет `receiver`, а тип `user` и `receiver.user.id` позволяют проверить, что Stars возвращены именно нужному пользователю;
+- текущая реализация ищет совпадение исходного charge ID и user ID; это соответствует документированному контракту;
+- при истечении lease код не вызывает `refundStarPayment` повторно, а только сверяет историю; после 10 000 транзакций результат fail-closed как `refund_unknown` с ручной сверкой.
+
+Вывод: конкретно проверенный механизм reconciliation не содержит обнаруженного несоответствия Telegram Bot API. Из-за лимита сканирования старые операции могут перейти в ручную проверку, но это безопаснее риска повторного возврата. Цены, лимиты и бизнес-правила не менялись.
