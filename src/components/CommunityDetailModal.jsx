@@ -2,7 +2,7 @@ import React from 'react';
 import { Bookmark, CircleAlert, ExternalLink, Flame, Pencil, RefreshCw, ThumbsUp, Trophy, X } from 'lucide-react';
 import { Metric } from './AppStates.jsx';
 
-export default function CommunityDetailModal({ details, setDetails, CARD_THEMES, avatarUrl, categories, categoryNames, fmt, STATUS, ownerVerifiedSaving, me, setAdminOwnerVerified, adminInsightsLoading, adminInsights, openAdminCommunity, openCommunityTelegram, openAdminEdit, adminRestore, adminFreeze, adminDelete, adminPurge, votedIds, changeVote, openExternalSite, favoriteIds, changeFavorite }) {
+export default function CommunityDetailModal({ details, setDetails, CARD_THEMES, avatarUrl, categories, categoryNames, fmt, STATUS, ownerVerifiedSaving, me, setAdminOwnerVerified, adminInsightsLoading, adminInsights, openAdminCommunity, openCommunityTelegram, openAdminEdit, adminRestore, adminFreeze, adminDelete, adminPurge, votedIds, changeVote, openExternalSite, favoriteIds, changeFavorite, openCommunityReport }) {
   return (
     <>
       {details && <div className="modal-backdrop" onClick={()=>setDetails(null)}><section className={`detail-modal card-theme-${CARD_THEMES.some((theme) => theme.id === details.card_theme) ? details.card_theme : 'default'} ${details.is_admin_preview ? 'admin-community-detail-modal' : ''} ${avatarUrl(details) ? 'detail-modal-art' : ''}`} style={avatarUrl(details) ? {'--community-art': `url("${avatarUrl(details)}")`} : undefined} onClick={(e)=>e.stopPropagation()}><div className="detail-modal-top-actions">
