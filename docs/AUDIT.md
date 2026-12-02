@@ -630,3 +630,14 @@ Production migration ledger содержит 41 применённую запи�
 - Production запросы были только read-only SELECT. Ни одна migration не применялась; production данные и настройки не менялись.
 - До создания migration file необходимо получить локальный checkout и использовать штатную команду Supabase CLI `supabase migration new`; ручное придумывание migration filename запрещено правилами проекта/skill.
 - Требуемые runtime tests: атомарный UPSERT/window reset; TX429 при превышении; отсутствие увеличения счётчика после rollback; vote trigger на 30/час; favorite INSERT/DELETE на 60/час; rollback бизнес-операции при превышении; проверка RLS, table ACL, function EXECUTE ACL и trigger installation.
+
+
+## Дополнение AUDIT-016 — orphan trigger function
+
+Полная инвентаризация действующих production triggers выявила функцию `public.tx_limit_community_submit()` с атрибутами `SECURITY DEFINER` и фиксированным `search_path = public, pg_temp`. Тело функции вызывает `tx_rate_limit_consume('submit', NEW.owner_tid, 5, 86400)`, однако действующего trigger, который вызывает эту функцию, в production нет.
+
+Действующие rate-limit triggers по-прежнему только два:
+- `votes.trg_limit_vote` → `tx_limit_vote()`;
+- `favorites.trg_limit_favorite` → `tx_limit_favorite()`.
+
+**Не добавлять trigger для `tx_limit_community_submit()`** при восстановлении tracked migration chain: это активировало бы ранее не действовавший лимит подачи сообществ (5/сутки) и изменило бы подтверждённое production-поведение. Функцию можно сохранить как неиспользуемый исторический объект либо отдельно согласовать её удаление/назначение; в рамках восстановления rate-limit drift не менять.

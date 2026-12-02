@@ -1,14 +1,16 @@
+import { useCallback } from 'react';
+
 /** Поиск сотрудников, загрузка списка и изменение ролей персонала. */
 export default function useStaffManagement({
   api, notify, initData, me, staffQuery, setStaffQuery, setStaffResult,
   setStaffMembers, setStaffLoading, setStaffSaving, loadMe,
 }) {
-  const loadStaff = async () => {
+  const loadStaff = useCallback(async () => {
     if (!initData || me?.role !== 'master_admin') return;
     setStaffLoading(true);
     try { setStaffMembers(await api('staff_list') || []); }
     finally { setStaffLoading(false); }
-  };
+  }, [api, initData, me?.role, setStaffLoading, setStaffMembers]);
 
   const searchStaff = async () => {
     if (!staffQuery.trim()) return notify('Введи Telegram ID или username.');
