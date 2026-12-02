@@ -152,20 +152,6 @@ export async function handleCommunityReportsAction(
       };
       const actionLine = status === "resolved" ? actionLabels[action] : "";
 
-      if (Number.isSafeInteger(reporterTid) && reporterTid > 0) {
-        const notificationTitle = status === "resolved" ? "Жалоба принята" : "Жалоба отклонена";
-        const notificationBody = [
-          "Ваша жалоба №" + resolved.id + " на сообщество «" + communityTitle + "» рассмотрена.",
-          "Решение: " + (status === "resolved" ? "жалоба принята" : "жалоба отклонена") + ".",
-          ...(actionLine ? ["Действие: " + actionLine + "."] : []),
-          ...(actionComment ? ["Обоснование действия: " + actionComment] : []),
-          ...(reviewComment ? ["Комментарий модератора: " + reviewComment] : []),
-        ].join(" ");
-        const { error: notificationInsertError } = await db.from("notifications").insert({
-          tid: reporterTid, title: notificationTitle, body: notificationBody,
-        });
-        if (notificationInsertError) console.warn("Community report in-app notification failed", notificationInsertError.code);
-      }
 
       if (Number.isSafeInteger(reporterTid) && reporterTid > 0) {
         const userMessage = [
