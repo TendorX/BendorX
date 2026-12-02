@@ -1,4 +1,5 @@
 import React from 'react';
+import { Plus } from 'lucide-react';
 
 export default function PromotionSlots({ rows, fmt, avatarUrl, onAdd, onOpen }) {
   const activeRows = rows.filter(row=>["active","pending"].includes(row.status)).sort((a,b)=>(Number(a.slot_number)||999)-(Number(b.slot_number)||999));
@@ -10,7 +11,7 @@ export default function PromotionSlots({ rows, fmt, avatarUrl, onAdd, onOpen }) 
           const slot=index+1;
           const row=activeRows.find(item=>Number(item.slot_number)===slot)||(!activeRows.some(item=>Number(item.slot_number)>0)&&activeRows[index])||null;
           if(!row) return <button type="button" className="promotion-admin-slot promotion-admin-slot-empty" key={slot} onClick={onAdd}>
-            <span className="promotion-admin-slot-plus"><span aria-hidden="true">＋</span></span><b>Место {slot}</b><small>Добавить рекламу</small>
+            <span className="promotion-admin-slot-plus"><Plus size={27}/></span><b>Место {slot}</b><small>Добавить рекламу</small>
           </button>;
           const title=row.community?.title||row.channel_title||"Сообщество";
           const end=row.ends_at?new Date(row.ends_at):null;
