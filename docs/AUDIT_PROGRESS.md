@@ -105,3 +105,11 @@ GitHub Actions run `46715130069` для commit `47ee3e15c1c413d1d882a77a6a798043
 - Следующий конкретный шаг: подготовить локальный checkout и Supabase CLI, затем через `supabase migration new` создать миграцию, восстанавливающую согласованный rate-limit механизм (таблица, constraints/indexes, RLS/ACL, функции и triggers), не меняя текущие лимиты 30 голосов/час и 60 действий избранного/час. Добавить runtime SQL tests для insert, повторной активации, превышения лимита, delete/insert favorites и rollback при TX429. До появления локального checkout/CLI не создавать migration filename вручную.
 - После этого продолжить каталог SECURITY DEFINER и проверку оставшихся функций с `search_path = public, pg_temp`, затем notification outbox для `tx_resolve_report`, storage lifecycle и frontend scenario audit.
 - Merge, deploy, production migrations и изменение Telegram webhook остаются запрещены без отдельного явного разрешения пользователя.
+
+
+### Дополнение к SQL-аудиту — 2 декабря 2026
+
+- Проверен production EXECUTE ACL всех функций схемы public. Публично доступные SECURITY DEFINER RPC ограничены четырьмя ожидаемыми read-only функциями: `tx_catalog`, `tx_categories`, `tx_leaderboard`, `tx_media`.
+- Две promotion trigger functions имеют EXECUTE через PUBLIC, но не являются SECURITY DEFINER и не могут вызываться как обычные SQL-функции; у `anon`, `authenticated` и `service_role` нет CREATE на public. Подтверждённого пути эксплуатации через search_path не найдено.
+- CI run `46830938031` для head `74ce7192985d967915aa57f927c4b183d1375924` завершился успешно, включая unit tests и clean local DB migration apply.
+- Следующий шаг остаётся конкретным: воспроизвести недостающие rate-limit объекты в новой штатно созданной миграции и добавить runtime SQL-проверки. В текущей среде нет локального checkout/Supabase CLI, сетевой clone из контейнера недоступен; поэтому миграционный файл вручную не создавался и production не менялся.
