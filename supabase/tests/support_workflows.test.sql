@@ -113,20 +113,17 @@ select throws_ok(
 );
 
 select lives_ok(
-  $query$do $body$
-    declare
-      i integer;
-    begin
-      for i in 1..5 loop
-        perform public.tx_support_create(
-          900000000000006,
-          'Тестовый запрос ' || i,
-          'technical',
-          'Описание тестового обращения ' || i
-        );
-      end loop;
-    end;
-  $body$query$,
+  $sql$
+    select array_agg(
+      public.tx_support_create(
+        900000000000006,
+        'Тестовый запрос ' || i,
+        'technical',
+        'Описание тестового обращения ' || i
+      )
+    )
+    from generate_series(1, 5) as generated(i)
+  $sql$,
   'a user can create five active support tickets'
 );
 
