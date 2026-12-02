@@ -22,6 +22,7 @@ import AddCommunityPage from './components/AddCommunityPage.jsx';
 import HomePage from './components/HomePage.jsx';
 import StaffManagement from './components/StaffManagement.jsx';
 import ModerationQueue from './components/ModerationQueue.jsx';
+import AdminMetrics from './components/AdminMetrics.jsx';
 import { BootLoader, EmptyState, Metric, SubscriptionGate, TelegramGate } from './components/AppStates.jsx';
 import { telegramLink, isTelegramDestination, parseTelegramLink } from './utils/telegram.js';
 import useHomeData from './hooks/useHomeData.js';
@@ -1766,7 +1767,7 @@ export default function App() {
     <>
       <PageHeader eyebrow="УПРАВЛЕНИЕ ПЛАТФОРМОЙ" title="Панель управления" subtitle="Управление платформой, персоналом, публикациями и заявками." action={<button className="icon-button" onClick={()=>loadAdmin().catch(e=>notify(e.message))}><RefreshCw size={17}/></button>}/>
       {!initData ? <TelegramGate/> : !isStaff ? <EmptyState text="У этой учётной записи нет доступа к панели управления."/> : <div className="admin-page">
-        <div className="metric-grid admin-metrics">{[['Пользователи',stats?.users],['Онлайн 24 ч.',stats?.active24h],['На модерации',stats?.pending],['Голосов',stats?.votes]].map(([label,value])=><div className="admin-stat" key={label}><b>{fmt(value)}</b><small>{label}</small></div>)}</div>
+        <AdminMetrics stats={stats} fmt={fmt} />
         <button type="button" className="admin-support-launch" onClick={()=>{setSupportAdminOpen(true);loadAdmin().catch(err=>notify(err.message));}}>
           <span className="admin-support-launch-icon"><Headset size={20}/></span>
           <span><b>Техподдержка</b><small>Обращения пользователей и история переписок</small></span>
