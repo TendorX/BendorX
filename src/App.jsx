@@ -8,6 +8,7 @@ import {
   SlidersHorizontal, Sparkles, Dices, Star, ThumbsUp, Trash2, Trophy, Users, X, Pencil, CircleAlert
 } from 'lucide-react';
 import PromotionCarousel from './components/PromotionCarousel.jsx';
+import CommunityCard from './components/CommunityCard.jsx';
 import { BootLoader, EmptyState, Metric, SubscriptionGate, TelegramGate } from './components/AppStates.jsx';
 import { telegramLink, isTelegramDestination, parseTelegramLink } from './utils/telegram.js';
 import useHomeData from './hooks/useHomeData.js';
@@ -1477,38 +1478,7 @@ export default function App() {
   });
 
   const avatarUrl = (item) => { const path = media[item.id] || item.avatar_path; return path ? `${CFG.url}/storage/v1/object/public/community-media/${path}` : ''; };
-
-  const CommunityCard = ({ item, compact = false, badge = '', featured = false }) => (
-    <article className={`community-card ${compact ? 'compact' : ''} ${featured ? 'featured-promotion-card' : ''} card-theme-${CARD_THEMES.some((theme) => theme.id === item.card_theme) ? item.card_theme : 'default'} ${item.card_emoji ? 'has-card-emoji' : ''} ${avatarUrl(item) ? 'community-card-art' : ''}`} style={avatarUrl(item) ? {'--community-art': `url("${avatarUrl(item)}")`} : undefined}>
-      {item.card_emoji && <div className="community-emoji-pattern" aria-hidden="true">{Array.from({length:12},(_,i)=><span key={i} className={`emoji-mark emoji-mark-${i+1}`}>{item.card_emoji}</span>)}</div>}
-      <button className="community-main" onClick={() => featured ? openCommunity(item) : item.is_external_promotion ? openTelegram(item.link || item.username) : openCommunity(item)}>
-        {avatarUrl(item) ? <img className="avatar" src={avatarUrl(item)} alt="" /> : <div className="avatar fallback">{(item.title || '?').slice(0, 1).toUpperCase()}</div>}
-        <span className="community-copy">
-          <strong>{item.title}</strong>
-          {badge && <span className="community-card-badge">{badge}</span>}
-          {!featured && <small>{item.username && !String(item.username).startsWith('priv_') ? `@${item.username}` : 'Закрытое сообщество'} <i>·</i> {categoryNames(item, categories)}</small>}
-          {!compact && <span className="community-description">{item.description || 'Описание пока не добавлено.'}</span>}
-          {!featured && !item.is_external_promotion && <span className="community-meta"><span><ThumbsUp size={13}/>{fmt(item.votes)}</span><span><Flame size={13}/>{fmt(item.growth)} за 7 дней</span></span>}
-        </span>
-      </button>
-      {featured && <div className="featured-actions">
-        <button type="button" className="featured-visit-button" onClick={(event) => {
-          const viewport = event.currentTarget.closest('.promotion-carousel-viewport');
-          if (viewport?.dataset.suppressClick === 'true') {
-            delete viewport.dataset.suppressClick;
-            event.preventDefault();
-            return;
-          }
-          openCommunity(item);
-        }}>Смотреть</button>
-      </div>}
-      {!featured && <div className="community-actions">
-        {!item.is_external_promotion && (voteNoticeIds.has(Number(item.id))
-          ? <span className="vote-button vote-confirmed" role="status">Вы проголосовали</span>
-          : !votedIds.has(Number(item.id)) && <button className="vote-button" onClick={() => changeVote(item.id)}><ThumbsUp size={15}/> Голос</button>)}
-      </div>}
-    </article>
-  );
+  const communityCardProps = { cardThemes: CARD_THEMES, avatarUrl, categories, onOpenCommunity: openCommunity, onOpenTelegram: openTelegram, categoryNames, fmt, voteNoticeIds, votedIds, onVote: changeVote };
 
   const PageHeader = ({ eyebrow, title, subtitle, action }) => {
     const showProfileBack = ['notifications', 'admin', 'support', 'profile-publications', 'profile-votes', 'profile-favorites', 'publication-detail'].includes(tab);
@@ -1543,7 +1513,7 @@ export default function App() {
     <>
       <PromotionCarousel
         slides={promotionSlides}
-        renderCommunityCard={(item) => <CommunityCard item={item} featured />}
+        renderCommunityCard={(item) => <CommunityCard {...communityCardProps} item={item} featured />}
         onOpenPromotion={() => setPromotionOpen(true)}
       />
       <section className={"surprise-section " + (surpriseState.phase !== "idle" ? "is-rolling" : "")}>
@@ -1577,7 +1547,7 @@ export default function App() {
         {query.trim() && <button className="text-action" onClick={()=>{setQuery('');loadPublic({query:'',category:'all',sort:'top'}).catch(err=>notify(err.message));}}>Очистить поиск <X size={14}/></button>}
       </div>
       {homeCommunities.length
-        ? <div className="community-list">{homeCommunities.map(item=><CommunityCard key={item.id} item={item}/>)}</div>
+        ? <div className="community-list">{homeCommunities.map(item=><CommunityCard {...communityCardProps} key={item.id} item={item}/>)}</div>
         : <EmptyState text={query.trim() ? 'По этому запросу ничего не найдено. Попробуй другое название или @username.' : 'Пока нет одобренных сообществ. После модерации каналы появятся здесь.'}/>}
     </>
   );
@@ -1855,7 +1825,7 @@ export default function App() {
 
   const renderMyVotes = () => renderProfileSubpage(
     'votes', 'Мои голосования', 'Сообщества, за которые ты отдавал голос.',
-    <div className="community-list">{votedCommunities.length ? votedCommunities.map((item)=><CommunityCard key={item.id} item={item} compact/>) : <EmptyState text="Ты ещё не голосовал за сообщества."/>}</div>
+    <div className="community-list">{votedCommunities.length ? votedCommunities.map((item)=><CommunityCard {...communityCardProps} key={item.id} item={item} compact/>) : <EmptyState text="Ты ещё не голосовал за сообщества."/>}</div>
   );
 
   const renderMyFavorites = () => renderProfileSubpage(
