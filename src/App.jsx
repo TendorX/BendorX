@@ -13,6 +13,7 @@ import { telegramLink, isTelegramDestination, parseTelegramLink } from './utils/
 import useHomeData from './hooks/useHomeData.js';
 import { STAFF, REPORT_CATEGORIES, STATUS, CARD_THEMES } from './constants/app.js';
 import { fmt } from './utils/format.js';
+import { supportStatusLabel, supportCategoryLabel } from './utils/support.js';
 
 const CFG = window.CFG || {};
 const supabase = CFG.url && CFG.anon ? createClient(CFG.url, CFG.anon, {
@@ -1898,14 +1899,7 @@ export default function App() {
     </>
   );
 
-  const supportStatusLabel = (status) => ({
-    open: 'Ожидает ответа', in_progress: 'В работе', waiting_user: 'Нужен ваш ответ',
-    resolved: 'Решено', closed: 'Закрыто',
-  }[status] || 'Открыто');
-  const supportCategoryLabel = (category) => ({
-    account: 'Аккаунт и вход', community: 'Сообщества и публикации',
-    payments: 'Оплата и продвижение', technical: 'Техническая проблема', other: 'Другое',
-  }[category] || 'Другое');
+
 
   const renderSupport = () => {
     const selected = supportTickets.find((ticket) => Number(ticket.id) === Number(supportSelectedTicketId));
