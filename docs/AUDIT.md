@@ -419,7 +419,7 @@ Supabase health checks вернули пустой список issues. Security
 - `public.tx_limit_vote()` и `public.tx_limit_favorite()`, SECURITY DEFINER;
 - триггер `trg_limit_vote` BEFORE INSERT ON `votes` (30 действий/час) и `trg_limit_favorite` BEFORE INSERT OR DELETE ON `favorites` (60 действий/час).
 
-Ветка `refactor/project-structure` содержит только вызов `tx_rate_limit_consume` внутри `002_repair.sql` в ветке повторной активации ранее отменённого голоса. Определений функции, таблицы, trigger-функций и CREATE TRIGGER в tracked migrations не найдено; `001_init.sql` и `002_repair.sql` просмотрены отдельно. GitHub code search по репозиторию также находит только вызов в `002_repair.sql` и API router, но не миграцию с определением.
+Ветка `refactor/project-structure` содержит только вызов `tx_rate_limit_consume` внутри `002_repair.sql` в ветке повторной активации ранее отменённого голоса. Определений функции, таблицы, trigger-функций и CREATE TRIGGER в tracked migrations не найдено; `001_init.sql` и `002_repair.sql` просмотрены отдельно. В targeted search по коду и просмотре списка tracked migrations не обнаружена миграция с определением; подтверждённый вызов находится в `002_repair.sql`.
 
 Подтверждённые последствия для чистой установки:
 - базовый лимит голосов в `tx_vote` частично реализован подсчётом голосов за последний час, поэтому отсутствие production trigger не означает полного отсутствия vote limit;
@@ -430,3 +430,15 @@ Supabase health checks вернули пустой список issues. Security
 Production функции используют `search_path = public, pg_temp`. В текущей конфигурации `anon`/ `authenticated` не имеют CREATE на `public`, а EXECUTE у rate-limit RPC ограничен; это не доказывает наличие удалённо эксплуатируемого search-path exploit. Однако определения требуют переноса в воспроизводимую миграционную историю и hardening с пустым `search_path` и квалифицированными именами.
 
 Статус: подтверждённый migration drift, исправление не внесено. Следующий шаг — получить локальный checkout/Supabase CLI, создать миграцию штатной командой, воспроизвести production-совместимые объекты на чистой локальной базе и добавить runtime SQL tests для нового голоса, повторной активации и избранного. Не запускать production migrations без отдельного согласования.
+
+
+### AUDIT-017 — проверка публичного EXECUTE и search_path production RPC
+
+Read-only каталог production функций показал:
+- среди публично вызываемых SECURITY DEFINER RPC доступны только `tx_catalog`, `tx_categories`, `tx_leaderboard` и `tx_media`; это ожидаемые публичные read-only endpoints приложения;
+- другие SECURITY DEFINER функции не имеют EXECUTE у `anon`/ `authenticated`; rate-limit RPC доступны только `service_role` и владельцу;
+- `assign_promotion_slot()` и `restore_preempted_promotion()` имеют унаследованный EXECUTE через PUBLIC, но это обычные trigger functions (не SECURITY DEFINER), PostgreSQL не допускает их прямой вызов как обычных функций; фактический запуск — только из триггеров таблицы promotions;
+- `anon`, `authenticated` и `service_role` не имеют CREATE на схему public. Поэтому production функции с `search_path = public, pg_temp` не показали подтверждённого пути подмены объектов через CREATE в public; это не отменяет рекомендации перевести legacy SECURITY DEFINER функции на пустой search_path и квалифицированные имена;
+- `tx_categories` остаётся SECURITY DEFINER с `search_path = public, pg_temp` в production, но PR уже содержит исправление в ещё не применённой миграции `20261201110000_harden_tx_categories.sql`.
+
+Статус: ACL просмотрен read-only; явного лишнего публичного SECURITY DEFINER endpoint кроме ожидаемых read-only RPC не обнаружено. У trigger functions можно дополнительно отозвать PUBLIC/anon/authenticated EXECUTE для least privilege, но это не подтверждённая уязвимость. Production не изменялся.
