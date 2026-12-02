@@ -283,6 +283,27 @@ begin
          resolved_by = p_actor
    where id = v_report.id;
 
+  -- Keep the in-app notification in the same transaction as the moderation decision.
+  -- If notification insertion fails, the report resolution and community action roll back too.
+  insert into public.notifications (tid, title, body)
+  values (
+    v_report.reporter_tid,
+    case when p_status = 'resolved' then 'Жалоба принята' else 'Жалоба отклонена' end,
+    'Ваша жалоба №' || v_report.id || ' на сообщество «' || coalesce(nullif(v_community.title, ''), 'Сообщество') || '» рассмотрена. ' ||
+    'Решение: ' || case when p_status = 'resolved' then 'жалоба принята' else 'жалоба отклонена' end || '.' ||
+    case when p_status = 'resolved' then
+      ' Действие: ' || case coalesce(p_action, 'none')
+        when 'freeze' then 'Сообщество временно заморожено и скрыто из каталога'
+        when 'delete' then 'Сообщество перемещено в архив удалённых. Администратор сможет его восстановить'
+        else 'Сообщество оставлено без изменений'
+      end || '.'
+      else '' end ||
+    case when nullif(btrim(coalesce(p_action_comment, '')), '') is not null
+      then ' Обоснование действия: ' || btrim(p_action_comment) else '' end ||
+    case when nullif(btrim(coalesce(p_comment, '')), '') is not null
+      then ' Комментарий модератора: ' || btrim(p_comment) else '' end
+  );
+
   return jsonb_build_object(
     'id',v_report.id,'community_id',v_report.community_id,'reporter_tid',v_report.reporter_tid,
     'category',v_report.category,'review_comment',nullif(btrim(coalesce(p_comment,'')),''),
