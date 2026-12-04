@@ -51,7 +51,7 @@ export function createAdminCommunityActions({
       title: item.title || '',
       description: item.description || '',
       website_url: item.website_url || '',
-      kind: item.kind === 'channel' ? 'channel' : 'group',
+      kind: item.kind === 'bot' ? 'bot' : item.kind === 'channel' ? 'channel' : 'group',
       category_ids: (item.category_ids || (item.category_id ? [item.category_id] : [])).map(Number),
       avatar_path: item.avatar_path || ''
     });
