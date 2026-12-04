@@ -1,5 +1,5 @@
-import React from 'react';
-import { Grid2X2, Check, ChevronRight, Search, ArrowRight, X } from 'lucide-react';
+import React, { useState } from 'react';
+import { Grid2X2, Check, ChevronRight, Search, ArrowRight, X, Bot, Users } from 'lucide-react';
 
 export default function CatalogPage({
   PageHeader,
@@ -19,48 +19,64 @@ export default function CatalogPage({
   communityCardProps,
   EmptyState,
 }) {
+  const [catalogType, setCatalogType] = useState('communities');
   const commonCategories = filteredCategories.filter(item => !String(item.slug || '').startsWith('bot-'));
   const botCategories = filteredCategories.filter(item => String(item.slug || '').startsWith('bot-'));
+  const activeCategories = catalogType === 'bots' ? botCategories : commonCategories;
+  const visibleItems = (filtered || []).filter(item => {
+    const isBot = String(item.kind || '').toLowerCase() === 'bot';
+    return catalogType === 'bots' ? isBot : !isBot;
+  });
+  const switchCatalogType = (nextType) => {
+    setCatalogType(nextType);
+    selectCatalogCategory('all');
+  };
+  const totalCount = activeCategories.reduce((sum, item) => sum + Number(item.groups || 0), 0);
+  const isAll = category === 'all';
+  const activeTitle = isAll
+    ? (catalogType === 'bots' ? 'Все боты' : 'Все каналы и чаты')
+    : categoryLabel(category, categories);
+
   return (
     <>
-      <PageHeader eyebrow="ПОИСК ПО ТЕМАМ И СООБЩЕСТВАМ" title="Категории" subtitle="Выбери интересующую тему — сообщества откроются сразу."/>
+      <PageHeader eyebrow="ПОИСК ПО ТЕМАМ И СООБЩЕСТВАМ" title="Категории" subtitle="Выбери раздел и интересующую тему."/>
+      <div className="catalog-type-switch" role="tablist" aria-label="Тип публикаций">
+        <button type="button" role="tab" aria-selected={catalogType === 'bots'} className={catalogType === 'bots' ? 'catalog-type-tab active' : 'catalog-type-tab'} onClick={() => switchCatalogType('bots')}>
+          <Bot size={18}/>Боты
+        </button>
+        <button type="button" role="tab" aria-selected={catalogType === 'communities'} className={catalogType === 'communities' ? 'catalog-type-tab active' : 'catalog-type-tab'} onClick={() => switchCatalogType('communities')}>
+          <Users size={18}/>Каналы / чаты
+        </button>
+      </div>
       <div className="categories-picker-head">
-        <div><span className="eyebrow">ТЕМАТИКИ</span><h2>Что тебя интересует?</h2></div>
-        <span className="categories-picker-count">{categories.length} {categoryCountLabel(categories.length)}</span>
+        <div><span className="eyebrow">ТЕМАТИКИ</span><h2>{catalogType === 'bots' ? 'Категории ботов' : 'Категории каналов и чатов'}</h2></div>
+        <span className="categories-picker-count">{activeCategories.length} категорий</span>
       </div>
       <div className="categories-page-grid">
-        <button className={`category-list-item ${category==='all'?'category-list-item-active':''}`} aria-pressed={category==='all'} onClick={()=>selectCatalogCategory('all')}>
+        <button className={`category-list-item ${isAll ? 'category-list-item-active' : ''}`} aria-pressed={isAll} onClick={() => selectCatalogCategory('all')}>
           <span className="category-symbol"><Grid2X2 size={17}/></span>
-          <span className="category-list-copy"><b>Все сообщества</b><small>{fmt(categories.reduce((sum,item)=>sum+Number(item.groups||0),0))} сообществ</small></span>
-          {category==='all' ? <Check size={18}/> : <ChevronRight size={17}/>}
+          <span className="category-list-copy"><b>{catalogType === 'bots' ? 'Все боты' : 'Все каналы и чаты'}</b><small>{fmt(totalCount)} {catalogType === 'bots' ? 'ботов' : 'сообществ'}</small></span>
+          {isAll ? <Check size={18}/> : <ChevronRight size={17}/>}
         </button>
-        {commonCategories.map((item,index)=>(
-          <button className={`category-list-item ${category===String(item.id)?'category-list-item-active':''}`} key={item.id} aria-pressed={category===String(item.id)} onClick={()=>selectCatalogCategory(String(item.id))}>
+        {activeCategories.map((item,index)=>(
+          <button className={`category-list-item ${category===String(item.id) ? 'category-list-item-active' : ''}`} key={item.id} aria-pressed={category===String(item.id)} onClick={()=>selectCatalogCategory(String(item.id))}>
             <span className={`category-symbol tone-${index%6}`}>{item.icon || '✦'}</span>
-            <span className="category-list-copy"><b>{item.title}</b><small>{fmt(item.groups)} сообществ</small></span>
-            {category===String(item.id) ? <Check size={18}/> : <ChevronRight size={17}/>}
-          </button>
-        ))}
-        {botCategories.length > 0 && <div className="categories-picker-head"><div><span className="eyebrow">ОТДЕЛЬНЫЙ РАЗДЕЛ</span><h2>Telegram-боты</h2></div><span className="categories-picker-count">{botCategories.length} категорий</span></div>}
-        {botCategories.map((item,index)=>(
-          <button className={`category-list-item ${category===String(item.id)?'category-list-item-active':''}`} key={item.id} aria-pressed={category===String(item.id)} onClick={()=>selectCatalogCategory(String(item.id))}>
-            <span className={`category-symbol tone-${index%6}`}>{item.icon || '✦'}</span>
-            <span className="category-list-copy"><b>{item.title}</b><small>{fmt(item.groups)} ботов</small></span>
+            <span className="category-list-copy"><b>{item.title}</b><small>{fmt(item.groups)} {catalogType === 'bots' ? 'ботов' : 'сообществ'}</small></span>
             {category===String(item.id) ? <Check size={18}/> : <ChevronRight size={17}/>}
           </button>
         ))}
       </div>
       <div id="catalog-results" className="categories-results-anchor">
         <div className="section-head categories-community-heading">
-          <div><div className="eyebrow">РЕЗУЛЬТАТЫ</div><h2>{category==='all'?'Все сообщества':categoryLabel(category, categories)}</h2></div>
-          {category!=='all' && <button className="text-action" onClick={()=>selectCatalogCategory('all')}>Все категории <X size={14}/></button>}
+          <div><div className="eyebrow">РЕЗУЛЬТАТЫ</div><h2>{activeTitle}</h2></div>
+          {!isAll && <button className="text-action" onClick={()=>selectCatalogCategory('all')}>Все категории <X size={14}/></button>}
         </div>
         <div className="search-box">
           <Search size={18}/>
-          <input value={query} onChange={(e)=>setQuery(e.target.value)} onKeyDown={(e)=>e.key==='Enter'&&loadPublic({query:e.target.value,category,sort:'top'}).catch(err=>notify(err.message))} placeholder="Поиск сообществ, каналов и @username"/>
+          <input value={query} onChange={(e)=>setQuery(e.target.value)} onKeyDown={(e)=>e.key==='Enter'&&loadPublic({query:e.target.value,category,sort:'top'}).catch(err=>notify(err.message))} placeholder={catalogType === 'bots' ? 'Поиск ботов и @username' : 'Поиск каналов, чатов и @username'}/>
           <button onClick={()=>loadPublic({query,category,sort:'top'}).catch(err=>notify(err.message))}><ArrowRight size={17}/></button>
         </div>
-        {filtered.length ? <div className="community-list categories-community-list">{filtered.map(item=><CommunityCard {...communityCardProps} key={item.id} item={item}/>)}</div> : <EmptyState text="Сообщества не найдены. Попробуй другую категорию или поисковый запрос."/>}
+        {visibleItems.length ? <div className="community-list categories-community-list">{visibleItems.map(item=><CommunityCard {...communityCardProps} key={item.id} item={item}/>)}</div> : <EmptyState text={catalogType === 'bots' ? 'Боты не найдены. Попробуй другую категорию или поисковый запрос.' : 'Каналы и чаты не найдены. Попробуй другую категорию или поисковый запрос.'}/>}
       </div>
     </>
   );
