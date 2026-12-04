@@ -2544,3 +2544,11 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
 .add-category-grid .category-tile b{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;word-break:normal;line-height:1.3}
 .add-category-grid .category-tile small{white-space:normal;line-height:1.25}
 .add-category-grid .category-tile>svg{flex:none;margin-top:2px}
+
+
+/* Переключатель разделов каталога: боты и каналы/чаты */
+.catalog-type-switch{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:18px 0 22px}
+.catalog-type-tab{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:48px;padding:11px 9px;border:1px solid rgba(255,255,255,.12);border-radius:13px;background:rgba(255,255,255,.035);color:#aeb6c5;font-size:13px;font-weight:800;transition:background .18s,border-color .18s,color .18s}
+.catalog-type-tab.active{border-color:rgba(255,205,74,.58);background:linear-gradient(135deg,rgba(255,204,74,.17),rgba(255,204,74,.07));color:#ffdc7a;box-shadow:0 5px 18px rgba(255,190,45,.08)}
+.catalog-type-tab svg{flex:0 0 auto}
+@media(max-width:380px){.catalog-type-tab{font-size:12px;gap:6px;padding:10px 6px}}
