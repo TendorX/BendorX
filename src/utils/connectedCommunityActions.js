@@ -15,6 +15,7 @@ export function createConnectedCommunityActions({
   setAdd,
   parseTelegramLink,
   addLink,
+  addKind,
 }) {
   const loadConnectedCommunities = async () => {
     setConnectedCommunitiesLoading(true);
@@ -62,7 +63,7 @@ export function createConnectedCommunityActions({
     setTelegramInfoLoaded(false);
     setTelegramAvatarLoaded(false);
     try {
-      const info = await api('telegram_preview', { username });
+      const info = await api('telegram_preview', { username, kind: addKind });
       if (requestId !== telegramPreviewRequestRef.current) return;
       setAdd(current => ({
         ...current,
