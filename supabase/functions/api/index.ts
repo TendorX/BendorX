@@ -480,7 +480,7 @@ Deno.serve(async (req: Request) => {
               "Категория: " + categoryList,
               "",
               "Вы подписаны на уведомления об этой тематике.",
-            ].join("\\n");
+            ].join("\n");
             const replyMarkup = {
               inline_keyboard: [[
                 { text: "🚀 Открыть Bendor-X", web_app: { url: "https://tendorx.github.io/BendorX/" } },
