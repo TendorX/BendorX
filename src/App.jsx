@@ -12,6 +12,7 @@ import CommunityCard from './components/CommunityCard.jsx';
 import RatingPage from './components/RatingPage.jsx';
 import PublicationAnalyticsPage from './components/PublicationAnalyticsPage.jsx';
 import SupportPage from './components/SupportPage.jsx';
+import SuggestionsPage from './components/SuggestionsPage.jsx';
 import NotificationsPage from './components/NotificationsPage.jsx';
 import ProfilePage from './components/ProfilePage.jsx';
 import MyPublicationsPage from './components/MyPublicationsPage.jsx';
@@ -214,6 +215,8 @@ export default function App() {
   const [supportAdminView, setSupportAdminView] = useState('active');
   const [supportAdminReplyDraft, setSupportAdminReplyDraft] = useState('');
   const [supportAdminSending, setSupportAdminSending] = useState(false);
+  const [suggestionDraft, setSuggestionDraft] = useState('');
+  const [suggestionSending, setSuggestionSending] = useState(false);
 
   const initData = tg?.initData || '';
   const telegramUser = tg?.initDataUnsafe?.user || null;
@@ -1029,7 +1032,7 @@ export default function App() {
   const communityCardProps = { cardThemes: CARD_THEMES, avatarUrl, categories, onOpenCommunity: openCommunity, onOpenTelegram: openTelegram, categoryNames, fmt, voteNoticeIds, votedIds, onVote: changeVote };
 
   const PageHeader = ({ eyebrow, title, subtitle, action }) => {
-    const showProfileBack = ['notifications', 'admin', 'support', 'profile-publications', 'profile-votes', 'profile-favorites', 'publication-detail'].includes(tab);
+    const showProfileBack = ['notifications', 'admin', 'support', 'suggestions', 'profile-publications', 'profile-votes', 'profile-favorites', 'publication-detail'].includes(tab);
     return (
       <div className={`page-heading ${showProfileBack ? 'page-heading-with-back' : ''}`}>
         {showProfileBack && <button className="icon-button page-back-button" aria-label="Назад в профиль" title="Назад в профиль" onClick={() => setTab(tab === 'publication-detail' ? 'profile-publications' : 'profile')}><ArrowLeft size={19}/></button>}
@@ -1270,6 +1273,22 @@ export default function App() {
   );
 
 
+  const submitImprovementSuggestion = async (event) => {
+    event.preventDefault();
+    const message = suggestionDraft.trim();
+    if (!message || suggestionSending) return;
+    setSuggestionSending(true);
+    try {
+      const result = await api('suggestion_create', { message });
+      setSuggestionDraft('');
+      notify(`Предложение №${result.id} отправлено. Спасибо за помощь в развитии Bendor-X!`);
+      setTab('profile');
+    } catch (err) { notify(err.message || 'Не удалось отправить предложение. Попробуй ещё раз.'); }
+    finally { setSuggestionSending(false); }
+  };
+
+  const renderSuggestions = () => <SuggestionsPage PageHeader={PageHeader} initData={initData} suggestionDraft={suggestionDraft} setSuggestionDraft={setSuggestionDraft} suggestionSending={suggestionSending} submitSuggestion={submitImprovementSuggestion}/>;
+
   const renderSupport = () => (
     <SupportPage
       PageHeader={PageHeader}
@@ -1394,7 +1413,7 @@ export default function App() {
     </>
   );
 
-  const body = tab === 'home' ? renderHome() : tab === 'catalog' ? renderCatalog() : tab === 'add' ? renderAdd() : tab === 'rating' ? renderRating() : tab === 'notifications' ? renderNotifications() : tab === 'support' ? renderSupport() : tab === 'admin' ? renderAdmin() : tab === 'profile-publications' ? renderMyPublications() : tab === 'publication-detail' ? renderPublicationDetail() : tab === 'profile-votes' ? renderMyVotes() : tab === 'profile-favorites' ? renderMyFavorites() : renderProfile();
+  const body = tab === 'home' ? renderHome() : tab === 'catalog' ? renderCatalog() : tab === 'add' ? renderAdd() : tab === 'rating' ? renderRating() : tab === 'notifications' ? renderNotifications() : tab === 'support' ? renderSupport() : tab === 'suggestions' ? renderSuggestions() : tab === 'admin' ? renderAdmin() : tab === 'profile-publications' ? renderMyPublications() : tab === 'publication-detail' ? renderPublicationDetail() : tab === 'profile-votes' ? renderMyVotes() : tab === 'profile-favorites' ? renderMyFavorites() : renderProfile();
   const appContent = subscription?.subscribed ? body : <SubscriptionGate onCheck={() => refresh(true)} checking={refreshing} reason={subscription?.reason} error={error} />;
 
   return (
@@ -1406,7 +1425,7 @@ export default function App() {
         {appContent}
         {(loading || !loaderAnimationDone) && <BootLoader />}
       </main>
-      <nav className={`bottom-nav ${mobileMenu?'nav-open':''}`} style={{'--nav-index': Math.max(0, nav.findIndex(([id]) => tab === id || (id === 'profile' && (tab.startsWith('profile-') || tab === 'publication-detail' || tab === 'support'))))}} aria-label="Основная навигация"><span className="nav-active-indicator" aria-hidden="true"/>{nav.map(([id,Icon,label])=><button key={id} type="button" className={`nav-${id} ${(tab===id || (id==='profile' && (tab.startsWith('profile-') || tab==='publication-detail' || tab==='support')))?'active':''} ${id==='add'?'add-nav':''}`} aria-label={label} aria-current={(tab===id || (id==='profile' && (tab.startsWith('profile-') || tab==='publication-detail' || tab==='support')))?'page':undefined} onClick={()=>{setSelectedQueueItem(null);setReportActionItem(null);setCommunityAction(null);if(id==='home')openHome();else if(id==='catalog')openCategories();else if(id==='profile'){setTab('profile');}else setTab(id);setMobileMenu(false);}}><span className="nav-icon-wrap"><Icon className="nav-icon" size={id==='add'?22:id==='catalog'?20:19} strokeWidth={id==='catalog'?2.8:2}/></span><small>{label}</small></button>)}</nav>
+      <nav className={`bottom-nav ${mobileMenu?'nav-open':''}`} style={{'--nav-index': Math.max(0, nav.findIndex(([id]) => tab === id || (id === 'profile' && (tab.startsWith('profile-') || tab === 'publication-detail' || tab === 'support' || tab === 'suggestions'))))}} aria-label="Основная навигация"><span className="nav-active-indicator" aria-hidden="true"/>{nav.map(([id,Icon,label])=><button key={id} type="button" className={`nav-${id} ${(tab===id || (id==='profile' && (tab.startsWith('profile-') || tab==='publication-detail' || tab==='support' || tab==='suggestions')))?'active':''} ${id==='add'?'add-nav':''}`} aria-label={label} aria-current={(tab===id || (id==='profile' && (tab.startsWith('profile-') || tab==='publication-detail' || tab==='support' || tab==='suggestions')))?'page':undefined} onClick={()=>{setSelectedQueueItem(null);setReportActionItem(null);setCommunityAction(null);if(id==='home')openHome();else if(id==='catalog')openCategories();else if(id==='profile'){setTab('profile');}else setTab(id);setMobileMenu(false);}}><span className="nav-icon-wrap"><Icon className="nav-icon" size={id==='add'?22:id==='catalog'?20:19} strokeWidth={id==='catalog'?2.8:2}/></span><small>{label}</small></button>)}</nav>
       {tab === 'catalog' && showCatalogTopButton && <button type="button" className="catalog-scroll-top" aria-label="Вернуться к категориям" title="Наверх к категориям" onClick={() => document.querySelector('.categories-picker-head')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><ArrowUp size={21}/></button>}
       {toast && <div className="toast-message">{toast}</div>}
       {refreshing && <div className="refresh-indicator"><LoaderCircle className="spin" size={15}/> Обновляем данные</div>}
