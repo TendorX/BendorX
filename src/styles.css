@@ -2595,3 +2595,17 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
 @media(prefers-reduced-motion:reduce){
   .promotion-carousel-dot{transition:none}
 }
+
+
+/* Предложения по улучшению Bendor-X */
+.suggestions-page{display:grid;gap:14px;max-width:680px}
+.suggestions-intro{display:flex;align-items:flex-start;gap:13px;padding:17px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(110deg,#22213a,#1b1e25)}
+.suggestions-intro-icon{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:13px;background:#f1bd6820;color:#f1c979}
+.suggestions-intro>div{min-width:0}.suggestions-intro b{display:block;color:#f0f1f5;font-size:13px}
+.suggestions-intro p{margin:6px 0 0;color:#a6acb9;font-size:12px;line-height:1.6}
+.suggestions-form{display:grid;gap:10px;padding:18px;border:1px solid var(--line);border-radius:17px;background:#1a1d24}
+.suggestions-form label{color:#d7dae2;font-size:12px;font-weight:700}
+.suggestions-form textarea{width:100%;min-height:190px;resize:vertical;padding:13px 14px;border:1px solid var(--line);border-radius:12px;outline:0;background:#13161c;color:#fff;font:inherit;font-size:13px;line-height:1.55}
+.suggestions-form textarea:focus{border-color:#f1bd6880}.suggestions-form textarea::placeholder{color:#727988}
+.suggestions-submit{min-height:46px;margin-top:3px;background:linear-gradient(110deg,#e7bd65,#b88739);color:#17130a;box-shadow:0 8px 22px #c5963a22}
+.suggestions-submit:hover{filter:brightness(1.07)}
