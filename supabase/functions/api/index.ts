@@ -1099,6 +1099,7 @@ Deno.serve(async (req: Request) => {
       case "telegram_preview": {
         const username = cleanText(body.username, 32).replace(/^@/, "").toLowerCase();
         const requestedKind = cleanText(body.kind, 12) === "bot" ? "bot" : "";
+        if (requestedKind === "bot" && !/bot$/i.test(username)) throw new ApiError(400, "Username Telegram-бота должен заканчиваться на bot.");
         const previewCacheKey = username + ":" + requestedKind;
         if (!/^[a-z0-9_]{4,32}$/.test(username)) {
           throw new ApiError(400, "Укажи корректный публичный username Telegram.");
@@ -1357,6 +1358,9 @@ Deno.serve(async (req: Request) => {
           avatar_path: avatar || null,
           website_url: cleanWebsiteUrl(body.website_url),
         };
+        if (submittedEditPayload.kind === "bot" && !/bot$/i.test(String(current.username || "").replace(/^@/, ""))) {
+          throw new ApiError(400, "Username Telegram-бота должен заканчиваться на bot.");
+        }
         data = await rpc("tx_submit_community_edit", {
           p_tid: tid,
           p_community_id: communityId,
@@ -2779,7 +2783,7 @@ Deno.serve(async (req: Request) => {
         const categories = Array.isArray(body.categories) ? [...new Set(body.categories.map((value: unknown) => positiveInteger(value)).filter(Boolean))] : [];
         if (title.length < 2) throw new ApiError(400, "Название должно содержать минимум 2 символа.");
         if (reason.length < 3) throw new ApiError(400, "Укажи причину административного изменения.");
-        if (!["channel", "group", "supergroup"].includes(kind)) throw new ApiError(400, "Некорректный тип сообщества.");
+        if (!["channel", "group", "supergroup", "bot"].includes(kind)) throw new ApiError(400, "Некорректный тип сообщества.");
         if (categories.length < 1 || categories.length > 3) throw new ApiError(400, "Выбери от 1 до 3 категорий.");
         const { data: actor, error: actorError } = await db.from("profiles").select("role,banned,name,username").eq("tid", tid).maybeSingle();
         if (actorError || !actor || actor.banned || !["master_admin", "admin", "moderator"].includes(actor.role)) throw new ApiError(403, "Недостаточно прав");
@@ -2788,6 +2792,7 @@ Deno.serve(async (req: Request) => {
           .eq("id", communityId).maybeSingle();
         if (currentError || !current) throw new ApiError(404, "Сообщество не найдено");
         if (current.deleted_at || current.status === "deleted") throw new ApiError(400, "Сначала восстанови сообщество из архива.");
+        if (kind === "bot" && !/bot$/i.test(String(current.username || "").replace(/^@/, ""))) throw new ApiError(400, "Username Telegram-бота должен заканчиваться на bot.");
         const { data: validCategories, error: categoriesError } = await db.from("categories").select("id").in("id", categories).eq("active", true);
         if (categoriesError || (validCategories ?? []).length !== categories.length) throw new ApiError(400, "Выбрана недействующая категория.");
         const avatarPath = body.avatar_path === undefined ? current.avatar_path : (String(body.avatar_path || "").trim() || null);
