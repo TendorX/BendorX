@@ -1532,6 +1532,10 @@ Deno.serve(async (req: Request) => {
         if (categories.length < 1 || categories.length > 3) {
           throw new ApiError(400, "Выбери от 1 до 3 действующих категорий и попробуй ещё раз.");
         }
+        const submittedUsername = cleanText(body.username, 40).replace(/^@/, "").toLowerCase();
+        if (cleanText(body.kind, 12) === "bot" && !/bot$/.test(submittedUsername)) {
+          throw new ApiError(400, "Username Telegram-бота должен заканчиваться на bot.");
+        }
 
         data = await rpc("tx_submit_multi", {
           p_tid: tid,
