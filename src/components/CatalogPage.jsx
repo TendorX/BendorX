@@ -19,6 +19,8 @@ export default function CatalogPage({
   communityCardProps,
   EmptyState,
 }) {
+  const commonCategories = filteredCategories.filter(item => !String(item.slug || '').startsWith('bot-'));
+  const botCategories = filteredCategories.filter(item => String(item.slug || '').startsWith('bot-'));
   return (
     <>
       <PageHeader eyebrow="ПОИСК ПО ТЕМАМ И СООБЩЕСТВАМ" title="Категории" subtitle="Выбери интересующую тему — сообщества откроются сразу."/>
@@ -32,10 +34,18 @@ export default function CatalogPage({
           <span className="category-list-copy"><b>Все сообщества</b><small>{fmt(categories.reduce((sum,item)=>sum+Number(item.groups||0),0))} сообществ</small></span>
           {category==='all' ? <Check size={18}/> : <ChevronRight size={17}/>}
         </button>
-        {filteredCategories.map((item,index)=>(
+        {commonCategories.map((item,index)=>(
           <button className={`category-list-item ${category===String(item.id)?'category-list-item-active':''}`} key={item.id} aria-pressed={category===String(item.id)} onClick={()=>selectCatalogCategory(String(item.id))}>
             <span className={`category-symbol tone-${index%6}`}>{item.icon || '✦'}</span>
             <span className="category-list-copy"><b>{item.title}</b><small>{fmt(item.groups)} сообществ</small></span>
+            {category===String(item.id) ? <Check size={18}/> : <ChevronRight size={17}/>}
+          </button>
+        ))}
+        {botCategories.length > 0 && <div className="categories-picker-head"><div><span className="eyebrow">ОТДЕЛЬНЫЙ РАЗДЕЛ</span><h2>Telegram-боты</h2></div><span className="categories-picker-count">{botCategories.length} категорий</span></div>}
+        {botCategories.map((item,index)=>(
+          <button className={`category-list-item ${category===String(item.id)?'category-list-item-active':''}`} key={item.id} aria-pressed={category===String(item.id)} onClick={()=>selectCatalogCategory(String(item.id))}>
+            <span className={`category-symbol tone-${index%6}`}>{item.icon || '✦'}</span>
+            <span className="category-list-copy"><b>{item.title}</b><small>{fmt(item.groups)} ботов</small></span>
             {category===String(item.id) ? <Check size={18}/> : <ChevronRight size={17}/>}
           </button>
         ))}
