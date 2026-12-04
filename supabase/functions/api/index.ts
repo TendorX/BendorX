@@ -1128,13 +1128,16 @@ Deno.serve(async (req: Request) => {
           ? chatPayload.result
           : null;
 
-        if (requestedKind === "bot" && chat?.type === "private") chat.type = "bot";
-        if (requestedKind === "bot" && chat && chat.type !== "bot") {
-          throw new ApiError(422, "Эта ссылка не распознана как Telegram-бот. Проверь username бота.");
+        if (requestedKind === "bot") {
+          // getChat не возвращает публичный профиль произвольного стороннего бота:
+          // private-chat объект может содержать только технические поля и пустое описание.
+          // Для ботов всегда читаем публичную карточку t.me, где Telegram показывает
+          // настоящее имя и описание, независимо от результата getChat.
+          chat = null;
         }
 
         // Публичную группу можно предварительно определить и без добавления бота.
-        // Если Bot API отказывает (например, 403), берём открытые метаданные t.me.
+        // Для ботов всегда используем метаданные публичной страницы t.me.
         if (!chat) {
           console.warn(
             "Telegram getChat failed; trying public page fallback",
@@ -1218,6 +1221,9 @@ Deno.serve(async (req: Request) => {
             /^(?:telegram|contact)$/i.test(normalizedPublicTitle);
           if (isGenericContactTitle && !requestedKind) {
             throw new ApiError(422, "Не удалось получить данные этого сообщества. Проверь публичную ссылку Telegram.");
+          }
+          if (requestedKind === "bot" && isGenericContactTitle) {
+            throw new ApiError(422, "Telegram не отдал название бота. Проверь username и попробуй ещё раз.");
           }
 
           const looksLikeChannel = /\bsubscriber/i.test(publicDescription);
