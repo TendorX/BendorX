@@ -1201,7 +1201,7 @@ Deno.serve(async (req: Request) => {
               publicDescription = readMeta("og:description") || readMeta("description") || readMeta("twitter:description") || publicDescription;
               publicImage = readMeta("og:image") || readMeta("twitter:image") || publicImage;
               if (!pageDocumentTitle) {
-                pageDocumentTitle = decodeHtml(html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1] || "").trim();
+                pageDocumentTitle = decodeHtml(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || "").trim();
               }
               if (publicTitle && publicDescription) break;
             } catch (pageError) {
