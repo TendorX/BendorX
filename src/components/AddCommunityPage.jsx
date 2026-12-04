@@ -61,7 +61,7 @@ export default function AddCommunityPage({
             <small className="connected-communities-note">В списке отображаются сообщества, которые бот обнаружил и где Telegram подтвердил твои права администратора. Для закрытого сообщества после выбора вставь пригласительную ссылку t.me/+… — она будет использоваться для перехода из каталога.</small>
           </div>}
         </div>
-        <label>Тип сообщества</label><div className="choice-row"><button type="button" className={add.kind === 'channel' ? 'chosen' : ''} onClick={() => setAdd({...add,kind:'channel'})}>Канал</button><button type="button" className={add.kind === 'group' ? 'chosen' : ''} onClick={() => setAdd({...add,kind:'group'})}>Группа / чат</button><button type="button" className={add.kind === 'bot' ? 'chosen' : ''} onClick={() => setAdd({...add,kind:'bot'})}>Бот</button></div>
+        <label>Тип сообщества</label><div className="choice-row"><button type="button" className={add.kind === 'channel' ? 'chosen' : ''} onClick={() => setAdd({...add,kind:'channel'})}>Канал</button><button type="button" className={add.kind === 'group' ? 'chosen' : ''} onClick={() => setAdd({...add,kind:'group'})}>Группа / чат</button><button type="button" className={add.kind === 'bot' ? 'chosen' : ''} onClick={() => {setConnectedCommunityChatId('');setAdd({...add,kind:'bot'});}}>Бот</button></div>
         <label>Ссылка Telegram</label>
         <div className="telegram-link-loader">
           <input required value={add.link} onChange={(e) => {
