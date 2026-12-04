@@ -1204,10 +1204,10 @@ Deno.serve(async (req: Request) => {
             throw new ApiError(422, "Не удалось получить данные этого сообщества. Проверь публичную ссылку Telegram.");
           }
 
-          const looksLikeChannel = /\\bsubscriber/i.test(publicDescription);
+          const looksLikeChannel = /\bsubscriber/i.test(publicDescription);
           const parsedTitle = publicTitle
-            .replace(/^Telegram:\\s*/i, "")
-            .replace(/^Contact\\s+/i, "")
+            .replace(/^Telegram:\s*/i, "")
+            .replace(/^Contact\s+/i, "")
             .trim();
           chat = {
             title: parsedTitle || "@" + username,
