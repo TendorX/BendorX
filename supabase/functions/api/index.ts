@@ -1200,16 +1200,20 @@ Deno.serve(async (req: Request) => {
             }
           }
 
-          if (!publicTitle || /^(?:telegram|telegram: contact)$/i.test(publicTitle.trim())) {
+          if ((!publicTitle || /^(?:telegram|telegram: contact)$/i.test(publicTitle.trim())) && !requestedKind) {
             throw new ApiError(422, "Не удалось получить данные этого сообщества. Проверь публичную ссылку Telegram.");
           }
 
-          const looksLikeChannel = /\bsubscriber/i.test(publicDescription);
+          const looksLikeChannel = /\\bsubscriber/i.test(publicDescription);
+          const parsedTitle = publicTitle
+            .replace(/^Telegram:\\s*/i, "")
+            .replace(/^Contact\\s+/i, "")
+            .trim();
           chat = {
-            title: publicTitle.replace(/^Telegram:\s*/i, "").trim(),
+            title: parsedTitle || "@" + username,
             description: publicDescription,
             username,
-            type: looksLikeChannel ? "channel" : "supergroup",
+            type: requestedKind === "bot" ? "bot" : looksLikeChannel ? "channel" : "supergroup",
             public_image: publicImage,
           };
         }
