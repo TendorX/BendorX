@@ -1098,17 +1098,19 @@ Deno.serve(async (req: Request) => {
 
       case "telegram_preview": {
         const username = cleanText(body.username, 32).replace(/^@/, "").toLowerCase();
+        const requestedKind = cleanText(body.kind, 12) === "bot" ? "bot" : "";
+        const previewCacheKey = username + ":" + requestedKind;
         if (!/^[a-z0-9_]{4,32}$/.test(username)) {
           throw new ApiError(400, "Укажи корректный публичный username Telegram.");
         }
 
         // Повторное открытие недавно определённого сообщества не расходует лимит.
-        const cachedPreview = telegramPreviewCache.get(username);
+        const cachedPreview = telegramPreviewCache.get(previewCacheKey);
         if (cachedPreview && cachedPreview.expiresAt > Date.now()) {
           data = cachedPreview.data;
           break;
         }
-        if (cachedPreview) telegramPreviewCache.delete(username);
+        if (cachedPreview) telegramPreviewCache.delete(previewCacheKey);
 
         await rpc("tx_rate_limit_consume", {
           p_action: "telegram_preview",
@@ -1124,6 +1126,11 @@ Deno.serve(async (req: Request) => {
         let chat: any = chatPayload?.ok === true && chatPayload?.result
           ? chatPayload.result
           : null;
+
+        if (requestedKind === "bot" && chat?.type === "private") chat.type = "bot";
+        if (requestedKind === "bot" && chat && chat.type !== "bot") {
+          throw new ApiError(422, "Эта ссылка не распознана как Telegram-бот. Проверь username бота.");
+        }
 
         // Публичную группу можно предварительно определить и без добавления бота.
         // Если Bot API отказывает (например, 403), берём открытые метаданные t.me.
@@ -1207,7 +1214,7 @@ Deno.serve(async (req: Request) => {
           };
         }
 
-        if (!["channel", "group", "supergroup"].includes(String(chat.type))) {
+        if (!["channel", "group", "supergroup", "bot"].includes(String(chat.type))) {
           throw new ApiError(422, "Эта ссылка ведёт не на канал или группу Telegram.");
         }
 
@@ -1295,7 +1302,7 @@ Deno.serve(async (req: Request) => {
           title: cleanText(chat.title || "", 80),
           description: cleanText(chat.description || "", 500),
           username: cleanText(chat.username || username, 32),
-          kind: chat.type === "channel" ? "channel" : "group",
+          kind: chat.type === "bot" ? "bot" : chat.type === "channel" ? "channel" : "group",
           avatar_data: avatarData,
         };
 
@@ -1313,7 +1320,7 @@ Deno.serve(async (req: Request) => {
             ? avatarData
             : null,
         };
-        telegramPreviewCache.set(username, {
+        telegramPreviewCache.set(previewCacheKey, {
           expiresAt: Date.now() + TELEGRAM_PREVIEW_CACHE_TTL_MS,
           data: cacheData,
         });
@@ -1367,7 +1374,7 @@ Deno.serve(async (req: Request) => {
               console.error("Edit submission admin notification: community lookup failed", communityError?.code ?? "NOT_FOUND");
             } else {
               const ownerLabel = [displayName, user.username ? `@${cleanText(user.username, 32)}` : ""].filter(Boolean).join(" ");
-              const kindLabel = (value: string) => value === "channel" ? "Канал" : value === "supergroup" ? "Супергруппа" : "Группа / чат";
+              const kindLabel = (value: string) => value === "bot" ? "Бот" : value === "channel" ? "Канал" : value === "supergroup" ? "Супергруппа" : "Группа / чат";
               const changedFields: string[] = [];
               if (String(community.title ?? "") !== submittedEditPayload.title) changedFields.push("название");
               if (String(community.description ?? "") !== submittedEditPayload.description) changedFields.push("описание");
@@ -1581,7 +1588,7 @@ Deno.serve(async (req: Request) => {
         }
 
         // Сохраняем выбранный тип напрямую, даже если RPC tx_submit не записал p_kind.
-        const communityKind = body.kind === "channel" ? "channel" : "group";
+        const communityKind = body.kind === "bot" ? "bot" : body.kind === "channel" ? "channel" : "group";
         const { error: designError, count: designCount } = await db
           .from("communities")
           .update({ card_theme: cardTheme, card_frame: cardFrame, card_emoji: cardEmoji, kind: communityKind, website_url: websiteUrl }, { count: "exact" })
@@ -1617,7 +1624,7 @@ Deno.serve(async (req: Request) => {
             if (submittedError || !submitted) {
               console.error("Admin notification: community lookup failed", submittedError?.code);
             } else {
-              const kindLabel = submitted.kind === "channel" ? "Канал"
+              const kindLabel = submitted.kind === "bot" ? "Бот" : submitted.kind === "channel" ? "Канал"
                 : submitted.kind === "supergroup" ? "Супергруппа" : "Группа / чат";
               const userLabel = [displayName, user.username ? `@${cleanText(user.username, 32)}` : ""]
                 .filter(Boolean).join(" ");
