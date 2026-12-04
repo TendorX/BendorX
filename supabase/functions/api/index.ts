@@ -1171,7 +1171,11 @@ Deno.serve(async (req: Request) => {
           let publicTitle = "";
           let publicDescription = "";
           let publicImage = "";
+          let pageDocumentTitle = "";
 
+          // У страниц Telegram атрибуты meta могут идти в разном порядке.
+          // Собираем данные с обеих публичных страниц, не прекращая поиск
+          // после одного только заголовка: описание часто находится на /s/.
           for (const pageUrl of [
             `https://t.me/${encodeURIComponent(username)}`,
             `https://t.me/s/${encodeURIComponent(username)}`,
@@ -1184,34 +1188,41 @@ Deno.serve(async (req: Request) => {
               if (!pageResponse.ok) continue;
 
               const html = (await pageResponse.text()).slice(0, 2_000_000);
-              const metaTags = html.match(/<meta\b[^>]*>/gi) || [];
+              const metaTags = html.match(/<meta\\b[^>]*>/gi) || [];
               const readMeta = (key: string) => {
                 const tag = metaTags.find((item) =>
                   new RegExp(`(?:property|name)\\s*=\\s*["']${key}["']`, "i").test(item)
                 );
-                return decodeHtml(tag?.match(/content\s*=\s*["']([^"']*)["']/i)?.[1] || "");
+                const contentMatch = tag?.match(/content\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))/i);
+                return decodeHtml(contentMatch?.[1] || contentMatch?.[2] || contentMatch?.[3] || "");
               };
 
-              publicTitle = readMeta("og:title") || publicTitle;
-              publicDescription = readMeta("og:description") || publicDescription;
-              publicImage = readMeta("og:image") || publicImage;
-              if (publicTitle) break;
+              publicTitle = readMeta("og:title") || readMeta("twitter:title") || publicTitle;
+              publicDescription = readMeta("og:description") || readMeta("description") || readMeta("twitter:description") || publicDescription;
+              publicImage = readMeta("og:image") || readMeta("twitter:image") || publicImage;
+              if (!pageDocumentTitle) {
+                pageDocumentTitle = decodeHtml(html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1] || "").trim();
+              }
+              if (publicTitle && publicDescription) break;
             } catch (pageError) {
               console.warn("Telegram public metadata fallback failed", pageError);
             }
           }
 
-          if ((!publicTitle || /^(?:telegram|telegram: contact)$/i.test(publicTitle.trim())) && !requestedKind) {
+          const normalizedPublicTitle = (publicTitle || pageDocumentTitle)
+            .replace(/^Telegram:\\s*/i, "")
+            .replace(/^Contact(?:\\s+|$)/i, "")
+            .trim();
+          const isGenericContactTitle = !normalizedPublicTitle ||
+            /^@?[a-z0-9_]{4,32}$/i.test(normalizedPublicTitle) ||
+            /^(?:telegram|contact)$/i.test(normalizedPublicTitle);
+          if (isGenericContactTitle && !requestedKind) {
             throw new ApiError(422, "Не удалось получить данные этого сообщества. Проверь публичную ссылку Telegram.");
           }
 
-          const looksLikeChannel = /\bsubscriber/i.test(publicDescription);
-          const parsedTitle = publicTitle
-            .replace(/^Telegram:\s*/i, "")
-            .replace(/^Contact(?:\s+|$)/i, "")
-            .trim();
+          const looksLikeChannel = /\\bsubscriber/i.test(publicDescription);
           chat = {
-            title: parsedTitle || "@" + username,
+            title: isGenericContactTitle ? "" : normalizedPublicTitle,
             description: publicDescription,
             username,
             type: requestedKind === "bot" ? "bot" : looksLikeChannel ? "channel" : "supergroup",
