@@ -2555,21 +2555,21 @@ Deno.serve(async (req: Request) => {
           throw new ApiError(500, "Не удалось сохранить предложение. Попробуй ещё раз.");
         }
         const userLabel = cleanText(displayName, 120) || "Пользователь Telegram";
-        const profileLink = username ? `https://t.me/\${username}` : `tg://user?id=\${tid}`;
+        const profileLink = username ? `https://t.me/${username}` : `tg://user?id=${tid}`;
         const sentAt = new Date(suggestion.created_at).toLocaleString("ru-RU", { timeZone: "Europe/Moscow" }) + " МСК";
         await sendAdminReport("improvement_suggestion", [
           "💡 НОВОЕ ПРЕДЛОЖЕНИЕ ПО УЛУЧШЕНИЮ BENDOR-X",
           "",
-          `Обращение №\${suggestion.id}`,
-          `Пользователь: \${userLabel}`,
-          `Username: \${username ? "@" + username : "не указан"}`,
-          `Профиль: \${profileLink}`,
-          `Telegram ID: \${tid}`,
+          `Обращение №${suggestion.id}`,
+          `Пользователь: ${userLabel}`,
+          `Username: ${username ? "@" + username : "не указан"}`,
+          `Профиль: ${profileLink}`,
+          `Telegram ID: ${tid}`,
           "",
           "ТЕКСТ ПРЕДЛОЖЕНИЯ:",
           message,
           "",
-          `Время отправки: \${sentAt}`,
+          `Время отправки: ${sentAt}`,
         ].join("\n"));
         data = { id: suggestion.id, created_at: suggestion.created_at };
         break;
