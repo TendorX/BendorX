@@ -66,14 +66,14 @@ export default function QueueDetailModal({ selectedQueueItem, setSelectedQueueIt
           </div>
           <div className="queue-detail-grid">
             <div><small>Категория</small><b>{selectedQueueItem.category || 'Не указана'}</b></div>
-            <div><small>Тип сообщества</small><b>{['channel','telegram_channel'].includes(String(selectedQueueItem.kind || '').toLowerCase()) ? 'Канал' : ['supergroup','group','chat'].includes(String(selectedQueueItem.kind || '').toLowerCase()) ? 'Группа / чат' : 'Тип не указан'}</b></div>
+            <div><small>Тип сообщества</small><b>{String(selectedQueueItem.kind || '').toLowerCase() === 'bot' ? 'Бот' : ['channel','telegram_channel'].includes(String(selectedQueueItem.kind || '').toLowerCase()) ? 'Канал' : ['supergroup','group','chat'].includes(String(selectedQueueItem.kind || '').toLowerCase()) ? 'Группа / чат' : 'Тип не указан'}</b></div>
             <div><small>Отправлено</small><b>{selectedQueueItem.at ? new Date(selectedQueueItem.at).toLocaleString('ru-RU') : 'Дата не указана'}</b></div>
             <div><small>Теги</small><b>{Array.isArray(selectedQueueItem.tags) && selectedQueueItem.tags.length ? selectedQueueItem.tags.join(', ') : 'Нет тегов'}</b></div>
           </div>
           <div className="queue-detail-section">
             <h3><Send size={16}/> Telegram-сообщество</h3>
             <b className="queue-detail-username">@{selectedQueueItem.username || 'username не указан'}</b>
-            <button className="secondary-button full" disabled={!selectedQueueItem.username} onClick={()=>openTelegram(selectedQueueItem.username)}>Открыть канал в Telegram <ExternalLink size={15}/></button>
+            <button className="secondary-button full" disabled={!selectedQueueItem.username} onClick={()=>openTelegram(selectedQueueItem.username)}>Открыть в Telegram <ExternalLink size={15}/></button>
           </div>
           <div className="queue-detail-section queue-sender-section">
             <h3><Users size={16}/> Кто отправил заявку</h3>
