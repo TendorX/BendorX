@@ -3,6 +3,7 @@ import { Check, LoaderCircle, Send, X } from 'lucide-react';
 
 export default function EditCommunityModal({ editing, draft, setDraft, submitting, setEditing, submit, categories, notify, adminReason, setAdminReason, imagePreview, avatarUrl, setImageFile, setImagePreview }) {
   if (!editing || !draft) return null;
+  const visibleCategories = (categories || []).filter(item => draft.kind === 'bot' ? String(item.slug || '').startsWith('bot-') : !String(item.slug || '').startsWith('bot-'));
   return (
     <div className="modal-backdrop edit-community-backdrop" onClick={()=>!submitting && setEditing(null)}>
       <section className="edit-community-modal" onClick={e=>e.stopPropagation()}>
@@ -20,13 +21,13 @@ export default function EditCommunityModal({ editing, draft, setDraft, submittin
           <small className="field-hint">После одобрения изменений в карточке появится кнопка «Открыть сайт».</small>
           <label>Тип сообщества</label>
           <div className="choice-row">
-            <button type="button" className={draft.kind === 'channel' ? 'chosen' : ''} onClick={()=>setDraft(current=>({...current,kind:'channel'}))}>Канал</button>
-            <button type="button" className={draft.kind === 'group' ? 'chosen' : ''} onClick={()=>setDraft(current=>({...current,kind:'group'}))}>Группа / чат</button>
-            <button type="button" className={draft.kind === 'bot' ? 'chosen' : ''} onClick={()=>setDraft(current=>({...current,kind:'bot'}))}>Бот</button>
+            <button type="button" className={draft.kind === 'channel' ? 'chosen' : ''} onClick={()=>setDraft(current=>({...current,kind:'channel',category_ids:[]}))}>Канал</button>
+            <button type="button" className={draft.kind === 'group' ? 'chosen' : ''} onClick={()=>setDraft(current=>({...current,kind:'group',category_ids:[]}))}>Группа / чат</button>
+            <button type="button" className={draft.kind === 'bot' ? 'chosen' : ''} onClick={()=>setDraft(current=>({...current,kind:'bot',category_ids:[]}))}>Бот</button>
           </div>
           <label>Категории <small>(от 1 до 3)</small></label>
           <div className="edit-category-grid">
-            {categories.map(item=><label className={'edit-category-option ' + (draft.category_ids.includes(Number(item.id)) ? 'selected' : '')} key={item.id}>
+            {visibleCategories.map(item=><label className={'edit-category-option ' + (draft.category_ids.includes(Number(item.id)) ? 'selected' : '')} key={item.id}>
               <input type="checkbox" checked={draft.category_ids.includes(Number(item.id))} onChange={()=>setDraft(current=>{
                 const exists=current.category_ids.includes(Number(item.id));
                 if(exists) return {...current,category_ids:current.category_ids.filter(id=>id!==Number(item.id))};
