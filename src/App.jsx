@@ -13,6 +13,7 @@ import RatingPage from './components/RatingPage.jsx';
 import PublicationAnalyticsPage from './components/PublicationAnalyticsPage.jsx';
 import SupportPage from './components/SupportPage.jsx';
 import SuggestionsPage from './components/SuggestionsPage.jsx';
+import CategorySubscriptionsPage from './components/CategorySubscriptionsPage.jsx';
 import NotificationsPage from './components/NotificationsPage.jsx';
 import ProfilePage from './components/ProfilePage.jsx';
 import MyPublicationsPage from './components/MyPublicationsPage.jsx';
@@ -257,6 +258,7 @@ export default function App() {
     if (searchOpen) { setSearchOpen(false); return; }
     if (mobileMenu) { setMobileMenu(false); return; }
     if (profilePage !== 'main') { setProfilePage('main'); return; }
+    if (tab === 'category-subscriptions') { setTab('profile'); return; }
     if (tab !== 'home') { setTab('home'); setHomeExitArmed(false); return; }
     // On the home screen, first return to the top, then ask for confirmation before exit.
     if (window.scrollY > 8) {
@@ -1287,6 +1289,8 @@ export default function App() {
     finally { setSuggestionSending(false); }
   };
 
+  const renderCategorySubscriptions = () => <CategorySubscriptionsPage PageHeader={PageHeader} TelegramGate={TelegramGate} initData={initData} categories={categories} api={api} notify={notify}/>;
+
   const renderSuggestions = () => <SuggestionsPage PageHeader={PageHeader} initData={initData} suggestionDraft={suggestionDraft} setSuggestionDraft={setSuggestionDraft} suggestionSending={suggestionSending} submitSuggestion={submitImprovementSuggestion}/>;
 
   const renderSupport = () => (
@@ -1413,7 +1417,7 @@ export default function App() {
     </>
   );
 
-  const body = tab === 'home' ? renderHome() : tab === 'catalog' ? renderCatalog() : tab === 'add' ? renderAdd() : tab === 'rating' ? renderRating() : tab === 'notifications' ? renderNotifications() : tab === 'support' ? renderSupport() : tab === 'suggestions' ? renderSuggestions() : tab === 'admin' ? renderAdmin() : tab === 'profile-publications' ? renderMyPublications() : tab === 'publication-detail' ? renderPublicationDetail() : tab === 'profile-votes' ? renderMyVotes() : tab === 'profile-favorites' ? renderMyFavorites() : renderProfile();
+  const body = tab === 'category-subscriptions' ? renderCategorySubscriptions() : tab === 'home' ? renderHome() : tab === 'catalog' ? renderCatalog() : tab === 'add' ? renderAdd() : tab === 'rating' ? renderRating() : tab === 'notifications' ? renderNotifications() : tab === 'support' ? renderSupport() : tab === 'suggestions' ? renderSuggestions() : tab === 'admin' ? renderAdmin() : tab === 'profile-publications' ? renderMyPublications() : tab === 'publication-detail' ? renderPublicationDetail() : tab === 'profile-votes' ? renderMyVotes() : tab === 'profile-favorites' ? renderMyFavorites() : renderProfile();
   const appContent = subscription?.subscribed ? body : <SubscriptionGate onCheck={() => refresh(true)} checking={refreshing} reason={subscription?.reason} error={error} />;
 
   return (
@@ -1425,7 +1429,7 @@ export default function App() {
         {appContent}
         {(loading || !loaderAnimationDone) && <BootLoader />}
       </main>
-      <nav className={`bottom-nav ${mobileMenu?'nav-open':''}`} style={{'--nav-index': Math.max(0, nav.findIndex(([id]) => tab === id || (id === 'profile' && (tab.startsWith('profile-') || tab === 'publication-detail' || tab === 'support' || tab === 'suggestions'))))}} aria-label="Основная навигация"><span className="nav-active-indicator" aria-hidden="true"/>{nav.map(([id,Icon,label])=><button key={id} type="button" className={`nav-${id} ${(tab===id || (id==='profile' && (tab.startsWith('profile-') || tab==='publication-detail' || tab==='support' || tab==='suggestions')))?'active':''} ${id==='add'?'add-nav':''}`} aria-label={label} aria-current={(tab===id || (id==='profile' && (tab.startsWith('profile-') || tab==='publication-detail' || tab==='support' || tab==='suggestions')))?'page':undefined} onClick={()=>{setSelectedQueueItem(null);setReportActionItem(null);setCommunityAction(null);if(id==='home')openHome();else if(id==='catalog')openCategories();else if(id==='profile'){setTab('profile');}else setTab(id);setMobileMenu(false);}}><span className="nav-icon-wrap"><Icon className="nav-icon" size={id==='add'?22:id==='catalog'?20:19} strokeWidth={id==='catalog'?2.8:2}/></span><small>{label}</small></button>)}</nav>
+      <nav className={`bottom-nav ${mobileMenu?'nav-open':''}`} style={{'--nav-index': Math.max(0, nav.findIndex(([id]) => tab === id || (id === 'profile' && (tab.startsWith('profile-') || tab === 'publication-detail' || tab === 'support' || tab === 'suggestions' || tab === 'category-subscriptions'))))}} aria-label="Основная навигация"><span className="nav-active-indicator" aria-hidden="true"/>{nav.map(([id,Icon,label])=><button key={id} type="button" className={`nav-${id} ${(tab===id || (id==='profile' && (tab.startsWith('profile-') || tab==='publication-detail' || tab==='support' || tab==='suggestions')))?'active':''} ${id==='add'?'add-nav':''}`} aria-label={label} aria-current={(tab===id || (id==='profile' && (tab.startsWith('profile-') || tab==='publication-detail' || tab==='support' || tab==='suggestions')))?'page':undefined} onClick={()=>{setSelectedQueueItem(null);setReportActionItem(null);setCommunityAction(null);if(id==='home')openHome();else if(id==='catalog')openCategories();else if(id==='profile'){setTab('profile');}else setTab(id);setMobileMenu(false);}}><span className="nav-icon-wrap"><Icon className="nav-icon" size={id==='add'?22:id==='catalog'?20:19} strokeWidth={id==='catalog'?2.8:2}/></span><small>{label}</small></button>)}</nav>
       {tab === 'catalog' && showCatalogTopButton && <button type="button" className="catalog-scroll-top" aria-label="Вернуться к категориям" title="Наверх к категориям" onClick={() => document.querySelector('.categories-picker-head')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><ArrowUp size={21}/></button>}
       {toast && <div className="toast-message">{toast}</div>}
       {refreshing && <div className="refresh-indicator"><LoaderCircle className="spin" size={15}/> Обновляем данные</div>}
