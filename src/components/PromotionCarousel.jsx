@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
   const trackRef = useRef(null);
@@ -7,6 +7,7 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
   const dragFrameRef = useRef(0);
   const autoplayTimerRef = useRef(0);
   const pendingDeltaRef = useRef(0);
+  const [activeIndex, setActiveIndex] = useState(0);
   const dragRef = useRef({ pointerId: null, startX: 0, startY: 0, startTime: 0, axis: null, dragging: false });
   const loopSlides = useMemo(
     () => slides.length > 1 ? [slides[slides.length - 1], ...slides, slides[0]] : slides,
@@ -20,10 +21,15 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
     track.style.transform = `translate3d(-${nextIndex * 100}%, 0, 0)`;
   };
 
+  const updateActiveIndex = (trackIndex) => {
+    if (slides.length) setActiveIndex(((trackIndex - 1) % slides.length + slides.length) % slides.length);
+  };
+
   const moveTo = (nextIndex) => {
     if (movingRef.current || slides.length <= 1) return;
     movingRef.current = true;
     indexRef.current = nextIndex;
+    updateActiveIndex(nextIndex);
     setTrackPosition(nextIndex, true);
   };
 
@@ -33,13 +39,24 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
     autoplayTimerRef.current = window.setTimeout(() => {
       if (!movingRef.current) moveTo(indexRef.current + 1);
       restartAutoplay();
-    }, 6500);
+    }, 3000);
+  };
+
+  const goToDot = (dotIndex) => {
+    if (slides.length <= 1 || dotIndex === activeIndex) {
+      restartAutoplay();
+      return;
+    }
+    if (movingRef.current) return;
+    moveTo(dotIndex + 1);
+    restartAutoplay();
   };
 
   useEffect(() => {
     const initialIndex = slides.length > 1 ? 1 : 0;
     indexRef.current = initialIndex;
     movingRef.current = false;
+    setActiveIndex(0);
     setTrackPosition(initialIndex, false);
     let secondFrame = 0;
     const firstFrame = window.requestAnimationFrame(() => {
@@ -98,7 +115,6 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
     if (!drag.axis) {
       const absX = Math.abs(delta);
       const absY = Math.abs(deltaY);
-      // Не фиксируем направление из-за первых нескольких пикселей дрожания пальца.
       if (absX > 10 && absX > absY * 1.15) {
         drag.axis = 'horizontal';
         const transform = window.getComputedStyle(track).transform;
@@ -155,10 +171,12 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
     if (shouldChange) {
       const nextIndex = baseIndex + (delta < 0 ? 1 : -1);
       indexRef.current = nextIndex;
+      updateActiveIndex(nextIndex);
       movingRef.current = true;
       setTrackPosition(nextIndex, true);
     } else {
       indexRef.current = baseIndex;
+      updateActiveIndex(baseIndex);
       movingRef.current = true;
       setTrackPosition(baseIndex, true);
     }
@@ -216,6 +234,20 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
             ))}
           </div>
         </div>
+        {slides.length > 1 && (
+          <div className="promotion-carousel-dots" role="tablist" aria-label="Баннеры">
+            {slides.map((slide, dotIndex) => (
+              <button
+                key={slide.promotion_id || slide.id || dotIndex}
+                type="button"
+                className={`promotion-carousel-dot${dotIndex === activeIndex ? ' active' : ''}`}
+                onClick={() => goToDot(dotIndex)}
+                aria-label={`Показать баннер ${dotIndex + 1}`}
+                aria-current={dotIndex === activeIndex ? 'true' : undefined}
+              />
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );
