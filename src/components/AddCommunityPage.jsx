@@ -61,7 +61,7 @@ export default function AddCommunityPage({
             <small className="connected-communities-note">В списке отображаются сообщества, которые бот обнаружил и где Telegram подтвердил твои права администратора. Для закрытого сообщества после выбора вставь пригласительную ссылку t.me/+… — она будет использоваться для перехода из каталога.</small>
           </div>}
         </div>
-        <label>Тип сообщества</label><div className="choice-row"><button type="button" className={add.kind === 'channel' ? 'chosen' : ''} onClick={() => setAdd({...add,kind:'channel'})}>Канал</button><button type="button" className={add.kind === 'group' ? 'chosen' : ''} onClick={() => setAdd({...add,kind:'group'})}>Группа / чат</button></div>
+        <label>Тип сообщества</label><div className="choice-row"><button type="button" className={add.kind === 'channel' ? 'chosen' : ''} onClick={() => setAdd({...add,kind:'channel'})}>Канал</button><button type="button" className={add.kind === 'group' ? 'chosen' : ''} onClick={() => setAdd({...add,kind:'group'})}>Группа / чат</button><button type="button" className={add.kind === 'bot' ? 'chosen' : ''} onClick={() => setAdd({...add,kind:'bot'})}>Бот</button></div>
         <label>Ссылка Telegram</label>
         <div className="telegram-link-loader">
           <input required value={add.link} onChange={(e) => {
@@ -71,19 +71,20 @@ export default function AddCommunityPage({
             if (!privateCommunityChatId) setConnectedCommunityChatId('');
             setAdd(current => ({...current,link:e.target.value,title:telegramInfoLoaded?'':current.title,description:telegramInfoLoaded?'':current.description}));
             if (telegramAvatarLoaded) { setImageFile(null); setImagePreview(''); setTelegramAvatarLoaded(false); }
-          }} placeholder="https://t.me/your_channel или @username"/>
+          }} placeholder={add.kind === 'bot' ? 'https://t.me/your_bot или @username' : 'https://t.me/your_channel или @username'}/>
           <button type="button" className="telegram-fetch-button" onClick={() => fetchTelegramInfo(add.link)} disabled={fetchingTelegramInfo || !parseTelegramLink(add.link)}>
             {fetchingTelegramInfo ? <LoaderCircle className="spin" size={16}/> : <RefreshCw size={16}/>}
             {fetchingTelegramInfo ? 'Загружаем' : 'Повторить'}
           </button>
         </div>
+        {add.kind === 'bot' && <small className="field-hint">Username Telegram-бота должен заканчиваться на <b>bot</b>, например @MyExampleBot. Бот должен быть публичным.</small>}
         {privateCommunityChatId && <small className="telegram-info-success"><ShieldCheck size={13}/> Закрытая группа выбрана. Убедись, что указана её действующая пригласительная ссылка.</small>}
         {fetchingTelegramInfo && <small className="telegram-info-success"><LoaderCircle className="spin" size={13}/> Ссылка распознана — автоматически загружаем данные Telegram…</small>}
         {telegramInfoLoaded && <small className="telegram-info-success"><Check size={13}/> Данные Telegram загружены автоматически — поля ниже можно редактировать.</small>}
         <label>Ссылка на сайт <small>(необязательно)</small></label>
         <input type="url" inputMode="url" value={add.website_url} onChange={(e)=>setAdd(current=>({...current,website_url:e.target.value}))} placeholder="https://example.com"/>
         <small className="field-hint">Добавьте сайт или партнёрскую ссылку. После публикации появится отдельная кнопка «Открыть сайт».</small>
-        <label>Название</label><input required minLength={2} maxLength={80} value={add.title} onChange={(e) => setAdd({...add,title:e.target.value})} placeholder="Название канала или группы"/>
+        <label>Название</label><input required minLength={2} maxLength={80} value={add.title} onChange={(e) => setAdd({...add,title:e.target.value})} placeholder={add.kind === 'bot' ? 'Название Telegram-бота' : 'Название канала или группы'}/>
         <label>Категории <small>от 1 до 3 · выбрано {add.category_ids.length}/3</small></label>
         <div className="add-category-selector">
           <button type="button" className={`add-category-trigger ${addCategoriesOpen ? 'is-open' : ''}`} aria-expanded={addCategoriesOpen} onClick={()=>setAddCategoriesOpen(open=>!open)}>
