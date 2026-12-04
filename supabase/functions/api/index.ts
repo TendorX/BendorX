@@ -714,12 +714,12 @@ Deno.serve(async (req: Request) => {
         }
         if (remaining) chunks.push(remaining);
         for (let index = 0; index < chunks.length; index++) {
-          const telegramResponse = await fetch(`https://api.telegram.org/bot\${verifiedBotToken}/sendMessage`, {
+          const telegramResponse = await fetch(`https://api.telegram.org/bot${verifiedBotToken}/sendMessage`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               chat_id: adminChatId,
-              text: chunks.length > 1 ? `[Часть \${index + 1}/\${chunks.length}]\n\${chunks[index]}` : chunks[index],
+              text: chunks.length > 1 ? `[Часть ${index + 1}/${chunks.length}]\n${chunks[index]}` : chunks[index],
               disable_web_page_preview: true,
             }),
           });
