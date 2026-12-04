@@ -21,7 +21,8 @@ export default function EditCommunityModal({ editing, draft, setDraft, submittin
           <label>Тип сообщества</label>
           <div className="choice-row">
             <button type="button" className={draft.kind === 'channel' ? 'chosen' : ''} onClick={()=>setDraft(current=>({...current,kind:'channel'}))}>Канал</button>
-            <button type="button" className={draft.kind !== 'channel' ? 'chosen' : ''} onClick={()=>setDraft(current=>({...current,kind:'group'}))}>Группа / чат</button>
+            <button type="button" className={draft.kind === 'group' ? 'chosen' : ''} onClick={()=>setDraft(current=>({...current,kind:'group'}))}>Группа / чат</button>
+            <button type="button" className={draft.kind === 'bot' ? 'chosen' : ''} onClick={()=>setDraft(current=>({...current,kind:'bot'}))}>Бот</button>
           </div>
           <label>Категории <small>(от 1 до 3)</small></label>
           <div className="edit-category-grid">
