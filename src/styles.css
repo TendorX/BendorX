@@ -2559,3 +2559,39 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
 .home-kind-switch button.active,.leaderboard-kind-tabs button.active{border-color:rgba(255,205,74,.58);background:linear-gradient(135deg,rgba(255,204,74,.17),rgba(255,204,74,.07));color:#ffdc7a;box-shadow:0 5px 18px rgba(255,190,45,.08)}
 .home-kind-switch svg,.leaderboard-kind-tabs svg{flex:0 0 auto}
 @media(max-width:380px){.home-kind-switch button,.leaderboard-kind-tabs button{font-size:12px;gap:6px;padding:9px 5px}}
+
+
+/* Точки навигации карусели баннеров Bendor-X */
+.promotion-carousel-dots{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  min-height:22px;
+  margin:9px 0 0;
+}
+.promotion-carousel-dot{
+  display:block;
+  width:7px;
+  height:7px;
+  min-width:7px;
+  padding:0;
+  border:0;
+  border-radius:999px;
+  background:rgba(255,255,255,.28);
+  box-shadow:none;
+  cursor:pointer;
+  transition:width .22s ease,background .22s ease,box-shadow .22s ease;
+}
+.promotion-carousel-dot.active{
+  width:20px;
+  background:#f4c84b;
+  box-shadow:0 0 10px rgba(244,200,75,.38);
+}
+.promotion-carousel-dot:focus-visible{
+  outline:2px solid #f4c84b;
+  outline-offset:4px;
+}
+@media(prefers-reduced-motion:reduce){
+  .promotion-carousel-dot{transition:none}
+}
