@@ -866,7 +866,7 @@ export default function App() {
     try {
       const avatar = await uploadAvatar();
       const submission = await api('submit', {
-        username: submitUsername, link: add.link.trim(), website_url: add.website_url.trim(), private_chat_id: isPrivateInvite ? privateCommunityChatId : null, connected_chat_id: connectedCommunityChatId || (isPrivateInvite ? privateCommunityChatId : null), title: add.title.trim(), description: add.description.trim(),
+        username: submitUsername, link: add.link.trim(), website_url: add.website_url.trim(), private_chat_id: isPrivateInvite ? privateCommunityChatId : null, connected_chat_id: add.kind === 'bot' ? null : connectedCommunityChatId || (isPrivateInvite ? privateCommunityChatId : null), title: add.title.trim(), description: add.description.trim(),
         categories: add.category_ids.map(Number), kind: add.kind, card_theme: add.card_theme, card_emoji: null,
         tags: add.tags.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 5).join(','), avatar
       });
@@ -878,7 +878,7 @@ export default function App() {
       await reloadEverything(); setTab('profile-publications');
       const ownerVerificationNotice = submission?.owner_verified
         ? ' Владелец автоматически подтверждён через Telegram.'
-        : connectedCommunityChatId
+        : connectedCommunityChatId && add.kind !== 'bot'
           ? ' Telegram не подтвердил ссылку сообщества, поэтому отметка владельца осталась выключена.'
           : '';
       if (submission?.status === 'approved') {
