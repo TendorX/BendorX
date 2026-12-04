@@ -1358,6 +1358,19 @@ Deno.serve(async (req: Request) => {
           avatar_path: avatar || null,
           website_url: cleanWebsiteUrl(body.website_url),
         };
+        const { data: editCategoryRows, error: editCategoryError } = await db
+          .from("categories").select("id,slug").in("id", categories).eq("active", true);
+        if (editCategoryError || !editCategoryRows || editCategoryRows.length !== categories.length) {
+          throw new ApiError(400, "Выбери действующие категории.");
+        }
+        const hasWrongEditCategoryScope = editCategoryRows.some((item: any) =>
+          (submittedEditPayload.kind === "bot") !== String(item.slug || "").startsWith("bot-")
+        );
+        if (hasWrongEditCategoryScope) {
+          throw new ApiError(400, submittedEditPayload.kind === "bot"
+            ? "Для бота выбери категории из раздела «Категории ботов»."
+            : "Категории ботов можно выбирать только для Telegram-ботов.");
+        }
         if (submittedEditPayload.kind === "bot" && !/bot$/i.test(String(current.username || "").replace(/^@/, ""))) {
           throw new ApiError(400, "Username Telegram-бота должен заканчиваться на bot.");
         }
@@ -1533,7 +1546,21 @@ Deno.serve(async (req: Request) => {
           throw new ApiError(400, "Выбери от 1 до 3 действующих категорий и попробуй ещё раз.");
         }
         const submittedUsername = cleanText(body.username, 40).replace(/^@/, "").toLowerCase();
-        if (cleanText(body.kind, 12) === "bot" && !/bot$/.test(submittedUsername)) {
+        const submissionKind = cleanText(body.kind, 12);
+        const { data: selectedCategoryRows, error: selectedCategoryError } = await db
+          .from("categories").select("id,slug").in("id", categories).eq("active", true);
+        if (selectedCategoryError || !selectedCategoryRows || selectedCategoryRows.length !== categories.length) {
+          throw new ApiError(400, "Выбери действующие категории.");
+        }
+        const hasWrongCategoryScope = selectedCategoryRows.some((item: any) =>
+          (submissionKind === "bot") !== String(item.slug || "").startsWith("bot-")
+        );
+        if (hasWrongCategoryScope) {
+          throw new ApiError(400, submissionKind === "bot"
+            ? "Для бота выбери категории из раздела «Категории ботов»."
+            : "Категории ботов можно выбирать только для Telegram-ботов.");
+        }
+        if (submissionKind === "bot" && !/bot$/.test(submittedUsername)) {
           throw new ApiError(400, "Username Telegram-бота должен заканчиваться на bot.");
         }
 
