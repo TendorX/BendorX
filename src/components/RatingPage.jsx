@@ -1,5 +1,5 @@
 import React from 'react';
-import { ThumbsUp, ExternalLink, LoaderCircle, Crown } from 'lucide-react';
+import { ThumbsUp, ExternalLink, LoaderCircle, Crown, Bot, Users } from 'lucide-react';
 
 export default function RatingPage({
   PageHeader,
