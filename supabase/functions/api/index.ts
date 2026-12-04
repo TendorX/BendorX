@@ -1208,7 +1208,7 @@ Deno.serve(async (req: Request) => {
           const looksLikeChannel = /\bsubscriber/i.test(publicDescription);
           const parsedTitle = publicTitle
             .replace(/^Telegram:\s*/i, "")
-            .replace(/^Contact\s+/i, "")
+            .replace(/^Contact(?:\s+|$)/i, "")
             .trim();
           chat = {
             title: parsedTitle || "@" + username,
