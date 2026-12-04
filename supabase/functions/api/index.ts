@@ -2398,7 +2398,7 @@ Deno.serve(async (req: Request) => {
                   console.warn("Category notification category lookup failed", categoryError.code);
                 } else {
                   const categoryTitles = new Map<number, string>(
-                    (categoryRows || []).map((row: any) => [Number(row.id), cleanText(row.title, 80)])
+                    (categoryRows || []).map((row: any): [number, string] => [Number(row.id), cleanText(row.title, 80)])
                   );
                   const subscribers: any[] = [];
                   for (let offset = 0; offset < 10000; offset += 1000) {
