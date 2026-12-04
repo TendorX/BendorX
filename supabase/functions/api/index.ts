@@ -2177,7 +2177,7 @@ Deno.serve(async (req: Request) => {
               if (moderatorError) {
                 console.warn("Moderation notification: moderator profile unavailable", moderatorError.code);
               }
-              const kindLabel = moderatedCommunity.kind === "channel" ? "канал" : "группу / чат";
+              const kindLabel = moderatedCommunity.kind === "bot" ? "бот" : moderatedCommunity.kind === "channel" ? "канал" : "группу / чат";
               const publicationTitle = cleanText(moderatedCommunity.title, 80);
               const publicationLink = cleanText(moderatedCommunity.username, 40);
               const ownerTid = Number(moderatedCommunity.owner_tid);
@@ -2873,7 +2873,7 @@ Deno.serve(async (req: Request) => {
         const communityTitle = cleanText(frozen?.title || community?.title, 100) || "Сообщество";
         const username = cleanText(community?.username, 40).replace(/^@/, "");
         const communityLink = username ? "https://t.me/" + username : cleanText(community?.link, 200);
-        const kindLabel = community?.kind === "channel" ? "Канал" : community?.kind === "supergroup" ? "Супергруппа" : "Группа / чат";
+        const kindLabel = community?.kind === "bot" ? "Бот" : community?.kind === "channel" ? "Канал" : community?.kind === "supergroup" ? "Супергруппа" : "Группа / чат";
         await sendAdminReport("community_frozen", [
           "🧊 Сообщество заморожено",
           "",
@@ -2904,7 +2904,7 @@ Deno.serve(async (req: Request) => {
         const communityTitle = cleanText(deleted?.title || communityBeforeDelete?.title, 100) || "Сообщество";
         const username = cleanText(communityBeforeDelete?.username, 40).replace(/^@/, "");
         const communityLink = username ? "https://t.me/" + username : cleanText(communityBeforeDelete?.link, 200);
-        const kindLabel = communityBeforeDelete?.kind === "channel" ? "Канал" : communityBeforeDelete?.kind === "supergroup" ? "Супергруппа" : "Группа / чат";
+        const kindLabel = communityBeforeDelete?.kind === "bot" ? "Бот" : communityBeforeDelete?.kind === "channel" ? "Канал" : communityBeforeDelete?.kind === "supergroup" ? "Супергруппа" : "Группа / чат";
         await sendAdminReport("community_archived", [
           "🗑 Сообщество перемещено в архив",
           "",
@@ -3000,7 +3000,7 @@ Deno.serve(async (req: Request) => {
               const communityLink = communityUsername
                 ? "https://t.me/" + communityUsername
                 : cleanText(restoredCommunity.link, 200);
-              const kindLabel = restoredCommunity.kind === "channel" ? "Канал"
+              const kindLabel = restoredCommunity.kind === "bot" ? "Бот" : restoredCommunity.kind === "channel" ? "Канал"
                 : restoredCommunity.kind === "supergroup" ? "Супергруппа" : "Группа / чат";
               const message = [
                 "♻️ Сообщество восстановлено",
