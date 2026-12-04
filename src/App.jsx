@@ -748,6 +748,7 @@ export default function App() {
   const submitCommunityEdit = async (event) => {
     event.preventDefault();
     if (!editingPublication || !editDraft) return;
+    if (editDraft.kind === 'bot' && !/bot$/i.test(String(editingPublication.username || '').replace(/^@/, ''))) return notify('Username Telegram-бота должен заканчиваться на bot.');
     if (editDraft.title.trim().length < 2) return notify('Название должно содержать минимум 2 символа.');
     if (editDraft.description.trim().length > 500) return notify('Описание слишком длинное.');
     if (!editDraft.category_ids.length || editDraft.category_ids.length > 3) return notify('Выбери от 1 до 3 категорий.');
