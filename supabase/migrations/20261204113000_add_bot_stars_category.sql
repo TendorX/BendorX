@@ -1,8 +1,8 @@
--- Add the Bot stars category for Telegram bots.
+-- Add the STARS category for Telegram bots.
 begin;
 
 insert into public.categories (slug, title, icon, sort, active)
-values ('bot-stars', 'Bot stars', '⭐', 300, true)
+values ('bot-stars', 'STARS', '⭐', 300, true)
 on conflict (slug) do update
 set title = excluded.title,
     icon = excluded.icon,
