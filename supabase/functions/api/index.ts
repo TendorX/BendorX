@@ -714,12 +714,12 @@ Deno.serve(async (req: Request) => {
         }
         if (remaining) chunks.push(remaining);
         for (let index = 0; index < chunks.length; index++) {
-          const telegramResponse = await fetch(\`https://api.telegram.org/bot\${verifiedBotToken}/sendMessage\`, {
+          const telegramResponse = await fetch(`https://api.telegram.org/bot\${verifiedBotToken}/sendMessage`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               chat_id: adminChatId,
-              text: chunks.length > 1 ? \`[Часть \${index + 1}/\${chunks.length}]\n\${chunks[index]}\` : chunks[index],
+              text: chunks.length > 1 ? `[Часть \${index + 1}/\${chunks.length}]\n\${chunks[index]}` : chunks[index],
               disable_web_page_preview: true,
             }),
           });
@@ -2555,21 +2555,21 @@ Deno.serve(async (req: Request) => {
           throw new ApiError(500, "Не удалось сохранить предложение. Попробуй ещё раз.");
         }
         const userLabel = cleanText(displayName, 120) || "Пользователь Telegram";
-        const profileLink = username ? \`https://t.me/\${username}\` : \`tg://user?id=\${tid}\`;
+        const profileLink = username ? `https://t.me/\${username}` : `tg://user?id=\${tid}`;
         const sentAt = new Date(suggestion.created_at).toLocaleString("ru-RU", { timeZone: "Europe/Moscow" }) + " МСК";
         await sendAdminReport("improvement_suggestion", [
           "💡 НОВОЕ ПРЕДЛОЖЕНИЕ ПО УЛУЧШЕНИЮ BENDOR-X",
           "",
-          \`Обращение №\${suggestion.id}\`,
-          \`Пользователь: \${userLabel}\`,
-          \`Username: \${username ? "@" + username : "не указан"}\`,
-          \`Профиль: \${profileLink}\`,
-          \`Telegram ID: \${tid}\`,
+          `Обращение №\${suggestion.id}`,
+          `Пользователь: \${userLabel}`,
+          `Username: \${username ? "@" + username : "не указан"}`,
+          `Профиль: \${profileLink}`,
+          `Telegram ID: \${tid}`,
           "",
           "ТЕКСТ ПРЕДЛОЖЕНИЯ:",
           message,
           "",
-          \`Время отправки: \${sentAt}\`,
+          `Время отправки: \${sentAt}`,
         ].join("\n"));
         data = { id: suggestion.id, created_at: suggestion.created_at };
         break;
