@@ -84,6 +84,7 @@ export default function App() {
   const [leaderboard, setLeaderboard] = useState([]);
   const [leaderboardMetric, setLeaderboardMetric] = useState('votes');
   const [leaderboardPeriod, setLeaderboardPeriod] = useState('all');
+  const [leaderboardKind, setLeaderboardKind] = useState('communities');
   const [leaderboardLoading, setLeaderboardLoading] = useState(false);
   const [promotionOpen, setPromotionOpen] = useState(false);
   const [promotionCommunityId, setPromotionCommunityId] = useState('');
@@ -490,19 +491,21 @@ export default function App() {
     if (!supabase) throw new Error('Не найдена конфигурация Supabase. Проверь config.js.');
     const metric = opts.metric || leaderboardMetric;
     const period = opts.period || leaderboardPeriod;
+    const kind = opts.kind || leaderboardKind;
     setLeaderboardLoading(true);
     try {
       const { data, error: leaderboardError } = await supabase.rpc('tx_leaderboard', {
         p_metric: metric,
         p_period: period,
-        p_limit: 10
+        p_limit: 10,
+        p_kind: kind
       });
       if (leaderboardError) throw leaderboardError;
       setLeaderboard(data || []);
     } finally {
       setLeaderboardLoading(false);
     }
-  }, [leaderboardMetric, leaderboardPeriod]);
+  }, [leaderboardMetric, leaderboardPeriod, leaderboardKind]);
 
   const loadMe = useCallback(async () => {
     if (!initData) { setMe(null); return; }
@@ -1143,6 +1146,8 @@ export default function App() {
   const renderRating = () => (
     <RatingPage
       PageHeader={PageHeader}
+      leaderboardKind={leaderboardKind}
+      setLeaderboardKind={setLeaderboardKind}
       leaderboardMetric={leaderboardMetric}
       setLeaderboardMetric={setLeaderboardMetric}
       leaderboardPeriod={leaderboardPeriod}
