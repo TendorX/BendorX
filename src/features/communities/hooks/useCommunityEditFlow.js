@@ -84,6 +84,8 @@ export default function useCommunityEditFlow({
     if (editDraft.description.trim().length > 500) return notify('Описание слишком длинное.');
     if (!editDraft.category_ids.length || editDraft.category_ids.length > 3) return notify('Выбери от 1 до 3 категорий.');
     if (editingPublication.is_admin_edit && adminEditReason.trim().length < 3) return notify('Укажи причину административного изменения (минимум 3 символа).');
+    const submittedPublication = editingPublication;
+    const editorRequestId = editDetailRequestIdRef.current;
     submitCommunityEditInFlightRef.current = true;
     setEditSubmitting(true);
     try {
@@ -110,17 +112,22 @@ export default function useCommunityEditFlow({
           avatar_path: avatarPath
         });
       }
-      setEditingPublication(null);
-      setEditDraft(null);
-      setEditImageFile(null);
-      setEditImagePreview('');
+      const editorIsUnchanged = editorRequestId === editDetailRequestIdRef.current;
+      if (editorIsUnchanged) {
+        setEditingPublication(null);
+        setEditDraft(null);
+        setEditImageFile(null);
+        setEditImagePreview('');
+      }
       await reloadEverything();
-      if (selectedPublication?.id === editingPublication.id) {
+      if (selectedPublication?.id === submittedPublication.id) {
         setSelectedPublication(current => current ? { ...current, edit_status: 'pending' } : current);
       }
-      if (editingPublication.is_admin_edit) {
-        setAdminEditReason('');
-        setDetails(null);
+      if (submittedPublication.is_admin_edit) {
+        if (editorIsUnchanged) {
+          setAdminEditReason('');
+          setDetails(null);
+        }
         notify('Профиль сообщества обновлён. Отчёт отправлен в админскую группу.');
       } else {
         notify('Изменения отправлены на модерацию. Текущий профиль пока остаётся опубликованным.');
