@@ -86,7 +86,7 @@ export default function App() {
     resolveCommunityReport, moderateEdit, adminDelete, adminFreeze, adminRestore,
     adminPurge, submitCommunityAction, openAdminCommunity, openPublication,
     filteredAdminItems, adminCommunityCounts, loadStaff, searchStaff, changeStaffRole,
-    supportActions, deleteAllNotes, supportStatusLabel, supportCategoryLabel,
+    supportActions, deleteAllNotes, supportStatusLabel, supportCategoryLabel, submitSuggestion,
   } = featureActions;
 
   const appContent = subscription?.subscribed ? (
