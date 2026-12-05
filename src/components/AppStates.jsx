@@ -9,11 +9,6 @@ export function BootLoader() {
           {letters.map((letter, index) => (
             <span key={index} className={index === 0 ? 'boot-letter-b' : undefined} style={{'--letter-index': index}}>
               {letter}
-              {index === 0 && <svg className="boot-santa-hat" viewBox="0 0 54 34" aria-hidden="true">
-                <path d="M5 25C10 12 23 3 39 5c-1 7 2 12 9 16-12 5-28 7-43 4Z" fill="#d92f3d" stroke="#a91e2c" strokeWidth="1.4" strokeLinejoin="round"/>
-                <path d="M5 24c12 4 29 3 43-3l2 6c-13 7-32 8-46 2Z" fill="#fff7ed" stroke="#e8dfd6" strokeWidth="1"/>
-                <circle cx="40" cy="5" r="5" fill="#fffaf2" stroke="#e8dfd6" strokeWidth="1"/>
-              </svg>}
             </span>
           ))}
         </div>
