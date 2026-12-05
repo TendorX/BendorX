@@ -72,6 +72,11 @@ CREATE TABLE IF NOT EXISTS private.promotion_payment_outbox (
 CREATE INDEX IF NOT EXISTS promotion_payment_outbox_ready_idx
   ON private.promotion_payment_outbox (status, next_attempt_at, lease_until, created_at);
 
+ALTER TABLE private.promotion_payment_ledger ENABLE ROW LEVEL SECURITY;
+ALTER TABLE private.promotion_payment_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE private.promotion_payment_outbox ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON ALL TABLES IN SCHEMA private FROM PUBLIC, anon, authenticated, service_role;
+
 -- Preserve existing orders/payments before switching application writes to the ledger.
 INSERT INTO private.promotion_payment_ledger (
   promotion_id, community_id, community_title, community_link,
@@ -305,6 +310,12 @@ BEGIN
   FOR UPDATE;
 
   IF NOT FOUND OR v_promotion.status <> 'pending' OR v_promotion.expires_at <= now() THEN
+    -- Release an expired pending slot immediately; the refund ledger is independent.
+    IF v_promotion.id IS NOT NULL AND v_promotion.status = 'pending' THEN
+      UPDATE public.promotions
+      SET status = 'failed'
+      WHERE id = v_promotion.id AND status = 'pending';
+    END IF;
     UPDATE private.promotion_payment_ledger
     SET payment_state = 'refund_pending', updated_at = now()
     WHERE id = v_ledger.id;
@@ -316,6 +327,10 @@ BEGIN
 
   IF v_community.id IS NULL OR v_community.owner_tid <> p_tid
      OR v_community.status <> 'approved' OR v_community.deleted_at IS NOT NULL THEN
+    -- A no-longer-eligible community must not keep a paid reservation in a pending slot.
+    UPDATE public.promotions
+    SET status = 'failed'
+    WHERE id = v_promotion.id AND status = 'pending';
     UPDATE private.promotion_payment_ledger
     SET payment_state = 'refund_pending', updated_at = now()
     WHERE id = v_ledger.id;
