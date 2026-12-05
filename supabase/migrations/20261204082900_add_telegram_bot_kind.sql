@@ -57,7 +57,7 @@ begin
   end if;
   v_kind := case when p_kind in ('group', 'supergroup', 'channel', 'bot') then p_kind else 'group' end;
   if nullif(btrim(p_private_link), '') is not null
-     and btrim(p_private_link) !~ '^https?://(www\\.)?(t\\.me|telegram\\.me)/(\\+[A-Za-z0-9_-]+|joinchat/[A-Za-z0-9_-]+)/?$' then
+     and btrim(p_private_link) !~ '^https?://(www\.)?(t\.me|telegram\.me)/(\+[A-Za-z0-9_-]+|joinchat/[A-Za-z0-9_-]+)/?$' then
     raise exception 'Некорректная пригласительная ссылка Telegram' using errcode = 'TX004';
   end if;
   v_link := coalesce(nullif(btrim(p_private_link), ''), 'https://t.me/' || v_username);
