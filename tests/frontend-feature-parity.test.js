@@ -90,5 +90,5 @@ test('restored profile screens have their API routes and database migrations', a
   assert.match(api, /suggestion_create/);
   await read('supabase/migrations/20261204193411_category_subscriptions.sql');
   await read('supabase/migrations/20261204183611_create_improvement_suggestions.sql');
-  await read('supabase/migrations/20261204101500_leaderboard_separate_bots_communities.sql');
+  await read('supabase/migrations/20261204092147_leaderboard_separate_bots_communities.sql');
 });
