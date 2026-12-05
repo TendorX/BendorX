@@ -2704,3 +2704,24 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
  .holiday-snow i{animation-duration:35s!important}
  .holiday-santa{animation:none}
 }
+
+
+/* Winter atmosphere: delicate falling snowflakes, no Santa or garlands. */
+.holiday-effects{position:fixed;inset:0;z-index:18;pointer-events:none;overflow:hidden;isolation:isolate}
+.holiday-garland,.holiday-santa{display:none!important}
+.holiday-snow{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.holiday-snowflake{position:absolute;top:-28px;display:block;color:rgba(244,249,255,.9);filter:drop-shadow(0 0 3px rgba(220,237,255,.38));animation:holiday-flake-fall linear infinite;will-change:transform}
+@keyframes holiday-flake-fall{
+  0%{transform:translate3d(0,-5vh,0) rotate(var(--snow-rotate));opacity:0}
+  12%{opacity:.82}
+  88%{opacity:.72}
+  100%{transform:translate3d(var(--snow-drift),108vh,0) rotate(calc(var(--snow-rotate) + 220deg));opacity:0}
+}
+.boot-loader-wordmark .boot-letter-b{position:relative;overflow:visible}
+.boot-loader-wordmark .boot-santa-hat{position:absolute;z-index:3;width:.76em;height:.49em;left:.48em;top:-.28em;overflow:visible;filter:drop-shadow(0 2px 2px rgba(0,0,0,.42));pointer-events:none}
+@media(max-width:600px){
+  .holiday-snowflake{filter:drop-shadow(0 0 2px rgba(220,237,255,.3))}
+}
+@media(prefers-reduced-motion:reduce){
+  .holiday-snowflake{animation-duration:30s!important}
+}
