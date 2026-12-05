@@ -16,6 +16,8 @@ export default function useSupportActions({
   const userReplyRequestsRef = useRef(new Set());
   const adminReplyRequestsRef = useRef(new Set());
   const adminStatusRequestsRef = useRef(new Set());
+  const supportTicketsRef = useRef(supportTickets);
+  const supportAdminTicketsRef = useRef(supportAdminTickets);
   const openUserTicketRequestIdRef = useRef(0);
   const openAdminTicketRequestIdRef = useRef(0);
 
@@ -47,13 +49,16 @@ export default function useSupportActions({
     setSupportAdminView,
   } = state;
 
+  useEffect(() => { supportTicketsRef.current = supportTickets; }, [supportTickets]);
+  useEffect(() => { supportAdminTicketsRef.current = supportAdminTickets; }, [supportAdminTickets]);
+
   const openSupportTicket = async (ticketId) => {
     const requestId = ++openUserTicketRequestIdRef.current;
     try {
       await api('support_mark_read', { ticket_id: ticketId });
       if (requestId !== openUserTicketRequestIdRef.current) return;
       setSupportTickets(current => current.map(ticket => Number(ticket.id) === Number(ticketId) ? { ...ticket, unread_for_user: false } : ticket));
-      setSupportUnread(supportTickets.some(ticket => Number(ticket.id) !== Number(ticketId) && ticket.unread_for_user));
+      setSupportUnread(supportTicketsRef.current.some(ticket => Number(ticket.id) !== Number(ticketId) && ticket.unread_for_user));
     } catch (err) {
       if (requestId === openUserTicketRequestIdRef.current) notify(err.message || 'Не удалось открыть обращение.');
     }
@@ -68,7 +73,7 @@ export default function useSupportActions({
       await api('support_admin_mark_read', { ticket_id: ticketId });
       if (requestId !== openAdminTicketRequestIdRef.current) return;
       setSupportAdminTickets(current => current.map(ticket => Number(ticket.id) === Number(ticketId) ? { ...ticket, unread_for_staff: false } : ticket));
-      setSupportAdminUnread(supportAdminTickets.some(ticket => Number(ticket.id) !== Number(ticketId) && ticket.unread_for_staff));
+      setSupportAdminUnread(supportAdminTicketsRef.current.some(ticket => Number(ticket.id) !== Number(ticketId) && ticket.unread_for_staff));
     } catch (err) {
       if (requestId === openAdminTicketRequestIdRef.current) notify(err.message || 'Не удалось открыть обращение.');
     }
