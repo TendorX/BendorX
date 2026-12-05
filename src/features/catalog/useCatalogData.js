@@ -13,6 +13,7 @@ export default function useCatalogData({
   sort,
   leaderboardMetric,
   leaderboardPeriod,
+  leaderboardKind,
   setCategories,
   setCommunities,
   setMedia,
@@ -65,6 +66,7 @@ export default function useCatalogData({
 
     const metric = opts.metric || leaderboardMetric;
     const period = opts.period || leaderboardPeriod;
+    const kind = opts.kind || leaderboardKind;
 
     setLeaderboardLoading(true);
     try {
@@ -72,6 +74,7 @@ export default function useCatalogData({
         p_metric: metric,
         p_period: period,
         p_limit: 10,
+        p_kind: kind,
       });
 
       if (error) throw error;
@@ -79,7 +82,7 @@ export default function useCatalogData({
     } finally {
       setLeaderboardLoading(false);
     }
-  }, [supabase, leaderboardMetric, leaderboardPeriod, setLeaderboard, setLeaderboardLoading]);
+  }, [supabase, leaderboardMetric, leaderboardPeriod, leaderboardKind, setLeaderboard, setLeaderboardLoading]);
 
   return { loadPublic, loadLeaderboard };
 }
