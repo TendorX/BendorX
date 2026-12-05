@@ -45,11 +45,11 @@ jobs:
           test "${#bot_category_files[@]}" -eq 1
           test "${#hardening_files[@]}" -eq 1
 
-          cp supabase/migrations/20261204060204_add_telegram_bot_kind.sql "${fix_files[0]}"
+          cp supabase/migrations/20261204082900_add_telegram_bot_kind.sql "${fix_files[0]}"
           cp supabase/migrations/20261204113000_add_bot_stars_category.sql "${bot_category_files[0]}"
           cp supabase/patches/harden_telegram_stars_payment_ledger.sql "${hardening_files[0]}"
 
-          rm supabase/migrations/20261204060204_add_telegram_bot_kind.sql
+          rm supabase/migrations/20261204082900_add_telegram_bot_kind.sql
           rm supabase/migrations/20261204113000_add_bot_stars_category.sql
           rm supabase/patches/harden_telegram_stars_payment_ledger.sql
 
