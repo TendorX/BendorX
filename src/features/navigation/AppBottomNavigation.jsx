@@ -25,6 +25,8 @@ export default function AppBottomNavigation({
       tab.startsWith('profile-')
       || tab === 'publication-detail'
       || tab === 'support'
+      || tab === 'suggestions'
+      || tab === 'category-subscriptions'
     ))
   );
 
