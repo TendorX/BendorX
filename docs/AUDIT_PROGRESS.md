@@ -350,3 +350,14 @@ Production project `TendorX` (`jbqyndtrbqmvzghqihak`) проверен толь�
 - Проверка helper выполнена на тестовых входах; GitHub Actions run 47491150745 завершился успешно на commit 4a2d302853821f15e01dd84565a7e0796c045f0c: build, unit tests, Deno type-check, чистый Supabase migration reset и pgTAP прошли.
 - Ветка main, production Supabase, secrets, Telegram webhook и deployment не изменялись.
 - Следующий P0/P1 шаг по платёжной части остаётся заблокированным до отдельного изолированного SQL review/E2E. Не создавать Supabase development branch и не включать платный compute без предварительного согласования стоимости.
+
+
+## Контрольная точка — 5 декабря 2026: Telegram Stars
+
+- Продолжена проверка durable payment ledger в рабочей ветке. Отдельный проект Supabase `BendorX-audit` используется только для синтетических SQL-тестов; production данные/секреты не копировались.
+- Обновлена миграция `20261201160000_durable_promotion_payment_ledger.sql`: RLS включён на private ledger/events/outbox, прямые табличные привилегии отозваны; возврат за истёкший или ставший недоступным заказ освобождает pending promotion slot сразу.
+- Добавлен `supabase/tests/telegram_stars_payments.test.sql` (14 pgTAP assertions). Точная миграция применена на изолированном проекте; все assertions прошли.
+- Production read-only: в `public.promotions` 2 строки, в private ledger 2, events/outbox пусты. Private schema закрыта для прямого доступа API-ролей, но RLS на трёх private-таблицах пока выключен; исправление находится в рабочей миграции.
+- В production активны API v137 и bot-webhook v9, использующие прежний прямой INSERT/PATCH `public.promotions`. Новый durable-ledger flow и `promotion-maintenance` в production не развернуты; `pg_cron`/ `pg_net` не установлены. Никакие production изменения не выполнялись.
+- CI run `47492039381` для промежуточного commit `4a0c60e` завершился с 89/90 unit tests: найдено только неверное экранирование в новом статическом тесте. Исправление внесено в `84ed1f508848136b39a854a2f038c3764aab50d7`; повторный CI для него пока не подтверждён. Изолированный pgTAP прогон успешен.
+- Следующий шаг: подтвердить CI на последнем head, затем продолжить аудит остальных backend lifecycle и не выпускать payment flow в production до отдельной согласованной проверки webhook/maintenance расписания.
