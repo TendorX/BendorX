@@ -1,11 +1,16 @@
+import { useRef } from 'react';
+
 /** Действия сценария публикации рекламного поста в подключённый Telegram-чат. */
 export default function usePromoPostActions({
   api, notify, promoPostCommunity, setPromoPostChats, setPromoPostChatId,
   setPromoPostText, setPromoPostStep, setPromoPostLoading, setPromoPostPublishing,
   setPromoPostResult, setPromoPostOpen,
 }) {
+  const promoPostRequestIdRef = useRef(0);
+
   const openPromoPostForCommunity = (community) => {
     if (!community?.id) return;
+    promoPostRequestIdRef.current += 1;
     setPromoPostOpen(true);
     setPromoPostCommunity({ id: community.id, title: community.title || 'наше сообщество' });
     setPromoPostChats([]);
@@ -17,17 +22,21 @@ export default function usePromoPostActions({
 
   const startPromoPost = async () => {
     if (!promoPostCommunity) return;
+    const requestId = ++promoPostRequestIdRef.current;
     setPromoPostLoading(true);
     setPromoPostStep('select');
     try {
       const chats = await api('my_connected_communities');
+      if (requestId !== promoPostRequestIdRef.current) return;
       const available = Array.isArray(chats) ? chats : [];
       setPromoPostChats(available);
       if (!available.length) notify('Не нашёл подключённых групп или каналов, где ты администратор и бот может публиковать сообщения.');
     } catch (err) {
-      notify(err.message || 'Не удалось загрузить список Telegram-сообществ.');
+      if (requestId === promoPostRequestIdRef.current) {
+        notify(err.message || 'Не удалось загрузить список Telegram-сообществ.');
+      }
     } finally {
-      setPromoPostLoading(false);
+      if (requestId === promoPostRequestIdRef.current) setPromoPostLoading(false);
     }
   };
 
@@ -39,6 +48,7 @@ export default function usePromoPostActions({
 
   const publishPromoPost = async () => {
     if (!promoPostCommunity?.id || !promoPostChatId || !promoPostText.trim()) return;
+    const requestId = ++promoPostRequestIdRef.current;
     setPromoPostPublishing(true);
     try {
       const result = await api('publish_promo_post', {
@@ -46,12 +56,15 @@ export default function usePromoPostActions({
         chat_id: promoPostChatId,
         text: promoPostText.trim(),
       });
+      if (requestId !== promoPostRequestIdRef.current) return;
       setPromoPostResult(result || {});
       setPromoPostStep('done');
     } catch (err) {
-      notify(err.message || 'Не удалось опубликовать пост.');
+      if (requestId === promoPostRequestIdRef.current) {
+        notify(err.message || 'Не удалось опубликовать пост.');
+      }
     } finally {
-      setPromoPostPublishing(false);
+      if (requestId === promoPostRequestIdRef.current) setPromoPostPublishing(false);
     }
   };
 
