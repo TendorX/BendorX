@@ -117,7 +117,7 @@ export default function useAddCommunityFlow({
     if (!username) return undefined;
     const timer = window.setTimeout(() => fetchTelegramInfo(add.link), 650);
     return () => window.clearTimeout(timer);
-  }, [add.link]);
+  }, [add.link, add.kind]);
 
   const submitCommunity = async (event) => {
     event.preventDefault();
