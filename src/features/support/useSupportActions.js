@@ -16,8 +16,6 @@ export default function useSupportActions({
   const userReplyRequestsRef = useRef(new Set());
   const adminReplyRequestsRef = useRef(new Set());
   const adminStatusRequestsRef = useRef(new Set());
-  const supportTicketsRef = useRef(supportTickets);
-  const supportAdminTicketsRef = useRef(supportAdminTickets);
   const openUserTicketRequestIdRef = useRef(0);
   const openAdminTicketRequestIdRef = useRef(0);
 
@@ -48,6 +46,10 @@ export default function useSupportActions({
     setSupportAdminSending,
     setSupportAdminView,
   } = state;
+
+  // Read the state values only after destructuring them from the input.
+  const supportTicketsRef = useRef(supportTickets);
+  const supportAdminTicketsRef = useRef(supportAdminTickets);
 
   useEffect(() => { supportTicketsRef.current = supportTickets; }, [supportTickets]);
   useEffect(() => { supportAdminTicketsRef.current = supportAdminTickets; }, [supportAdminTickets]);
