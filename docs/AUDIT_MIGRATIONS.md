@@ -191,3 +191,48 @@ Read-only проверка production дополнительно подтвер�
 ## Текущий вывод
 
 **Статус: сверка production ledger и файлов завершена — 41/41 точных совпадений.** Восемь исторических файлов восстановлены, семь неверно датированных файлов и три legacy-файла приведены к версиям ledger. В каталоге остаются 11 коротко пронумерованных legacy-файлов и три подготовленные новые миграции, не применённые в production. Это не даёт разрешения на автоматический запуск SQL: сначала отдельно проверить назначение legacy-файлов и выполнить review трёх новых миграций. Production schema и ledger в ходе работы не изменялись.
+
+
+## Повторная сверка production migration ledger — 5 декабря 2026
+
+Предыдущая цифра 41/41 относилась к более раннему снимку и больше не описывает текущий production. В актуальном `supabase_migrations.schema_migrations` находится **66 записей**, последняя версия — `20261204193411`.
+
+### Восстановлены точные исторические файлы
+
+Сверены и восстановлены по `statements[1]` production ledger точные версии/SQL последних 25 записей:
+- `20261202084151_align_profile_roles`
+- `20261202084154_revoke_excess_community_report_privileges`
+- `20261202084158_harden_tx_categories`
+- `20261202084205_durable_promotion_payment_ledger`
+- `20261202084208_serialize_favorite_toggles`
+- `20261202084211_guard_moderation_pending_status`
+- `20261202084214_atomic_support_workflows`
+- `20261202084217_atomic_staff_role_changes`
+- `20261202084222_lock_staff_authorization_admin_actions`
+- `20261202084229_lock_submission_role_check`
+- `20261202084232_atomic_owner_verification`
+- `20261202084236_atomic_admin_community_edit`
+- `20261202084239_atomic_community_edit_submission_report`
+- `20261202084243_atomic_community_submission`
+- `20261202084246_serialize_vote_lifecycle_with_community_status`
+- `20261202084249_audit_admin_promotion_removal`
+- `20261202084252_serialize_favorite_lifecycle`
+- `20261204060204_add_telegram_bot_kind`
+- `20261204060509_allow_bot_type_in_community_edits`
+- `20261204060825_validate_bot_username_on_submission`
+- `20261204090231_add_bot_categories`
+- `20261204092147_leaderboard_separate_bots_communities`
+- `20261204165147_master_admin_rate_limit_exemption`
+- `20261204183611_create_improvement_suggestions`
+- `20261204193411_category_subscriptions`
+
+Старые branch-файлы с альтернативными timestamp удалены; для версий с отличавшимися комментариями/форматированием восстановлен SQL ровно из production ledger. Для `20261202084208_serialize_favorite_toggles` восстановлена именно production-версия с блокировкой профиля и проверкой banned-состояния.
+
+### Оставшийся migration drift и forward-only изменения
+
+- `20261204165000_restore_api_rate_limit_contract.sql` — недостающая базовая миграция, намеренно расположена перед уже записанной production-версией `20261204165147`. Сами объекты rate-limit в production существуют; migration ledger не содержит `20261204165000`. На production потребуется отдельная проверка `migration repair`/порядка применения; ничего не запускать вслепую.
+- `20261204082900_add_telegram_bot_kind.sql` и `20261204113000_add_bot_stars_category.sql` — новые branch-only изменения, их timestamp предшествует текущему production head `20261204193411`; они должны получить новые CLI-generated timestamps после production head.
+- `20261205010000_allow_bot_type_in_admin_community_edits.sql` уже расположен после production head.
+- Durable payment ledger — историческая production-миграция восстановлена как `20261202084205`. RLS и освобождение слота при возврате вынесены в отдельный forward-only patch; для него также нужен новый CLI-generated timestamp после production head.
+
+Для создания трёх forward-only миграций добавлены временные файлы `.github/workflows/_temp-migration-bootstrap.yml` и `supabase/patches/harden_telegram_stars_payment_ledger.sql`. Workflow использует Supabase CLI 3.5.0, только генерирует имена файлов и переносит SQL в репозиторий; он не подключается к Supabase, не применяет SQL и не деплоит функции. GitHub connector не предоставляет действие ручного workflow-dispatch, поэтому workflow ожидает ручного запуска из GitHub Actions. После выполнения временный workflow и patch-файл будут удалены.
