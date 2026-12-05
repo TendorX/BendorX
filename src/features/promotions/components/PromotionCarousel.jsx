@@ -154,7 +154,9 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
   const handlePointerDown = (event) => {
     if (slides.length <= 1 || !event.isPrimary || event.button !== 0) return;
     clearAutoplay();
+    const snapWasPending = Boolean(transitionResetFrameRef.current || transitionRestoreFrameRef.current);
     clearSnapFrames(true);
+    if (snapWasPending) movingRef.current = false;
     const track = trackRef.current;
     const startTranslateX = readTranslateX(track);
     if (event.currentTarget?.dataset) delete event.currentTarget.dataset.suppressClick;
@@ -242,7 +244,9 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
       indexRef.current = nextIndex;
       updateActiveIndex(nextIndex);
       setTrackPosition(nextIndex, false);
-      requestAnimationFrame(() => {
+      transitionRestoreFrameRef.current = requestAnimationFrame(() => {
+        transitionRestoreFrameRef.current = 0;
+        if (dragRef.current.dragging) return;
         if (trackRef.current) trackRef.current.style.transition = '';
         movingRef.current = false;
         restartAutoplay();
