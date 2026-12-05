@@ -173,3 +173,11 @@
   .surprise-button small{font-size:10px}
 }
 
+
+
+/* Главная: переключение между каналами/чатами и ботами */
+.home-kind-switch{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:20px 0 16px}
+.home-kind-switch button{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:47px;padding:10px 8px;border:1px solid rgba(255,255,255,.12);border-radius:13px;background:rgba(255,255,255,.035);color:#aeb6c5;font-size:13px;font-weight:800;transition:background .18s,border-color .18s,color .18s}
+.home-kind-switch button.active{border-color:rgba(255,205,74,.58);background:linear-gradient(135deg,rgba(255,204,74,.17),rgba(255,204,74,.07));color:#ffdc7a;box-shadow:0 5px 18px rgba(255,190,45,.08)}
+.home-kind-switch svg{flex:0 0 auto}
+@media(max-width:380px){.home-kind-switch button{font-size:12px;gap:6px;padding:9px 5px}}
