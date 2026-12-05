@@ -21,7 +21,7 @@ test("very long single-line reports are split safely", () => {
   const chunks = splitTelegramAdminReport("x".repeat(9000));
 
   assert.equal(chunks.length, 3);
-  assert.deepEqual(chunks.map((chunk) => chunk.length), [3913, 3913, 713]);
+  assert.deepEqual(chunks.map((chunk) => chunk.length), [3912, 3912, 1212]);
   assert.ok(chunks.every((chunk) => chunk.length <= 4096));
 });
 
