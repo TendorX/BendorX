@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 
 /**
  * Действия пользователя с карточками сообществ.
@@ -16,11 +16,15 @@ export default function useCommunityActions({
   reloadEverything,
   loadMe,
 }) {
-  const changeVote = useCallback(async (id) => {
-    try {
-      if (!initData) return notify('Войди через Telegram, чтобы голосовать.');
+  const voteRequestsRef = useRef(new Set());
+  const favoriteRequestsRef = useRef(new Set());
 
-      const voteId = Number(id);
+  const changeVote = useCallback(async (id) => {
+    if (!initData) return notify('Войди через Telegram, чтобы голосовать.');
+    const voteId = Number(id);
+    if (!Number.isFinite(voteId) || voteRequestsRef.current.has(voteId)) return;
+    voteRequestsRef.current.add(voteId);
+    try {
       const removingVote = votedIds.has(voteId);
       await api(removingVote ? 'unvote' : 'vote', { id });
 
@@ -56,16 +60,23 @@ export default function useCommunityActions({
       await reloadEverything();
     } catch (err) {
       notify(err.message);
+    } finally {
+      voteRequestsRef.current.delete(voteId);
     }
   }, [initData, votedIds, api, setMe, setVoteNoticeIds, notify, reloadEverything]);
 
   const changeFavorite = useCallback(async (id) => {
+    const favoriteId = Number(id);
+    if (!Number.isFinite(favoriteId) || favoriteRequestsRef.current.has(favoriteId)) return;
+    favoriteRequestsRef.current.add(favoriteId);
     try {
       await api('fav', { id });
       await loadMe();
-      notify(favoriteIds.has(Number(id)) ? 'Удалено из избранного' : 'Добавлено в избранное');
+      notify(favoriteIds.has(favoriteId) ? 'Удалено из избранного' : 'Добавлено в избранное');
     } catch (err) {
       notify(err.message);
+    } finally {
+      favoriteRequestsRef.current.delete(favoriteId);
     }
   }, [api, loadMe, favoriteIds, notify]);
 
