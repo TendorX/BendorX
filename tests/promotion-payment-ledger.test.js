@@ -1,14 +1,22 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (file) => readFile(path.join(root, file), 'utf8');
+const readLedger = () => read('supabase/migrations/20261202084205_durable_promotion_payment_ledger.sql');
+const readMigration = async (suffix) => {
+  const files = await readdir(path.join(root, 'supabase/migrations'));
+  const file = files.find((name) => name.endsWith(`_${suffix}.sql`));
+  assert.ok(file, `missing migration ending with _${suffix}.sql`);
+  return read(`supabase/migrations/${file}`);
+};
+const readHardening = () => readMigration('harden_telegram_stars_payment_ledger');
 
 test('payment ledger is independent of community and promotion foreign-key deletion', async () => {
-  const sql = await read('supabase/migrations/20261201160000_durable_promotion_payment_ledger.sql');
+  const sql = await readLedger();
   const ledger = sql.slice(
     sql.indexOf('CREATE TABLE IF NOT EXISTS private.promotion_payment_ledger'),
     sql.indexOf('CREATE INDEX IF NOT EXISTS promotion_payment_ledger_state_created_idx'),
@@ -24,7 +32,7 @@ test('payment ledger is independent of community and promotion foreign-key delet
 });
 
 test('invoice creation and ledger reservation are committed in one database function', async () => {
-  const sql = await read('supabase/migrations/20261201160000_durable_promotion_payment_ledger.sql');
+  const sql = await readLedger();
   const create = sql.slice(
     sql.indexOf('CREATE OR REPLACE FUNCTION public.tx_promotion_payment_create'),
     sql.indexOf('CREATE OR REPLACE FUNCTION public.tx_promotion_payment_invoice_failed'),
@@ -38,7 +46,7 @@ test('invoice creation and ledger reservation are committed in one database func
 });
 
 test('successful payment is journaled before checking whether promotion can still activate', async () => {
-  const sql = await read('supabase/migrations/20261201160000_durable_promotion_payment_ledger.sql');
+  const sql = await readHardening();
   const settle = sql.slice(sql.indexOf('CREATE OR REPLACE FUNCTION public.tx_promotion_payment_success'));
   assert.ok(settle.indexOf('INSERT INTO private.promotion_payment_events') < settle.indexOf('SELECT * INTO v_ledger'));
   assert.ok(settle.indexOf('SET telegram_payment_charge_id = p_charge_id') < settle.indexOf('SELECT * INTO v_promotion'));
@@ -81,8 +89,9 @@ test('Telegram successful_payment delegates to the durable settlement RPC', asyn
 
 
 test('promotion activation creates durable notification jobs with leased retry RPCs', async () => {
-  const sql = await read('supabase/migrations/20261201160000_durable_promotion_payment_ledger.sql');
-  const settle = sql.slice(sql.indexOf('CREATE OR REPLACE FUNCTION public.tx_promotion_payment_success'));
+  const sql = await readLedger();
+  const hardening = await readHardening();
+  const settle = hardening.slice(sql.indexOf('CREATE OR REPLACE FUNCTION public.tx_promotion_payment_success'));
   const activated = settle.indexOf("SET payment_state = 'activated'");
   assert.ok(activated >= 0);
   assert.ok(settle.indexOf("'buyer_promotion_activated'") > activated);
@@ -111,7 +120,7 @@ test('payment webhook drains the outbox instead of sending notifications inline'
 });
 
 test('refund queue issues a single refund attempt and recovery leases only reconcile history', async () => {
-  const sql = await read('supabase/migrations/20261201160000_durable_promotion_payment_ledger.sql');
+  const sql = await readLedger();
   const claim = sql.slice(sql.indexOf('CREATE OR REPLACE FUNCTION public.tx_promotion_refund_claim'));
   assert.ok(claim.includes("picked.previous_state = 'refund_pending' THEN 1 ELSE 0"));
   assert.ok(claim.includes("(picked.previous_state = 'refund_in_progress')"));
