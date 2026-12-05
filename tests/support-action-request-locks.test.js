@@ -27,3 +27,15 @@ test('support status changes serialize conflicting actions for the same ticket',
   assert.match(source, /const requestKey = Number\(ticketId\);/);
   assert.doesNotMatch(source, /const requestKey = `\$\{Number\(ticketId\)\}:\$\{status\}`/);
 });
+
+test('opening a support ticket calculates unread badges from the latest ticket state', async () => {
+  const source = await readFile(path.join(root, 'src/features/support/useSupportActions.js'), 'utf8');
+  assert.match(source, /const supportTicketsRef = useRef\(supportTickets\)/);
+  assert.match(source, /const supportAdminTicketsRef = useRef\(supportAdminTickets\)/);
+  assert.match(source, /supportTicketsRef\.current = supportTickets/);
+  assert.match(source, /supportAdminTicketsRef\.current = supportAdminTickets/);
+  assert.match(source, /setSupportUnread\(supportTicketsRef\.current\.some/);
+  assert.match(source, /setSupportAdminUnread\(supportAdminTicketsRef\.current\.some/);
+  assert.doesNotMatch(source, /setSupportUnread\(supportTickets\.some/);
+  assert.doesNotMatch(source, /setSupportAdminUnread\(supportAdminTickets\.some/);
+});
