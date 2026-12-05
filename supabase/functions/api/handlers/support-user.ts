@@ -21,12 +21,22 @@ export async function handleSupportUserAction(
         }
         const ticketIds = (tickets ?? []).map((ticket: any) => Number(ticket.id));
         if (!ticketIds.length) { data = []; break; }
-        const { data: messages, error: messagesError } = await db.from("support_messages")
-          .select("id,ticket_id,sender_tid,sender_role,body,created_at")
-          .in("ticket_id", ticketIds).order("created_at", { ascending: true });
-        if (messagesError) {
-          console.error("Support messages lookup failed", messagesError.code);
-          throw new ApiError(500, "Не удалось загрузить переписку.");
+        // PostgREST may cap one response at 1,000 rows. Read every page so
+        // long-running conversations do not silently lose their message history.
+        const messages: any[] = [];
+        for (let offset = 0; ; offset += 1000) {
+          const { data: page, error: messagesError } = await db.from("support_messages")
+            .select("id,ticket_id,sender_tid,sender_role,body,created_at")
+            .in("ticket_id", ticketIds)
+            .order("created_at", { ascending: true })
+            .order("id", { ascending: true })
+            .range(offset, offset + 999);
+          if (messagesError) {
+            console.error("Support messages lookup failed", messagesError.code);
+            throw new ApiError(500, "Не удалось загрузить переписку.");
+          }
+          messages.push(...(page ?? []));
+          if (!page || page.length < 1000) break;
         }
         const senderIds = [...new Set([tid, ...(messages ?? []).map((message: any) => Number(message.sender_tid))])];
         const { data: profiles, error: profilesError } = await db.from("profiles")

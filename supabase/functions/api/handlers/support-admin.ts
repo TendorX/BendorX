@@ -26,13 +26,27 @@ export async function handleSupportAdminAction(
         const ticketIds = (tickets ?? []).map((ticket: any) => Number(ticket.id));
         const userIds = [...new Set((tickets ?? []).map((ticket: any) => Number(ticket.user_tid)))];
         if (!ticketIds.length) { data = []; break; }
-        const [{ data: messages, error: messagesError }, { data: profiles, error: profilesError }] = await Promise.all([
-          db.from("support_messages").select("id,ticket_id,sender_tid,sender_role,body,created_at")
-            .in("ticket_id", ticketIds).order("created_at", { ascending: true }),
-          db.from("profiles").select("tid,name,username,photo_url").in("tid", userIds),
-        ]);
-        if (messagesError || profilesError) {
-          console.error("Support admin detail lookup failed", messagesError?.code || profilesError?.code);
+        // The default PostgREST response limit can truncate large support queues.
+        // Fetch messages in stable pages instead of silently omitting older replies.
+        const messages: any[] = [];
+        for (let offset = 0; ; offset += 1000) {
+          const { data: page, error: messagesError } = await db.from("support_messages")
+            .select("id,ticket_id,sender_tid,sender_role,body,created_at")
+            .in("ticket_id", ticketIds)
+            .order("created_at", { ascending: true })
+            .order("id", { ascending: true })
+            .range(offset, offset + 999);
+          if (messagesError) {
+            console.error("Support admin messages lookup failed", messagesError.code);
+            throw new ApiError(500, "Не удалось загрузить переписку обращений.");
+          }
+          messages.push(...(page ?? []));
+          if (!page || page.length < 1000) break;
+        }
+        const { data: profiles, error: profilesError } = await db.from("profiles")
+          .select("tid,name,username,photo_url").in("tid", userIds);
+        if (profilesError) {
+          console.error("Support admin profile lookup failed", profilesError.code);
           throw new ApiError(500, "Не удалось загрузить переписку обращений.");
         }
         const profileMap = new Map((profiles ?? []).map((profile: any) => [Number(profile.tid), profile]));
