@@ -1,6 +1,7 @@
 // deno-lint-ignore-file no-explicit-any
 
 import { cleanText, positiveInteger } from "../../_shared/validation.ts";
+import { sendCategorySubscriptionNotifications } from "./category-subscription-notifications.ts";
 import type { ModerationContext } from "./moderation-context.ts";
 
 /** Рассмотрение новых заявок на публикацию сообществ. */
@@ -21,6 +22,10 @@ export async function handleModerationApplicationAction(
         p_status: moderationStatus,
         p_reason: moderationReason,
       });
+
+      if (moderationStatus === "approved") {
+        await sendCategorySubscriptionNotifications(db, verifiedBotToken, applicationId);
+      }
 
       // После успешного решения модерации уведомляем владельца публикации
       // в личные сообщения. Недоступность Telegram-уведомления не отменяет решение.
@@ -44,7 +49,7 @@ export async function handleModerationApplicationAction(
             if (moderatorError) {
               console.warn("Moderation notification: moderator profile unavailable", moderatorError.code);
             }
-            const kindLabel = moderatedCommunity.kind === "channel" ? "канал" : "группу / чат";
+            const kindLabel = moderatedCommunity.kind === "bot" ? "бот" : moderatedCommunity.kind === "channel" ? "канал" : "группу / чат";
             const publicationTitle = cleanText(moderatedCommunity.title, 80);
             const publicationLink = cleanText(moderatedCommunity.username, 40);
             const ownerTid = Number(moderatedCommunity.owner_tid);
