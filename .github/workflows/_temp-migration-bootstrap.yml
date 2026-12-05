@@ -53,6 +53,49 @@ jobs:
           rm supabase/migrations/20261204113000_add_bot_stars_category.sql
           rm supabase/patches/harden_telegram_stars_payment_ledger.sql
 
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build application
+        run: npm run build
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Type-check Supabase Edge Functions
+        run: deno check supabase/functions/api/index.ts supabase/functions/bot-webhook/index.ts supabase/functions/promotion-maintenance/index.ts
+
+      - name: Start local Supabase
+        run: supabase start
+
+      - name: Apply all migrations to a clean local database
+        run: supabase db reset --local
+
+      - name: Run database regression tests
+        run: supabase test db
+
+      - name: Verify build output
+        run: |
+          test -s dist/index.html
+          test -s dist/config.js
+          grep -q "/BendorX/assets/" dist/index.html
+
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop --no-backup || true
+
+      - name: Commit generated forward migrations
+        run: |
           git diff --check
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
