@@ -29,6 +29,12 @@ export default function useStaffManagement({
   };
 
   const searchStaff = async () => {
+    if (!initData || me?.role !== 'master_admin') {
+      staffSearchRequestIdRef.current += 1;
+      staffLoadingRequestIdRef.current += 1;
+      setStaffLoading(false);
+      return;
+    }
     if (!staffQuery.trim()) return notify('Введи Telegram ID или username.');
     const requestId = ++staffSearchRequestIdRef.current;
     const loadingRequestId = ++staffLoadingRequestIdRef.current;
