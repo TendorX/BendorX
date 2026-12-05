@@ -442,3 +442,28 @@ Telegram `my_chat_member` → webhook → `bot_connected_chats` → `my_connecte
 - Рекламные слоты: `assign_promotion_slot`, `restore_preempted_promotion`; триггеры `promotions_assign_slot_before_write` и `promotions_restore_preempted_after_finish`. Миграции меняют распределение пяти слотов и поведение временного замещения.
 
 Это подтверждённая выборка ключевых миграций и RPC-связей, а не полная инвентаризация всех SQL-объектов. В частности, политики RLS, индексы, ограничения и внутренние вызовы каждой функции требуют отдельной проверки перед конкретным SQL-изменением.
+
+
+## 16. Frontend action-фабрики → API: прямые вызовы
+
+Повторно проверены основные фабрики в `src/utils/` и hook управления сотрудниками. Ниже — API actions, которые вызываются непосредственно через переданный в фабрику `api()`:
+
+| Frontend модуль | API actions |
+|---|---|
+| `communityInteractionActions.js` | `fav`, `community_website` |
+| `connectedCommunityActions.js` | `my_connected_communities`, `telegram_preview` |
+| `publicationActions.js` | `community_stats`, `community_edit_detail`, `upload_url` |
+| `communityModerationActions.js` | `report_submit`, `report_resolve`, `moderate_edit` |
+| `moderationFlowActions.js` | `moderate`, `community_owner_status` |
+| `adminCommunityActions.js` | `admin_community_insights`, `admin_set_owner_verified` |
+| `promotionAdminActions.js` | `promotion_admin_create`, `promotion_admin_update` |
+| `promoPostActions.js` | `my_connected_communities`, `publish_promo_post` |
+| `supportActions.js` | `support_create`, `support_reply`, `support_admin_reply` |
+| `supportTicketActions.js` | `support_mark_read`, `support_admin_mark_read`, `support_admin_status` |
+| `useStaffActions.js` | `staff_list`, `staff_search`, `staff_set_role` |
+
+`communityAdminModerationActions.js` не вызывает `api()` напрямую: его действия нужно прослеживать через переданные callbacks и места сборки зависимостей в `App.jsx`. Это пример того, почему простой поиск API-строк не заменяет анализ всей цепочки.
+
+Голосование `vote/unvote`, а также многие чтения списков/профиля и уведомлений вызываются напрямую из `App.jsx`. Некоторые actions из backend не обязаны иметь отдельную фабрику: часть вызывается непосредственно из компонента-координатора или через callback.
+
+При изменении action-фабрики проверять не только её API-вызовы, но и объект зависимостей, который передаёт App, и компонент, которому App передаёт возвращённые callbacks.
