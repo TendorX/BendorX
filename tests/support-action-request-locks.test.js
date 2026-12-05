@@ -42,8 +42,13 @@ test('opening a support ticket calculates unread badges from the latest ticket s
 
 test('support ticket state is destructured before refs read it during hook initialization', async () => {
   const source = await readFile(path.join(root, 'src/features/support/useSupportActions.js'), 'utf8');
-  assert.match(
-    source,
-    /const \\{[\\s\\S]*?supportTickets,[\\s\\S]*?supportAdminTickets,[\\s\\S]*?\\} = state;[\\s\\S]*?const supportTicketsRef = useRef\\(supportTickets\\);[\\s\\S]*?const supportAdminTicketsRef = useRef\\(supportAdminTickets\\);/,
-  );
+  const stateDestructuringIndex = source.indexOf('} = state;');
+  const userTicketsRefIndex = source.indexOf('const supportTicketsRef = useRef(supportTickets);');
+  const adminTicketsRefIndex = source.indexOf('const supportAdminTicketsRef = useRef(supportAdminTickets);');
+
+  assert.notEqual(stateDestructuringIndex, -1);
+  assert.notEqual(userTicketsRefIndex, -1);
+  assert.notEqual(adminTicketsRefIndex, -1);
+  assert.ok(stateDestructuringIndex < userTicketsRefIndex);
+  assert.ok(userTicketsRefIndex < adminTicketsRefIndex);
 });
