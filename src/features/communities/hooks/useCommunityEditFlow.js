@@ -120,9 +120,11 @@ export default function useCommunityEditFlow({
         setEditImagePreview('');
       }
       await reloadEverything();
-      if (selectedPublication?.id === submittedPublication.id) {
-        setSelectedPublication(current => current ? { ...current, edit_status: 'pending' } : current);
-      }
+      setSelectedPublication(current => (
+        current && Number(current.id) === Number(submittedPublication.id)
+          ? { ...current, edit_status: 'pending' }
+          : current
+      ));
       if (submittedPublication.is_admin_edit) {
         if (editorIsUnchanged) {
           setAdminEditReason('');
