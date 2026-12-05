@@ -34,7 +34,9 @@ Bendor-X — Telegram Mini App и каталог Telegram-каналов, чат
 
 Frontend не должен содержать service-role ключи или токены бота. Защищённые API-сценарии проверяют подпись Telegram initData на сервере. Скрытие кнопки в интерфейсе не заменяет серверную проверку полномочий. Успешная сборка не доказывает работоспособность production Telegram/Supabase интеграций.
 
-Подробная карта модулей и потоков данных: [TECHNICAL_MAP.md](TECHNICAL_MAP.md).\n\n## Точки входа
+Подробная карта модулей и потоков данных: [TECHNICAL_MAP.md](TECHNICAL_MAP.md).
+
+## Точки входа
 
 - React: src/main.jsx → src/App.jsx → src/app/App.jsx.
 - API: supabase/functions/api/index.ts.
