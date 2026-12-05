@@ -117,28 +117,42 @@ export default function useSupportActions({
 
   useEffect(() => {
     if (!initData) return;
+    let active = true;
+    let busy = false;
     const checkSupportUnread = async () => {
+      if (!active || busy) return;
+      busy = true;
       try {
         let tickets = await api('support_list') || [];
+        if (!active) return;
         if (supportSelectedTicketId && tickets.some(ticket => Number(ticket.id) === Number(supportSelectedTicketId) && ticket.unread_for_user)) {
           await api('support_mark_read', { ticket_id: supportSelectedTicketId });
+          if (!active) return;
           tickets = tickets.map(ticket => Number(ticket.id) === Number(supportSelectedTicketId) ? { ...ticket, unread_for_user: false } : ticket);
         }
+        if (!active) return;
         setSupportTickets(tickets);
         setSupportUnread(tickets.some(ticket => ticket.unread_for_user));
         if (isStaff) {
           let staffTickets = await api('support_admin_list') || [];
+          if (!active) return;
           if (supportAdminSelectedId && staffTickets.some(ticket => Number(ticket.id) === Number(supportAdminSelectedId) && ticket.unread_for_staff)) {
             await api('support_admin_mark_read', { ticket_id: supportAdminSelectedId });
+            if (!active) return;
             staffTickets = staffTickets.map(ticket => Number(ticket.id) === Number(supportAdminSelectedId) ? { ...ticket, unread_for_staff: false } : ticket);
           }
+          if (!active) return;
           setSupportAdminTickets(staffTickets);
           setSupportAdminUnread(staffTickets.some(ticket => ticket.unread_for_staff));
         }
       } catch { /* Индикаторы обновятся при следующей проверке. */ }
+      finally { busy = false; }
     };
     const timer = window.setInterval(checkSupportUnread, 30000);
-    return () => window.clearInterval(timer);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
   }, [api, initData, isStaff, supportSelectedTicketId, supportAdminSelectedId]);
 
   return {
