@@ -56,12 +56,14 @@ export async function sendCategorySubscriptionNotifications(
     );
 
     const subscribers: any[] = [];
-    for (let offset = 0; offset < 10000; offset += 1000) {
+    for (let offset = 0; ; offset += 1000) {
       const { data: page, error: subscriberError } = await db
         .from("category_subscriptions")
         .select("tid,category_id")
         .eq("content_type", contentType)
         .in("category_id", categoryIds)
+        .order("tid", { ascending: true })
+        .order("category_id", { ascending: true })
         .range(offset, offset + 999);
 
       if (subscriberError) {

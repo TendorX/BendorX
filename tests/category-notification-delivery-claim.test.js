@@ -23,3 +23,11 @@ test("delivery claim RPC uses unique keys and expires abandoned claims", async (
   assert.match(migration, /gen_random_uuid\(\)/i);
   assert.match(migration, /grant execute on function public\.tx_claim_category_notification_deliveries\(bigint, bigint\[\]\)\s+to service_role/i);
 });
+
+test("category subscriber pagination is stable and has no silent 10k cutoff", async () => {
+  const helper = await readFile(path.join(root, "supabase/functions/api/handlers/category-subscription-notifications.ts"), "utf8");
+  assert.match(helper, /for \(let offset = 0; ; offset \+= 1000\)/);
+  assert.match(helper, /\.order\("tid", \{ ascending: true \}\)[\s\S]*?\.order\("category_id", \{ ascending: true \}\)[\s\S]*?\.range\(offset, offset \+ 999\)/);
+  assert.match(helper, /if \(!page \|\| page\.length < 1000\) break/);
+  assert.doesNotMatch(helper, /offset < 10000/);
+});
