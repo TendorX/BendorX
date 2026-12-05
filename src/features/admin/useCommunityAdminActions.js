@@ -1,16 +1,29 @@
+import { useRef } from 'react';
+
 /** Административный просмотр сообщества, подтверждение владельца и аналитика публикации. */
 export default function useCommunityAdminActions({
   api, notify, me, ownerVerifiedSaving, setOwnerVerifiedSaving,
   setDetails, setAdminInsights, setAdminInsightsLoading, setAdminItems,
   setSelectedPublication, setPublicationStats, setPublicationStatsLoading, setTab,
 }) {
+  const adminInsightsRequestIdRef = useRef(0);
+  const publicationStatsRequestIdRef = useRef(0);
+
   const openAdminCommunity = async (item) => {
+    const requestId = ++adminInsightsRequestIdRef.current;
     setDetails({ ...item, is_admin_preview: true });
     setAdminInsights(null);
     setAdminInsightsLoading(true);
-    try { setAdminInsights(await api('admin_community_insights', { id: item.id })); }
-    catch (err) { notify(err.message || 'Не удалось загрузить историю сообщества.'); }
-    finally { setAdminInsightsLoading(false); }
+    try {
+      const result = await api('admin_community_insights', { id: item.id });
+      if (requestId === adminInsightsRequestIdRef.current) setAdminInsights(result);
+    } catch (err) {
+      if (requestId === adminInsightsRequestIdRef.current) {
+        notify(err.message || 'Не удалось загрузить историю сообщества.');
+      }
+    } finally {
+      if (requestId === adminInsightsRequestIdRef.current) setAdminInsightsLoading(false);
+    }
   };
 
   const setAdminOwnerVerified = async (item, verified) => {
@@ -34,17 +47,20 @@ export default function useCommunityAdminActions({
   };
 
   const openPublication = async (item) => {
+    const requestId = ++publicationStatsRequestIdRef.current;
     setSelectedPublication(item);
     setPublicationStats(null);
     setPublicationStatsLoading(true);
     setTab('publication-detail');
     try {
       const result = await api('community_stats', { id: item.id });
-      setPublicationStats(result);
+      if (requestId === publicationStatsRequestIdRef.current) setPublicationStats(result);
     } catch (err) {
-      notify(err.message || 'Не удалось загрузить статистику');
+      if (requestId === publicationStatsRequestIdRef.current) {
+        notify(err.message || 'Не удалось загрузить статистику');
+      }
     } finally {
-      setPublicationStatsLoading(false);
+      if (requestId === publicationStatsRequestIdRef.current) setPublicationStatsLoading(false);
     }
   };
 
