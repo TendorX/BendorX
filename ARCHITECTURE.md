@@ -1,0 +1,345 @@
+# Bendor-X — карта архитектуры проекта
+
+> Документ описывает фактическую структуру ветки `main` на момент проверки: **commit `5c722283925c7cd0b25efad5d8f48047ab35f352`** (`Fix line breaks in category Telegram alerts`, 2026-12-04 19:36 UTC).
+>
+> Это рабочая карта зависимостей для сопровождения и безопасных изменений. Она не означает, что все сценарии уже прошли ручное тестирование внутри Telegram.
+
+## 1. Что представляет собой проект
+
+Bendor-X — Telegram Mini App для поиска и продвижения Telegram-каналов, чатов и ботов.
+
+Основные части системы:
+
+1. **Frontend:** React 18 + Vite, исходный код в `src/`.
+2. **Публичный хостинг:** GitHub Pages. Production-сборка создаётся GitHub Actions из ветки `main`.
+3. **Backend:** Supabase Edge Functions:
+   - `supabase/functions/api/index.ts` — основной API приложения;
+   - `supabase/functions/bot-webhook/index.ts` — webhook Telegram-бота.
+4. **База данных:** Supabase Postgres, SQL-функции/RPC и миграции в `supabase/migrations/`.
+5. **Файлы сообществ:** Supabase Storage, bucket `community-media`.
+6. **Telegram:** Mini App API, проверка initData и подписки, ссылки на сообщества, Telegram Stars, webhook бота.
+
+Публичные адреса:
+- Mini App: https://tendorx.github.io/BendorX/
+- Бот: https://t.me/BendorX_bot
+
+## 2. Запуск и публикация
+
+### Frontend
+
+Цепочка запуска:
+
+`index.html` → Telegram Web App SDK → `public/config.js` → `src/main.jsx` → `src/App.jsx`.
+
+- `src/main.jsx` создаёт React root, подключает `App.jsx` и глобальный `styles.css`.
+- `index.html` подключает Telegram Web App SDK и публичный `config.js`.
+- `public/config.js` задаёт `window.CFG`: Supabase URL и публичный publishable/anon key. Секретного service-role key в клиентском конфиге быть не должно.
+- `vite.config.js` задаёт base path `/BendorX/` и папку сборки `dist/`.
+
+### CI/CD
+
+Файл `.github/workflows/pages.yml`:
+1. запускается при push в `main` или вручную;
+2. использует Node.js 22;
+3. выполняет `npm install` и `npm run build`;
+4. проверяет `dist/index.html`, `dist/config.js` и путь assets;
+5. публикует `dist/` в GitHub Pages.
+
+В `package.json` сейчас есть только scripts `dev` и `build`; отдельного тестового или lint-скрипта нет.
+
+`.github/workflows/gpt-preview.yml` относится к отдельной preview-ветке `GPT-version-2-auto-card-background`, не к production-деплою `main`.
+
+В репозитории также есть `web/` с собранными JS/CSS-артефактами. Текущий production workflow собирает сайт из Vite в `dist/`, а не публикует `web/`. Поэтому при изменениях исходников ориентируемся на `src/`, а не редактируем minified-файлы в `web/assets/` как первоисточник.
+
+## 3. Frontend: где что находится
+
+### Центральный координатор
+
+`src/App.jsx` — главный координатор приложения (около 1 500 строк на проверенном commit). Здесь пока сосредоточены:
+- большая часть React state и refs;
+- Telegram-контекст, initData и роли;
+- Supabase client и общий API helper;
+- загрузка публичного каталога, профиля, уведомлений, рейтинга и админских данных;
+- переходы между вкладками и обработка кнопки «Назад» Telegram;
+- сборка props для страниц и модальных окон;
+- создание action-фабрик и связывание их с компонентами;
+- сценарий «Удиви меня» и рулетка;
+- загрузка изображений и отправка заявок.
+
+**Важно:** вынесенные компоненты не являются независимыми страницами с собственным backend. Большинство получают данные, setters и callbacks из `App.jsx`. При переносе обработчика нужно проследить весь путь: state → action/helper → props → компонент → API → SQL/таблица → обновление state.
+
+### Точка входа, константы и hooks
+
+| Путь | Ответственность |
+|---|---|
+| `src/main.jsx` | React root и подключение глобальных стилей |
+| `src/constants/app.js` | роли сотрудников, категории жалоб, статусы, темы карточек |
+| `src/hooks/useHomeData.js` | производные списки главной: сортировка, промо-слайды, доступные для рулетки сообщества, избранное и голоса |
+| `src/hooks/useStaffActions.js` | загрузка списка сотрудников, поиск и изменение роли |
+| `src/styles.css` | глобальные стили всех страниц, карточек, модалок, адаптивности и анимаций |
+
+### Компоненты страниц
+
+| Файл | Назначение |
+|---|---|
+| `src/components/HomePage.jsx` | главная, рекламная карусель, рулетка, список каналов/чатов и ботов |
+| `src/components/CatalogPage.jsx` | каталог, фильтр категорий, поиск, переключение боты/сообщества |
+| `src/components/CategorySubscriptionsPage.jsx` | подписки пользователя на уведомления по категориям |
+| `src/components/AddCommunityPage.jsx` | форма добавления, выбор подключённого Telegram-чата, загрузка превью |
+| `src/components/RatingPage.jsx` | рейтинг и переключатели типа/метрики/периода |
+| `src/components/ProfilePage.jsx` | профиль и переходы в пользовательские разделы |
+| `src/components/MyPublicationsPage.jsx` | публикации пользователя |
+| `src/components/MyVotesPage.jsx` | сообщества, за которые пользователь голосовал |
+| `src/components/MyFavoritesPage.jsx` | избранное |
+| `src/components/PublicationAnalyticsPage.jsx` | статистика публикации и действия с ней |
+| `src/components/NotificationsPage.jsx` | уведомления |
+| `src/components/SupportPage.jsx` | пользовательская поддержка |
+| `src/components/SuggestionsPage.jsx` | отправка предложений по улучшению |
+
+### Карточки, модальные окна и общие элементы
+
+| Файл | Назначение |
+|---|---|
+| `CommunityCard.jsx` | карточка сообщества: фото, описание, категории, голосование и открытие |
+| `PromotionCarousel.jsx` | карусель рекламных слайдов, autoplay, drag/swipe, точки и циклический переход |
+| `CommunityDetailModal.jsx` | подробная карточка сообщества и действия пользователя/администратора |
+| `CommunityReportModal.jsx` | жалоба или обращение владельца по поводу публикации |
+| `EditCommunityModal.jsx` | редактирование профиля сообщества |
+| `ModerationQueue.jsx` | список заявок на модерацию |
+| `QueueDetailModal.jsx` | подробности заявки/жалобы и действия модератора |
+| `ModerationActionModals.jsx` | подтверждение действий по жалобе и сообществу |
+| `RejectModal.jsx` | причина отклонения |
+| `AdminCommunities.jsx` | админский список сообществ, поиск, вкладки и действия |
+| `AdminMetrics.jsx` | метрики админ-панели |
+| `StaffManagement.jsx` | управление сотрудниками |
+| `SupportAdminModal.jsx` | административная работа с обращениями |
+| `AppStates.jsx` | BootLoader, EmptyState, Metric, SubscriptionGate, TelegramGate |
+| `PromoPostWizard.jsx` | мастер рекламного поста в подключённую группу |
+| `PromotionPurchaseModal.jsx` | покупка продвижения |
+| `PromotionSlots.jsx` | список рекламных слотов |
+| `PromotionComposer.jsx` | создание административного размещения |
+| `PromotionDetail.jsx` | подробности и изменение административного размещения |
+| `PromotionConfirmDialog.jsx` | подтверждение административного действия с рекламой |
+
+## 4. Frontend utils: логика, вынесенная из App
+
+Фабрики принимают зависимости аргументами (API, state, setters, callbacks) и возвращают обработчики. Они связаны с `App.jsx` и компонентами через передаваемые props.
+
+| Файл | Ответственность |
+|---|---|
+| `src/utils/telegram.js` | нормализация Telegram-ссылок, проверка назначения и извлечение username |
+| `src/utils/telegramNavigationActions.js` | открытие Telegram-ссылок, сообществ и профилей |
+| `src/utils/categories.js` | подписи категорий и склонение слова «категория» |
+| `src/utils/format.js` | форматирование чисел |
+| `src/utils/communityInteractionActions.js` | голосование, отмена голоса, избранное, открытие карточки |
+| `src/utils/connectedCommunityActions.js` | список подключённых чатов, выбор закрытой группы, получение Telegram-превью |
+| `src/utils/publicationActions.js` | открытие статистики, загрузка данных редактирования и загрузка аватара |
+| `src/utils/communityModerationActions.js` | отправка жалоб, разбор жалоб, одобрение/отклонение правок |
+| `src/utils/moderationFlowActions.js` | общая модерация, проверка владельца, сценарий обращения владельца в поддержку |
+| `src/utils/communityAdminModerationActions.js` | заморозка, восстановление, архивирование и окончательное удаление сообщества |
+| `src/utils/adminCommunityActions.js` | просмотр истории сообщества, подтверждение владельца, админское редактирование |
+| `src/utils/promotionAdminActions.js` | создание/изменение/удаление административной рекламы |
+| `src/utils/promoPostActions.js` | выбор подключённого чата и публикация рекламного поста |
+| `src/utils/supportActions.js` | создание обращения и ответы пользователя/администратора |
+| `src/utils/supportTicketActions.js` | открытие обращений, отметка прочтения и изменение статуса |
+| `src/utils/support.js` | подписи статусов и категорий поддержки |
+
+**Правило:** если меняется аргумент фабрики или возвращаемый ею handler, одновременно проверяются:
+1. место вызова фабрики в `App.jsx`;
+2. объект зависимостей, переданный в фабрику;
+3. место, где handler передаётся компоненту;
+4. props и фактическое использование handler в компоненте;
+5. backend action и формат payload;
+6. обновление локального state после ответа.
+
+## 5. Как frontend обращается к Supabase
+
+В `App.jsx` есть общий helper `api(action, payload)`. Он отправляет POST на:
+
+`{CFG.url}/functions/v1/api`
+
+В запрос передаются публичный ключ Supabase, `initData` Telegram и `action` с payload. Ответ возвращается как `result.data`.
+
+Есть два пути работы с данными:
+
+### Публичные чтения через Postgres RPC
+
+- `tx_categories` — список категорий;
+- `tx_catalog` — каталог с поиском, категорией, сортировкой и ограничением;
+- `tx_media` — пути изображений;
+- `tx_leaderboard` — рейтинг с параметрами метрики, периода и типа публикации.
+
+Основная загрузка каталога выполняется в `loadPublic`: три RPC-запроса идут параллельно. Есть request-id защита, чтобы старый ответ не перезаписал более новый выбор фильтра.
+
+### Защищённые действия через Edge Function `api`
+
+Edge Function:
+- проверяет подпись Telegram initData и срок её действия;
+- определяет Telegram user ID только из проверенных данных;
+- проверяет членство пользователя в канале `@BendorX` для защищённых действий;
+- создаёт Supabase client с service-role key на сервере;
+- маршрутизирует запрос по `body.action`;
+- возвращает JSON `{ ok, data }` либо ошибку.
+
+Service-role key и Telegram bot token должны оставаться только в Supabase Secrets. Не переносить их в `public/config.js`, frontend или репозиторные файлы.
+
+## 6. Backend API: карта действий
+
+Основной backend-файл: `supabase/functions/api/index.ts` (около 3 450 строк, один большой action switch). В нём обнаружено 54 action-ветки.
+
+| Домен | Actions |
+|---|---|
+| Доступ и публичные данные | `check_subscription`, `community_website`, `active_promotions`, `promotion_invoice`, `telegram_preview`, `click` |
+| Подключённые Telegram-чаты и посты | `my_connected_communities`, `publish_promo_post` |
+| Подписки на категории | `category_subscriptions_get`, `category_subscriptions_save` |
+| Профиль и взаимодействия | `me`, `vote`, `unvote`, `fav`, `community_stats`, `community_owner_status` |
+| Добавление и редактирование | `submit`, `submit_edit`, `community_edit_detail`, `my_edits`, `upload_url` |
+| Модерация | `queue`, `report_submit`, `report_resolve`, `moderate_edit`, `moderate` |
+| Статистика | `stats` |
+| Административная реклама | `promotion_admin_list`, `promotion_admin_create`, `promotion_admin_update`, `promotion_remove` |
+| Уведомления | `notes_latest`, `notes_read`, `notes_delete_all` |
+| Поддержка | `support_list`, `support_create`, `support_reply`, `support_admin_list`, `support_admin_reply`, `support_mark_read`, `support_admin_mark_read`, `support_admin_status` |
+| Предложения | `suggestion_create` |
+| Управление сообществами | `admin_set_owner_verified`, `admin_community_insights`, `admin_edit_community`, `admin_freeze`, `admin_delete`, `admin_purge`, `admin_restore`, `admin_list` |
+| Сотрудники | `staff_list`, `staff_search`, `staff_set_role` |
+
+При изменении action нужно искать все вызовы в `App.jsx`, `src/utils/` и компонентах. Нельзя менять имя action, ключи payload или форму результата только на одной стороне.
+
+## 7. Telegram webhook и оплата Stars
+
+`supabase/functions/bot-webhook/index.ts` — отдельный серверный вход для Telegram Bot API.
+
+Обрабатывает:
+- `/start` в личном чате и выдачу кнопки открытия Mini App;
+- `pre_checkout_query` — проверку ожидающего заказа, владельца сообщества, суммы, валюты XTR и слота;
+- `successful_payment` — повторную проверку платежа и активацию размещения;
+- `my_chat_member` — запись подключения/изменения статуса бота в группе или канале.
+
+Связанный сценарий покупки:
+1. Frontend вызывает `promotion_invoice`.
+2. Backend создаёт ожидающий заказ и формирует Telegram invoice.
+3. Telegram вызывает webhook для pre-checkout.
+4. После успешной оплаты webhook активирует запись `promotions`.
+5. Frontend повторно запрашивает `active_promotions` и обновляет главную.
+6. Слоты размещений распределяются триггером БД.
+
+Это сквозной сценарий: frontend + API + webhook + таблица promotions + SQL trigger. Изменять его нужно только целиком, с проверкой всех звеньев.
+
+## 8. Основные таблицы и хранилища
+
+По обращениям основного API и миграциям используются следующие таблицы/объекты данных:
+
+- `profiles` — профиль Telegram-пользователя, роль и пользовательские данные;
+- `categories` — категории каталога;
+- `communities` — публикации, владельцы, тип, категории, карточка и статус;
+- `votes` и `favorites` — голоса и избранное;
+- `notifications` — уведомления;
+- `audit_log` — административный журнал;
+- `community_click_events` — переходы/посещения;
+- `community_edit_revisions` — предложенные версии профилей и их модерация;
+- `community_reports` — жалобы;
+- `promotions` — рекламные заказы и активные размещения;
+- `bot_connected_chats` — группы/каналы, где бот добавлен;
+- `support_tickets` и `support_messages` — обращения и переписка;
+- `improvement_suggestions` — предложения по улучшению;
+- `category_subscriptions` — подписки на категории;
+- `category_notification_deliveries` — защита от повторной отправки уведомлений по новой публикации.
+
+Storage bucket: `community-media`. Frontend получает подписанный upload URL через `upload_url`, затем отправляет файл в Storage через `uploadToSignedUrl`. В базе хранится путь к объекту, а не само изображение.
+
+## 9. Миграции базы данных
+
+Все SQL-изменения находятся в `supabase/migrations/`. Это история изменений схемы, функций, политик, индексов и триггеров. Frontend и Edge Functions зависят от итоговой версии этих объектов.
+
+Основные этапы истории:
+
+- `001–005`: базовые профили, категории, сообщества, голоса, избранное, уведомления, модерация, публичный каталог, сортировка, клики и рейтинг.
+- `006–011`: несколько категорий на сообщество, пользовательские карточки и рамки, аналитика, снятие старого лимита заявок, удаление тестовых записей.
+- `20261129*`: адаптивный поиск; редактирование опубликованного профиля через очередь модерации; проверка категорий и безопасность одобрения правок; заморозка/архивирование по жалобам; профильные фото.
+- `20261130*`: учёт подключённых Telegram-чатов; архив/восстановление/окончательное удаление сообществ; ограничения административных RPC; центр поддержки и отметки прочтения; настраиваемая длительность рекламы, временное замещение и пять рекламных слотов.
+- `20261201*`: внешние ссылки сайтов в профиле сообщества и сохранение website URL при legacy-редактировании.
+- `20261204*`: Telegram-боты как отдельный тип публикаций, валидация username бота, категории ботов, отдельный рейтинг ботов, исключение главного администратора из rate limit, предложения пользователей и подписки на категории.
+
+**Важная особенность истории:** в ранних именах есть повторяющиеся числовые префиксы `006`, `007` и `008`. Перед любыми действиями Supabase CLI с историей миграций нужно сверить реальные версии в базе и локальные имена. Не переименовывать и не переигрывать старые миграции наугад. Для уже работающей production-базы новые изменения оформлять отдельными forward-миграциями после проверки состояния БД.
+
+## 10. Сквозные цепочки ключевых функций
+
+### Главная, каталог и поиск
+`HomePage/CatalogPage` → props из `App.jsx` → `loadPublic` → `tx_categories + tx_catalog + tx_media` → Postgres → React state → карточки.
+
+Поиск и фильтрация зависят от SQL-логики `tx_catalog`, а не только от React-компонента. Если меняется поведение поиска, проверять frontend payload, сигнатуру RPC и миграции `tx_catalog`.
+
+### Голосование и избранное
+`CommunityCard` → callback из `communityCardProps` → `changeVote/changeFavorite` в `communityInteractionActions` → API `vote/unvote/fav` → backend/DB → обновление `me` и/или `reloadEverything` → новые карточки и счётчики.
+
+### Добавление сообщества
+`AddCommunityPage` → state формы в `App.jsx` → Telegram preview/подключённые чаты → обработка изображения → `upload_url` + Storage → API `submit` → SQL-проверки и создание публикации → профиль/очередь модерации. Для закрытых групп и ботов есть отдельные ветви валидации.
+
+### Редактирование опубликованного сообщества
+`MyPublicationsPage/PublicationAnalyticsPage` → `openEditPublication` → `community_edit_detail` → `EditCommunityModal` → `submitCommunityEdit` → `submit_edit` → `community_edit_revisions` → `ModerationQueue/QueueDetailModal` → `moderate_edit` → обновление опубликованного профиля только после одобрения.
+
+Админское редактирование идёт отдельным действием `admin_edit_community` и не должно случайно попадать в обычный пользовательский сценарий модерации.
+
+### Жалобы и админские действия
+`CommunityDetailModal` → `openCommunityReport` → проверка `community_owner_status` → `CommunityReportModal` → `report_submit` → очередь → `report_resolve`. Заморозка, архивирование, восстановление и purge идут через отдельные admin actions и SQL-функции.
+
+### Продвижение
+`PromotionCarousel/PromotionPurchaseModal` → `promotion_invoice` → Telegram Stars → `bot-webhook` → `promotions` → триггер распределения слотов → `active_promotions` → `useHomeData` → `PromotionCarousel`.
+
+Админское создание/продление/удаление размещений использует отдельные `promotion_admin_*` actions и `promotion_remove`.
+
+### Поддержка
+`SupportPage` и `SupportAdminModal` → `supportActions/supportTicketActions` → support API actions → `support_tickets/support_messages` → обновление списков, unread-флагов и статусов.
+
+### Подключённые чаты и рекламный пост
+Telegram `my_chat_member` → webhook → `bot_connected_chats` → `my_connected_communities` → выбор чата в форме или `PromoPostWizard` → `publish_promo_post` → Telegram Bot API.
+
+### Подписки на категории
+`CategorySubscriptionsPage` → `category_subscriptions_get/save` → таблица подписок. При одобрении новой публикации API находит подписчиков и фиксирует отправки в `category_notification_deliveries`, чтобы не рассылать повторно.
+
+## 11. Самые важные точки связанности и риски при переносе
+
+1. **`App.jsx` — центральный граф зависимостей.** Большинство страниц и модалок получают props оттуда. При извлечении нельзя забыть setter, callback, ref или derived value.
+2. **Action-фабрики зависят от формы аргументов.** Пропущенный аргумент может дать ошибку только при нажатии конкретной кнопки, а не во время сборки.
+3. **Имена API actions — контракт frontend/backend.** Проверять обе стороны и payload/result.
+4. **RPC — контракт frontend/SQL.** Проверять вызовы `supabase.rpc`, сигнатуру функции и последнюю миграцию, которая её меняет.
+5. **Карточка используется в нескольких разделах.** Изменение `CommunityCard` может повлиять на главную, каталог, избранное, голоса и промо-карусель.
+6. **Рекламный сценарий распределён по нескольким системам.** Frontend, API, webhook, SQL trigger и Telegram Stars должны оставаться согласованными.
+7. **CSS — общая поверхность.** Компоненты используют глобальные классы из одного большого `styles.css`; перенос JSX без переноса/проверки классов ломает внешний вид, даже если React build проходит.
+8. **Миграции — не обычные повторно запускаемые скрипты.** Production schema могла уже применить их. Перед SQL-изменениями сверять историю и текущие определения функций/таблиц.
+9. **Webhook и API используют один набор секретов и Telegram-бота.** Не менять имена секретов, webhook URL или secret-token алгоритм изолированно.
+10. **Build не равен проверке поведения.** Сборка ловит синтаксис и часть import/export ошибок, но не ловит отсутствующий prop, неверную роль, неработающий callback, SQL-несовместимость или ошибки Telegram runtime.
+
+## 12. Обязательный порядок безопасного изменения кода
+
+Перед каждым изменением:
+
+1. Зафиксировать конкретный сценарий пользователя, который меняем.
+2. Найти точку входа в UI и все места использования затрагиваемого компонента/helper.
+3. Проследить данные и callbacks по цепочке до API, SQL/RPC, Storage или Telegram.
+4. Найти все обратные зависимости: кто импортирует файл, кто вызывает action, кто читает изменяемые поля.
+5. Проверить связанные миграции и актуальную сигнатуру backend action/RPC.
+6. Сформулировать минимальный набор файлов, которые действительно нужно изменить.
+7. Вносить изменение небольшим коммитом; не объединять несвязанные улучшения.
+
+После изменения:
+
+1. Проверить diff и импорты/экспорты.
+2. Проверить соответствие props и аргументов фабрик.
+3. Проверить frontend action ↔ backend action ↔ SQL/RPC contract.
+4. Выполнить `npm run build`.
+5. Проверить GitHub Actions build/deploy.
+6. Для затронутого сценария отдельно выполнить ручную проверку внутри Telegram Mini App. Если runtime-проверка не выполнена, прямо так и отметить — успешная сборка не доказывает, что функция работает.
+7. Обновить этот документ, если поменялись связи, структура или контракт.
+
+## 13. Ограничения текущей карты
+
+- Карта построена по исходникам и миграциям ветки `main` на указанном commit.
+- Реальное состояние production database, применённые migration versions, Supabase Secrets и настройки Telegram BotFather не выводятся из Git-репозитория и не считаются проверенными этим документом.
+- Наличие SQL-функции в миграции не доказывает, что именно эта версия сейчас установлена в production.
+- Для изменения backend/SQL необходимо дополнительно сверять текущую схему и функции в подключённом Supabase-проекте.
+- Ручной end-to-end прогон всех функций внутри Telegram в рамках создания этой карты не выполнялся.
+
+---
+
+**Главное правило сопровождения Bendor-X:** не переносить и не менять изолированный «кусок». Сначала проследить всю цепочку его зависимостей и контрактов, затем менять минимальный связанный набор файлов и проверять сценарий целиком.
