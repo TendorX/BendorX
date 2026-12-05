@@ -1,6 +1,7 @@
 import { X, Check, Send, LoaderCircle } from 'lucide-react';
 
 export default function CommunityEditModal({ editingPublication, editDraft, setEditingPublication, editSubmitting, submitCommunityEdit, adminEditReason, setAdminEditReason, categories, setEditDraft, notify, editImagePreview, avatarUrl, setEditImageFile, setEditImagePreview }) {
+  const visibleCategories = (categories || []).filter((item) => editDraft?.kind === 'bot' ? String(item.slug || '').startsWith('bot-') : !String(item.slug || '').startsWith('bot-'));
   return (
     <>
       {editingPublication && editDraft && <div className="modal-backdrop edit-community-backdrop" onClick={()=>!editSubmitting && setEditingPublication(null)}>
@@ -20,11 +21,12 @@ export default function CommunityEditModal({ editingPublication, editDraft, setE
                   <label>Тип сообщества</label>
                   <div className="choice-row">
                     <button type="button" className={editDraft.kind === 'channel' ? 'chosen' : ''} onClick={()=>setEditDraft((current)=>({...current,kind:'channel'}))}>Канал</button>
-                    <button type="button" className={editDraft.kind !== 'channel' ? 'chosen' : ''} onClick={()=>setEditDraft((current)=>({...current,kind:'group'}))}>Группа / чат</button>
+                    <button type="button" className={editDraft.kind === 'group' ? 'chosen' : ''} onClick={()=>setEditDraft((current)=>({...current,kind:'group',category_ids:[]}))}>Группа / чат</button>
+                    <button type="button" className={editDraft.kind === 'bot' ? 'chosen' : ''} onClick={()=>setEditDraft((current)=>({...current,kind:'bot',category_ids:[]}))}>Бот</button>
                   </div>
                   <label>Категории <small>(от 1 до 3)</small></label>
                   <div className="edit-category-grid">
-                    {categories.map((item)=><label className={'edit-category-option ' + (editDraft.category_ids.includes(Number(item.id)) ? 'selected' : '')} key={item.id}>
+                    {visibleCategories.map((item)=><label className={'edit-category-option ' + (editDraft.category_ids.includes(Number(item.id)) ? 'selected' : '')} key={item.id}>
                       <input type="checkbox" checked={editDraft.category_ids.includes(Number(item.id))} onChange={()=>setEditDraft((current)=>{
                         const exists=current.category_ids.includes(Number(item.id));
                         if(exists) return {...current,category_ids:current.category_ids.filter((id)=>id!==Number(item.id))};
