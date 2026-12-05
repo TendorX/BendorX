@@ -1,10 +1,19 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const readBotKindMigration = async () => {
+  const directory = path.join(root, 'supabase/migrations');
+  const files = await readdir(directory);
+  const file = files.includes('20261204082900_add_telegram_bot_kind.sql')
+    ? '20261204082900_add_telegram_bot_kind.sql'
+    : files.find((name) => name.endsWith('_fix_telegram_bot_kind_validation.sql'));
+  assert.ok(file, 'missing bot-kind validation migration');
+  return readFile(path.join(directory, file), 'utf8');
+};
 
 test('new community submission persists profile fields and audit records atomically', async () => {
   const migration = await readFile(
@@ -57,10 +66,7 @@ test('bot-kind migration preserves the private invite URL validation regex', asy
     path.join(root, 'supabase/migrations/20261202084243_atomic_community_submission.sql'),
     'utf8',
   );
-  const botMigration = await readFile(
-    path.join(root, 'supabase/migrations/20261204082900_add_telegram_bot_kind.sql'),
-    'utf8',
-  );
+  const botMigration = await readBotKindMigration();
   const extractPrivateLinkPattern = (sql) => {
     const prefix = "and btrim(p_private_link) !~";
     const start = sql.indexOf(prefix);
