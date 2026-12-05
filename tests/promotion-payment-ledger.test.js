@@ -44,11 +44,11 @@ test('successful payment is journaled before checking whether promotion can stil
   assert.ok(settle.indexOf('SET telegram_payment_charge_id = p_charge_id') < settle.indexOf('SELECT * INTO v_promotion'));
   assert.match(settle, /payment_state = 'refund_pending'/);
   assert.match(settle, /v_promotion\.expires_at <= now\(\)/);
-  assert.match(settle, /v_community\\.status <> 'approved'/);
-  assert.match(settle, /v_promotion\\.id IS NOT NULL AND v_promotion\\.status = 'pending'[\\s\\S]*?UPDATE public\\.promotions[\\s\\S]*?SET status = 'failed'/);
-  assert.match(settle, /community must not keep a paid reservation[\\s\\S]*?UPDATE public\\.promotions[\\s\\S]*?SET status = 'failed'/);
+  assert.match(settle, /v_community\.status <> 'approved'/);
+  assert.match(settle, /v_promotion\.id IS NOT NULL AND v_promotion\.status = 'pending'[\s\S]*?UPDATE public\.promotions[\s\S]*?SET status = 'failed'/);
+  assert.match(settle, /community must not keep a paid reservation[\s\S]*?UPDATE public\.promotions[\s\S]*?SET status = 'failed'/);
   for (const table of ['promotion_payment_ledger', 'promotion_payment_events', 'promotion_payment_outbox']) {
-    assert.match(sql, new RegExp(`ALTER TABLE private\\\\.${table} ENABLE ROW LEVEL SECURITY`));
+    assert.match(sql, new RegExp(`ALTER TABLE private\\.${table} ENABLE ROW LEVEL SECURITY`));
   }
   assert.ok(settle.indexOf('FROM public.communities') < settle.indexOf('FROM public.promotions'));
   assert.match(settle, /Lock the parent community before its promotion row/);
