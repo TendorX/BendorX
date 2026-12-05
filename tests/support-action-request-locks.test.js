@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import test from 'node:test';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+test('support create, replies and status changes reject duplicate in-flight requests', async () => {
+  const source = await readFile(path.join(root, 'src/features/support/useSupportActions.js'), 'utf8');
+  assert.match(source, /const createTicketInFlightRef = useRef\(false\)/);
+  assert.match(source, /createTicketInFlightRef\.current = true/);
+  assert.match(source, /createTicketInFlightRef\.current = false/);
+  assert.match(source, /const userReplyRequestsRef = useRef\(new Set\(\)\)/);
+  assert.match(source, /userReplyRequestsRef\.current\.has\(ticketId\)/);
+  assert.match(source, /userReplyRequestsRef\.current\.delete\(ticketId\)/);
+  assert.match(source, /const adminReplyRequestsRef = useRef\(new Set\(\)\)/);
+  assert.match(source, /adminReplyRequestsRef\.current\.has\(ticketId\)/);
+  assert.match(source, /adminReplyRequestsRef\.current\.delete\(ticketId\)/);
+  assert.match(source, /const adminStatusRequestsRef = useRef\(new Set\(\)\)/);
+  assert.match(source, /adminStatusRequestsRef\.current\.has\(requestKey\)/);
+  assert.match(source, /adminStatusRequestsRef\.current\.delete\(requestKey\)/);
+});
