@@ -13,6 +13,7 @@ export default function useAddCommunityFlow({
   setConnectedCommunities,
 }) {
   const connectedCommunitiesRequestIdRef = useRef(0);
+  const submitCommunityInFlightRef = useRef(false);
 
   const uploadAvatar = async () => {
     if (!imageFile) return '';
@@ -129,6 +130,7 @@ export default function useAddCommunityFlow({
 
   const submitCommunity = async (event) => {
     event.preventDefault();
+    if (submitCommunityInFlightRef.current) return;
     const username = parseTelegramLink(add.link);
     const isPrivateInvite = !username && Boolean(privateCommunityChatId) && /^(?:https?:\/\/)?(?:www\\.)?(?:t\\.me|telegram\\.me)\/(?:\\+[a-zA-Z0-9_-]+|joinchat\/[a-zA-Z0-9_-]+)\/?$/i.test(String(add.link || '').trim());
     if (add.kind === 'bot' && username && !/bot$/i.test(username)) return notify('Username Telegram-бота должен заканчиваться на bot.');
@@ -138,6 +140,7 @@ export default function useAddCommunityFlow({
     if (add.title.trim().length < 2) return notify('Название должно содержать минимум 2 символа.');
     if (!add.category_ids.length || add.category_ids.length > 3) return notify('Выбери от 1 до 3 категорий.');
     if (add.description.trim().length > 500) return notify('Описание слишком длинное.');
+    submitCommunityInFlightRef.current = true;
     setSubmitting(true);
     try {
       const avatar = await uploadAvatar();
@@ -170,7 +173,7 @@ export default function useAddCommunityFlow({
         notify('Заявка отправлена на модерацию. Создать рекламный пост можно будет после публикации сообщества.' + ownerVerificationNotice);
       }
     } catch (err) { notify(err.message); }
-    finally { setSubmitting(false); }
+    finally { submitCommunityInFlightRef.current = false; setSubmitting(false); }
   };
 
   return { loadConnectedCommunities, selectConnectedCommunity, fetchTelegramInfo, submitCommunity };
