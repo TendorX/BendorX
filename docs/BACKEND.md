@@ -23,7 +23,9 @@
 | Поддержка | support.ts и support-*.ts |
 | Подключённые чаты | connected-chats.ts |
 | Загрузка медиа | storage.ts |
-| Превью Telegram | telegram-preview.ts |\n| Подписки на категории | category-subscriptions.ts |\n| Предложения по улучшению | improvement-suggestions.ts |
+| Превью Telegram | telegram-preview.ts |
+| Подписки на категории | category-subscriptions.ts |
+| Предложения по улучшению | improvement-suggestions.ts |
 
 Подробные имена action описаны в API_ACTIONS.md. Всего в текущем router 54 action cases и 31 файл handler.
 
