@@ -20,7 +20,10 @@ export default function useAppDataLoaders({
   const loadMe = useCallback(async () => {
     if (!initData) {
       loadMeRequestIdRef.current += 1;
+      supportTicketsRequestIdRef.current += 1;
       setMe(null);
+      setSupportTickets([]);
+      setSupportUnread(false);
       return;
     }
 
