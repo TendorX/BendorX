@@ -1,12 +1,12 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { STAFF } from '../../config/appConfig.js';
 
 /**
  * Независимые загрузчики данных аккаунта и рабочих разделов.
  *
  * Профиль — критичные данные для входа в приложение. История правок и
- * обращения поддержки — дополнительные разделы: их временный сбой не должен
- * превращать успешную авторизацию в ошибку всего приложения.
+ * обращения поддержки — дополнительные разделы: их временный сбой или
+ * медленный ответ не должны задерживать показ профиля.
  */
 export default function useAppDataLoaders({
   api, initData, me, canManage, loadPromotionAdmin,
@@ -14,43 +14,58 @@ export default function useAppDataLoaders({
   setQueue, setStats, setAdminItems, setSupportAdminTickets,
   setSupportAdminUnread, setSupportLoading,
 }) {
+  const loadMeRequestIdRef = useRef(0);
+
   const loadMe = useCallback(async () => {
     if (!initData) {
+      loadMeRequestIdRef.current += 1;
       setMe(null);
       return;
     }
 
-    const [profileResult, editsResult, ticketsResult] = await Promise.allSettled([
-      api('me'),
-      api('my_edits'),
-      api('support_list'),
-    ]);
+    const requestId = ++loadMeRequestIdRef.current;
 
-    if (profileResult.status === 'rejected') {
-      throw profileResult.reason;
-    }
+    // Дополнительные данные запрашиваются параллельно, но не блокируют профиль.
+    const editsRequest = api('my_edits')
+      .then((edits) => {
+        setMe((current) => {
+          if (requestId !== loadMeRequestIdRef.current || !current) return current;
+          return { ...current, community_edits: edits || [] };
+        });
+      })
+      .catch(() => {
+        if (requestId === loadMeRequestIdRef.current) {
+          console.warn('[APP DATA] Community edit history is temporarily unavailable');
+        }
+      });
 
-    const profile = profileResult.value;
+    const ticketsRequest = api('support_list')
+      .then((result) => {
+        const tickets = result || [];
+        setSupportTickets((current) => (
+          requestId === loadMeRequestIdRef.current ? tickets : current
+        ));
+        setSupportUnread((current) => (
+          requestId === loadMeRequestIdRef.current
+            ? tickets.some((ticket) => ticket.unread_for_user)
+            : current
+        ));
+      })
+      .catch(() => {
+        if (requestId === loadMeRequestIdRef.current) {
+          console.warn('[APP DATA] User support tickets are temporarily unavailable');
+        }
+      });
+
+    const profile = await api('me');
     setMe((current) => {
+      if (requestId !== loadMeRequestIdRef.current) return current;
       if (!profile) return null;
-      const communityEdits = editsResult.status === 'fulfilled'
-        ? editsResult.value || []
-        : current?.community_edits || [];
-
-      return { ...profile, community_edits: communityEdits };
+      return { ...profile, community_edits: current?.community_edits || [] };
     });
 
-    if (editsResult.status === 'rejected') {
-      console.warn('[APP DATA] Community edit history is temporarily unavailable');
-    }
-
-    if (ticketsResult.status === 'fulfilled') {
-      const tickets = ticketsResult.value || [];
-      setSupportTickets(tickets);
-      setSupportUnread(tickets.some((ticket) => ticket.unread_for_user));
-    } else {
-      console.warn('[APP DATA] User support tickets are temporarily unavailable');
-    }
+    // Не ждём необязательные запросы, но обрабатываем их ошибки внутри цепочек.
+    void Promise.all([editsRequest, ticketsRequest]);
   }, [api, initData, setMe, setSupportTickets, setSupportUnread]);
 
   const loadAdmin = useCallback(async () => {
