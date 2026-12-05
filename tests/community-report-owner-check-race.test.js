@@ -19,3 +19,14 @@ test('late owner-status response cannot open a report for a different community'
   assert.match(source, /requestId !== reportOwnerCheckRequestRef\.current[\s\S]*Number\(detailsRef\.current\?\.id\) !== communityId/);
   assert.match(source, /if \(requestId === reportOwnerCheckRequestRef\.current[\s\S]*Number\(detailsRef\.current\?\.id\) === communityId/);
 });
+
+test('closing the report modal invalidates a pending owner-status check', async () => {
+  const source = await readFile(
+    path.join(root, 'src/features/moderation/useModerationActions.js'),
+    'utf8',
+  );
+
+  assert.match(source, /import \{ useEffect, useRef \} from 'react'/);
+  assert.match(source, /api, notify, reloadEverything,[\s\S]*?reportOpen/);
+  assert.match(source, /useEffect\(\(\) => \{\s*if \(!reportOpen\) reportOwnerCheckRequestRef\.current \+= 1;\s*\}, \[reportOpen\]\)/);
+});
