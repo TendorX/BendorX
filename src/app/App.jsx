@@ -103,7 +103,7 @@ export default function App() {
           canModerate, canManage, votedIds,
         },
         actions: {
-          notify, loadPromotionAdmin, createAdminPromotion, openPromotionAdminDetail,
+          notify, api, submitSuggestion, loadPromotionAdmin, createAdminPromotion, openPromotionAdminDetail,
           confirmPromotionAdminAction, searchStaff, changeStaffRole, loadStaff,
           moderateEdit, moderate, adminCommunityCounts, filteredAdminItems,
           openAdminCommunity, adminFreeze, adminRestore, adminDelete, adminPurge,
