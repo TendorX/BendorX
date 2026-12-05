@@ -37,12 +37,20 @@ export async function handleModerationQueueAction(
         ...item, owner_photo_url: ownerPhotoMap.get(Number(item.owner_tid)) ?? null,
       }));
 
-      const { data: reportRows, error: reportsError } = await db.from("community_reports")
-        .select("id,community_id,reporter_tid,category,description,created_at")
-        .eq("status", "pending").order("created_at", { ascending: true }).limit(200);
-      if (reportsError) {
-        console.error("Community reports queue lookup failed", reportsError.code);
-        throw new ApiError(500, "Не удалось загрузить жалобы");
+      const reportRows: any[] = [];
+      for (let offset = 0; ; offset += 1000) {
+        const { data: page, error: reportsError } = await db.from("community_reports")
+          .select("id,community_id,reporter_tid,category,description,created_at")
+          .eq("status", "pending")
+          .order("created_at", { ascending: true })
+          .order("id", { ascending: true })
+          .range(offset, offset + 999);
+        if (reportsError) {
+          console.error("Community reports queue lookup failed", reportsError.code);
+          throw new ApiError(500, "Не удалось загрузить жалобы");
+        }
+        reportRows.push(...(page ?? []));
+        if (!page || page.length < 1000) break;
       }
       const communityIds = [...new Set((reportRows ?? []).map((row: any) => Number(row.community_id)))];
       const reporterIds = [...new Set((reportRows ?? []).map((row: any) => Number(row.reporter_tid)))];
