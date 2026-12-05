@@ -6,6 +6,12 @@ alter table public.category_notification_deliveries
   add column if not exists claimed_at timestamptz not null default now(),
   add column if not exists claim_token uuid;
 
+-- A pending claim is not a delivered notification. Preserve historical sent_at
+-- values while allowing new pending rows to keep sent_at NULL.
+alter table public.category_notification_deliveries
+  alter column sent_at drop not null,
+  alter column sent_at drop default;
+
 -- Claim recipients atomically. A concurrent invocation cannot claim a fresh
 -- pending row; abandoned claims become retryable after 15 minutes.
 create or replace function public.tx_claim_category_notification_deliveries(
@@ -31,14 +37,15 @@ begin
 
   return query
   insert into public.category_notification_deliveries as current_delivery (
-    community_id, tid, delivery_state, claimed_at, claim_token
+    community_id, tid, sent_at, delivery_state, claimed_at, claim_token
   )
-  select p_community_id, selected.recipient_tid, 'pending', now(), gen_random_uuid()
+  select p_community_id, selected.recipient_tid, null, 'pending', now(), gen_random_uuid()
   from (
     select distinct unnest(p_tids) as recipient_tid
   ) selected
-  on conflict (community_id, tid) do update
-    set delivery_state = 'pending',
+  on conflict on constraint category_notification_deliveries_pkey do update
+    set sent_at = null,
+        delivery_state = 'pending',
         claimed_at = now(),
         claim_token = gen_random_uuid()
     where current_delivery.delivery_state = 'pending'

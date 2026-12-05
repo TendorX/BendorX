@@ -46,6 +46,7 @@ select lives_ok(
       v_count integer;
       v_first_token uuid;
       v_second_token uuid;
+      v_sent_at timestamptz;
     begin
       select id into v_community_id
       from public.communities
@@ -60,9 +61,12 @@ select lives_ok(
         raise exception 'expected two initial claims, got %', v_count;
       end if;
 
-      select claim_token into v_first_token
+      select claim_token, sent_at into v_first_token, v_sent_at
       from public.category_notification_deliveries
       where community_id = v_community_id and tid = 930000000000011;
+      if v_sent_at is not null then
+        raise exception 'pending claim incorrectly has sent_at set';
+      end if;
 
       select count(*) into v_count
       from public.tx_claim_category_notification_deliveries(
@@ -100,12 +104,14 @@ select lives_ok(
         raise exception 'released pending claim was not retryable';
       end if;
 
-      select claim_token into v_second_token
+      select claim_token, sent_at into v_second_token, v_sent_at
       from public.category_notification_deliveries
       where community_id = v_community_id and tid = 930000000000011;
-
       if v_second_token = v_first_token then
         raise exception 'retry reused the previous claim token';
+      end if;
+      if v_sent_at is not null then
+        raise exception 'retried pending claim incorrectly has sent_at set';
       end if;
 
       update public.category_notification_deliveries
@@ -121,12 +127,14 @@ select lives_ok(
         raise exception 'expired pending claim was not reclaimed';
       end if;
 
-      select claim_token into v_first_token
+      select claim_token, sent_at into v_first_token, v_sent_at
       from public.category_notification_deliveries
       where community_id = v_community_id and tid = 930000000000011;
-
       if v_first_token = v_second_token then
         raise exception 'expired claim reused the previous claim token';
+      end if;
+      if v_sent_at is not null then
+        raise exception 'reclaimed pending claim incorrectly has sent_at set';
       end if;
     end
     $test$;
