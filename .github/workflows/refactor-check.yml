@@ -44,7 +44,7 @@ jobs:
         run: npm test
 
       - name: Type-check Supabase Edge Functions
-        run: deno check supabase/functions/api/index.ts supabase/functions/bot-webhook/index.ts
+        run: deno check supabase/functions/api/index.ts supabase/functions/bot-webhook/index.ts supabase/functions/promotion-maintenance/index.ts
 
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@v1
