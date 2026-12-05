@@ -13,7 +13,7 @@ export default function SuggestionsPage({ PageHeader, initData, suggestionDraft,
           </div>
           <form className="suggestions-form" onSubmit={submitSuggestion}>
             <label htmlFor="improvement-suggestion-text">Ваше предложение</label>
-            <textarea id="improvement-suggestion-text" value={suggestionDraft} onChange={(event) => setSuggestionDraft(event.target.value)} rows={9} placeholder="Расскажите, какую функцию вы хотели бы видеть, что изменить или как сделать приложение удобнее…" required />
+            <textarea id="improvement-suggestion-text" value={suggestionDraft} onChange={(event) => setSuggestionDraft(event.target.value)} maxLength={4000} rows={9} placeholder="Расскажите, какую функцию вы хотели бы видеть, что изменить или как сделать приложение удобнее…" required />
             <button className="primary-button full suggestions-submit" type="submit" disabled={suggestionSending || !suggestionDraft.trim()}>
               {suggestionSending ? <LoaderCircle className="spin" size={16}/> : <Send size={16}/>}
               {suggestionSending ? 'Отправляем…' : 'Отправить предложение'}

@@ -26,6 +26,7 @@ export async function handleImprovementSuggestionAction(
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, " ")
     .trim();
   if (!message) throw new ApiError(400, "Напиши, что ты хотел бы улучшить или добавить.");
+  if (message.length > 4000) throw new ApiError(400, "Предложение не должно превышать 4000 символов.");
 
   await rpc("tx_rate_limit_consume", {
     p_action: "suggestion_create",
