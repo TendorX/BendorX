@@ -18,4 +18,5 @@ test('promotion list loaders ignore responses from superseded requests', async (
   assert.match(source, /if \(requestId === promotionsListRequestIdRef\.current\) setActivePromotions\(rows \|\| \[\]\)/);
   assert.match(source, /const requestId = \+\+promotionAdminListRequestIdRef\.current/);
   assert.match(source, /if \(requestId === promotionAdminListRequestIdRef\.current\) setPromotionAdminRows\(rows \|\| \[\]\)/);
+  assert.match(source, /const requestId = \+\+promotionsListRequestIdRef\.current;\s+const rows = await api\('active_promotions'\);\s+if \(requestId === promotionsListRequestIdRef\.current\) \{\s+setActivePromotions\(rows \|\| \[\]\);\s+\}/);
 });
