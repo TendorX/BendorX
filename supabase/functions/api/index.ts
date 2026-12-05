@@ -23,7 +23,7 @@ import { handlePublicPromotionAction } from "./handlers/promotions-public.ts";
 import { handleConnectedChatsAction } from "./handlers/connected-chats.ts";
 import { handleStorageAction } from "./handlers/storage.ts";
 import { handleCategorySubscriptionAction } from "./handlers/category-subscriptions.ts";
-import { handleImprovementSuggestion } from "./handlers/improvement-suggestions.ts";
+import { handleImprovementSuggestionAction } from "./handlers/improvement-suggestions.ts";
 
 // Кэш публичных превью Telegram на время жизни Edge Function instance.
 // Это снижает повторные обращения к Telegram; TTL ограничен 10 минутами.
@@ -527,7 +527,7 @@ Deno.serve(async (req: Request) => {
 
       // Предложения пользователей по развитию приложения.
       case "suggestion_create": {
-        const suggestionResult = await handleImprovementSuggestion({
+        const suggestionResult = await handleImprovementSuggestionAction(body.action, {
           db,
           tid,
           body,
