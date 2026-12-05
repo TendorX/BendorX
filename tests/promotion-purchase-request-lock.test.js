@@ -15,5 +15,8 @@ test('promotion invoice creation has a synchronous duplicate-submit guard', asyn
   assert.match(source, /const promotionPurchaseInFlightRef = useRef\(false\)/);
   assert.match(source, /if \(promotionPurchaseInFlightRef\.current\) return;/);
   assert.match(source, /promotionPurchaseInFlightRef\.current = true;[\s\S]*?setPromotionPurchasing\(true\)/);
-  assert.match(source, /finally \{\s*promotionPurchaseInFlightRef\.current = false;\s*setPromotionPurchasing\(false\);/);
+  assert.match(source, /let waitingForInvoiceResult = false/);
+  assert.match(source, /waitingForInvoiceResult = true;\\s*tg\\.openInvoice/);
+  assert.match(source, /finally \\{[\\s\\S]*?waitingForInvoiceResult = false;[\\s\\S]*?promotionPurchaseInFlightRef\\.current = false;[\\s\\S]*?setPromotionPurchasing\\(false\\);[\\s\\S]*?\\}\\);/);
+  assert.match(source, /if \\(!waitingForInvoiceResult\\) \\{[\\s\\S]*?promotionPurchaseInFlightRef\\.current = false;/);
 });
