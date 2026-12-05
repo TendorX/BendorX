@@ -21,7 +21,7 @@ test('paid promotion invoice can only be created for the owner’s approved comm
   const handler = source.slice(source.indexOf('case "promotion_invoice"'));
   assert.match(handler, /\.eq\("status", "approved"\)/);
   assert.match(handler, /\.eq\("owner_tid", tid\)/);
-  const sql = await read('supabase/migrations/20261201160000_durable_promotion_payment_ledger.sql');
+  const sql = await read('supabase/migrations/20261202084205_durable_promotion_payment_ledger.sql');
   const create = sql.slice(sql.indexOf('CREATE OR REPLACE FUNCTION public.tx_promotion_payment_create'));
   assert.match(create, /owner_tid = p_tid/);
   assert.match(create, /status = 'approved' AND deleted_at IS NULL/);
