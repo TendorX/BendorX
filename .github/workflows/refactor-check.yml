@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - refactor/project-structure
+      - fix/refactor-stability
   pull_request:
     branches:
       - main
