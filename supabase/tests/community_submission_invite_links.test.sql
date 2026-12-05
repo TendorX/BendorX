@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(5);
+select plan(6);
 
 insert into public.profiles (tid, name, role)
 values (900000000000011, 'Invite Link Test User', 'user');
@@ -33,6 +33,16 @@ select lives_ok(
     null, null, null, false, null
   )$$,
   'valid www.telegram.me invite links are accepted'
+);
+
+select lives_ok(
+  $select public.tx_submit_multi_complete(
+    900000000000011, 'invite_uppercase_host_test', 'Invite Uppercase Host Test', '',
+    array[(select id from public.categories where active order by id limit 1)],
+    array[]::text[], 'group', 'HTTPS://T.ME/+AbCd_123-x', null, null,
+    null, null, null, false, null
+  )$,
+  'Telegram invite host matching is case-insensitive'
 );
 
 select throws_ok(

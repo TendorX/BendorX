@@ -176,7 +176,8 @@ export async function handleCommunitySubmissionCreateAction(
               console.error("Admin notification: community lookup failed", submittedError?.code);
             } else {
               const kindLabel = submitted.kind === "channel" ? "Канал"
-                : submitted.kind === "supergroup" ? "Супергруппа" : "Группа / чат";
+                : submitted.kind === "supergroup" ? "Супергруппа"
+                  : submitted.kind === "bot" ? "Бот" : "Группа / чат";
               const userLabel = [displayName, user.username ? `@${cleanText(user.username, 32)}` : ""]
                 .filter(Boolean).join(" ");
               const isAdminPublished = submitted.status === "approved";

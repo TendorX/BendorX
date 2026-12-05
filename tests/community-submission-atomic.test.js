@@ -34,6 +34,7 @@ test('new community submission persists profile fields and audit records atomica
   assert.doesNotMatch(submit, /rpc\("tx_submit_multi"/);
   assert.doesNotMatch(submit, /\.from\("communities"\)[\s\S]*?\.update\(/);
   assert.doesNotMatch(submit, /\.from\("audit_log"\)\.insert/);
+  assert.ok(handler.includes('submitted.kind === "bot" ? "Бот"'));
 });
 
 test('community submission handles duplicate username races and accepts tracked bot creator status', async () => {
@@ -70,4 +71,5 @@ test('bot-kind migration preserves the private invite URL validation regex', asy
     return sql.slice(valueStart, end);
   };
   assert.equal(extractPrivateLinkPattern(botMigration), extractPrivateLinkPattern(baseMigration));
+  assert.ok(botMigration.includes("and btrim(p_private_link) !~*"));
 });
