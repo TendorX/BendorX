@@ -16,6 +16,8 @@ export async function sendCategorySubscriptionNotifications(
       .from("communities")
       .select("id,title,username,kind,category_id,category_ids")
       .eq("id", communityId)
+      .eq("status", "approved")
+      .is("deleted_at", null)
       .maybeSingle();
 
     if (approvedLookupError || !approvedCommunity) {
