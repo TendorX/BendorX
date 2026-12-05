@@ -48,7 +48,7 @@ test('rapid carousel gestures cannot reuse stale transition completion', async (
   const source = await read('src/features/promotions/components/PromotionCarousel.jsx');
   assert.match(source, /transitionStartedAtRef/);
   assert.match(source, /transitionFallbackRef/);
-  assert.match(source, /if \(!movingRef\.current \|\| dragRef\.current\.dragging\) return/);
+  assert.equal((source.match(/if \\(!movingRef\\.current \\|\\| dragRef\\.current\\.axis === 'horizontal'\\) return;/g) || []).length, 2);
   assert.match(source, /event\.timeStamp \+ 1 < transitionStartedAtRef\.current/);
   assert.match(source, /clearSnapFrames\(true\)/);
 });
