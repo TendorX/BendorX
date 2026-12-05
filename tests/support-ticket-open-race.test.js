@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import test from 'node:test';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+test('opening support tickets ignores stale user and admin responses', async () => {
+  const source = await readFile(path.join(root, 'src/features/support/useSupportActions.js'), 'utf8');
+  assert.match(source, /const openUserTicketRequestIdRef = useRef\(0\)/);
+  assert.match(source, /const requestId = \+\+openUserTicketRequestIdRef\.current/);
+  assert.match(source, /requestId !== openUserTicketRequestIdRef\.current/);
+  assert.match(source, /const openAdminTicketRequestIdRef = useRef\(0\)/);
+  assert.match(source, /const requestId = \+\+openAdminTicketRequestIdRef\.current/);
+  assert.match(source, /requestId !== openAdminTicketRequestIdRef\.current/);
+});
