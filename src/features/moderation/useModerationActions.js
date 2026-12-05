@@ -57,10 +57,10 @@ export default function useModerationActions({
   const submitCommunityReport = async (event) => {
     event?.preventDefault?.();
     if (!details?.id || reportSubmitting || reportSubmissionInFlightRef.current) return;
-    reportSubmissionInFlightRef.current = true;
     if (reportCategory === 'other' && reportReason.trim().length < 3) {
       return notify('Опиши причину жалобы минимум тремя символами.');
     }
+    reportSubmissionInFlightRef.current = true;
     setReportSubmitting(true);
     try {
       await api('report_submit', {
