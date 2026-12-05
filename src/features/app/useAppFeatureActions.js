@@ -151,6 +151,7 @@ export default function useAppFeatureActions({
   const admin = useAppAdminFeatures({
     moderation: {
       api, notify, reloadEverything: runtime.reloadEverything,
+      reportOpen: coreState.reportOpen,
       setRejecting: workflowState.setRejecting,
       setRejectReason: workflowState.setRejectReason,
       setSelectedQueueItem: workflowState.setSelectedQueueItem,
