@@ -21,3 +21,9 @@ test('support create, replies and status changes reject duplicate in-flight requ
   assert.match(source, /adminStatusRequestsRef\.current\.has\(requestKey\)/);
   assert.match(source, /adminStatusRequestsRef\.current\.delete\(requestKey\)/);
 });
+
+test('support status changes serialize conflicting actions for the same ticket', async () => {
+  const source = await readFile(path.join(root, 'src/features/support/useSupportActions.js'), 'utf8');
+  assert.match(source, /const requestKey = Number\(ticketId\);/);
+  assert.doesNotMatch(source, /const requestKey = `\$\{Number\(ticketId\)\}:\$\{status\}`/);
+});
