@@ -17,17 +17,21 @@ export default function usePromotionManagement({
   setPromotionAdminConfirming,
 }) {
   const promotionPreviewRequestIdRef = useRef(0);
+  const promotionsListRequestIdRef = useRef(0);
+  const promotionAdminListRequestIdRef = useRef(0);
 
   const loadPromotions = useCallback(async () => {
+    const requestId = ++promotionsListRequestIdRef.current;
     if (!initData) { setActivePromotions([]); return; }
     const rows = await api('active_promotions');
-    setActivePromotions(rows || []);
+    if (requestId === promotionsListRequestIdRef.current) setActivePromotions(rows || []);
   }, [api, initData, setActivePromotions]);
 
   const loadPromotionAdmin = useCallback(async () => {
+    const requestId = ++promotionAdminListRequestIdRef.current;
     if (!initData || !['master_admin', 'admin'].includes(me?.role)) return;
     const rows = await api('promotion_admin_list');
-    setPromotionAdminRows(rows || []);
+    if (requestId === promotionAdminListRequestIdRef.current) setPromotionAdminRows(rows || []);
   }, [api, initData, me?.role, setPromotionAdminRows]);
 
   const removePromotion = async (promotionId) => {
