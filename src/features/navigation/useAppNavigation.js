@@ -45,6 +45,7 @@ export default function useAppNavigation({ tg, notify, state }) {
     if (searchOpen) { setSearchOpen(false); return; }
     if (mobileMenu) { setMobileMenu(false); return; }
     if (profilePage !== 'main') { setProfilePage('main'); return; }
+    if (tab === 'category-subscriptions' || tab === 'suggestions') { setTab('profile'); return; }
     if (tab !== 'home') { setTab('home'); setHomeExitArmed(false); return; }
     if (window.scrollY > 8) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
