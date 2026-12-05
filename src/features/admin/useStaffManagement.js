@@ -8,6 +8,7 @@ export default function useStaffManagement({
   const staffListRequestIdRef = useRef(0);
   const staffSearchRequestIdRef = useRef(0);
   const staffLoadingRequestIdRef = useRef(0);
+  const staffRoleChangeInFlightRef = useRef(false);
 
   const loadStaff = async () => {
     const requestId = ++staffListRequestIdRef.current;
@@ -39,8 +40,10 @@ export default function useStaffManagement({
   };
 
   const changeStaffRole = async (person, role) => {
+    if (staffRoleChangeInFlightRef.current) return;
     const label = role === 'admin' ? 'администратором' : role === 'moderator' ? 'модератором' : 'обычным пользователем';
     if (!window.confirm(`Изменить роль пользователя ${person.name || person.username || person.tid} на «${label}»?`)) return;
+    staffRoleChangeInFlightRef.current = true;
     setStaffSaving(true);
     try {
       await api('staff_set_role', { target_tid: person.tid, role });
@@ -49,7 +52,10 @@ export default function useStaffManagement({
       await loadMe();
       notify(role === 'user' ? 'Права пользователя сняты' : 'Роль успешно назначена');
     } catch (err) { notify(err.message); }
-    finally { setStaffSaving(false); }
+    finally {
+      staffRoleChangeInFlightRef.current = false;
+      setStaffSaving(false);
+    }
   };
 
   return { loadStaff, searchStaff, changeStaffRole };
