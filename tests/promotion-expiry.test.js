@@ -72,7 +72,7 @@ test("admin promotion duration update uses a locked RPC with optimistic concurre
   assert.match(updateCase[1], /p_expected_ends_at: current\.ends_at/);
   assert.match(updateCase[1], /p_next_duration_days: nextDurationDays/);
   const sql = await readFile(
-    path.join(root, "supabase/migrations/20261202000000_audit_admin_promotion_removal.sql"),
+    path.join(root, "supabase/migrations/20261202084249_audit_admin_promotion_removal.sql"),
     "utf8",
   );
   const updateRpc = sql.slice(
