@@ -21,3 +21,15 @@ test('promo post flow ignores responses after switching communities or starting 
   assert.match(source, /if \(requestId !== promoPostRequestIdRef\.current\) return;\s+setPromoPostResult/);
   assert.match(source, /if \(requestId === promoPostRequestIdRef\.current\) setPromoPostPublishing\(false\)/);
 });
+
+test('promo post publishing rejects duplicate in-flight sends', async () => {
+  const source = await readFile(
+    path.join(root, 'src/features/promotions/usePromoPostActions.js'),
+    'utf8',
+  );
+
+  assert.match(source, /const promoPostPublishingInFlightRef = useRef\(false\)/);
+  assert.match(source, /\|\| promoPostPublishingInFlightRef\.current\) return;/);
+  assert.match(source, /promoPostPublishingInFlightRef\.current = true;[\s\S]*?setPromoPostPublishing\(true\)/);
+  assert.match(source, /finally \{\s*promoPostPublishingInFlightRef\.current = false;\s*if \(requestId === promoPostRequestIdRef\.current\) setPromoPostPublishing\(false\);/);
+});
