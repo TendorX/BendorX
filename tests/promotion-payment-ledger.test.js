@@ -99,6 +99,7 @@ test('payment webhook drains the outbox instead of sending notifications inline'
   assert.ok(source.includes('rpc/tx_promotion_outbox_claim'));
   assert.ok(source.includes('rpc/tx_promotion_outbox_sent'));
   assert.ok(source.includes('rpc/tx_promotion_outbox_failed'));
+  assert.match(source, /rpc\/tx_promotion_outbox_claim", "POST", \{ p_limit: 20, p_lease_seconds: 600 \}/, "outbox lease must cover sequential delivery of a full batch");
   assert.ok(source.includes('p_buyer_chat_id: buyerChatId'));
   assert.ok(handler.includes('await drainPromotionOutbox(token)'));
   assert.ok(!handler.includes('telegram(token, "sendMessage"'));
