@@ -23,5 +23,5 @@ test('suggestion message length is capped on the server and in the UI', async ()
 
   assert.match(handler, /message\.length > 4000/);
   assert.match(handler, /Предложение не должно превышать 4000 символов/);
-  assert.match(page, /maxLength={4000}/);
+  assert.ok(page.includes('maxLength={4000}'));
 });
