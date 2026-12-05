@@ -25,6 +25,7 @@ export default function useAppDataLoaders({
     }
 
     const requestId = ++loadMeRequestIdRef.current;
+    const supportRequestId = ++supportTicketsRequestIdRef.current;
     let hasResolvedEdits = false;
     let resolvedEdits = [];
 
@@ -47,17 +48,12 @@ export default function useAppDataLoaders({
     const ticketsRequest = api('support_list')
       .then((result) => {
         const tickets = result || [];
-        setSupportTickets((current) => (
-          requestId === loadMeRequestIdRef.current ? tickets : current
-        ));
-        setSupportUnread((current) => (
-          requestId === loadMeRequestIdRef.current
-            ? tickets.some((ticket) => ticket.unread_for_user)
-            : current
-        ));
+        if (supportRequestId !== supportTicketsRequestIdRef.current) return;
+        setSupportTickets(tickets);
+        setSupportUnread(tickets.some((ticket) => ticket.unread_for_user));
       })
       .catch(() => {
-        if (requestId === loadMeRequestIdRef.current) {
+        if (supportRequestId === supportTicketsRequestIdRef.current) {
           console.warn('[APP DATA] User support tickets are temporarily unavailable');
         }
       });
