@@ -20,7 +20,11 @@ as $function$
 begin
   if p_community_id is null or p_community_id <= 0
      or p_tids is null or cardinality(p_tids) > 20
-     or exists (select 1 from unnest(coalesce(p_tids, '{}'::bigint[])) x where x is null or x <= 0)
+     or exists (
+       select 1
+       from unnest(coalesce(p_tids, '{}'::bigint[])) as selected(recipient_tid)
+       where recipient_tid is null or recipient_tid <= 0
+     )
   then
     raise exception 'Некорректные параметры резервирования уведомлений';
   end if;
