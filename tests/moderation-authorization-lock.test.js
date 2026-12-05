@@ -8,7 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 test('moderation locks the actor profile while checking staff authorization', async () => {
   const migration = await readFile(
-    path.join(root, 'supabase/migrations/20261201180000_guard_moderation_pending_status.sql'),
+    path.join(root, 'supabase/migrations/20261202084211_guard_moderation_pending_status.sql'),
     'utf8',
   );
 
