@@ -1,22 +1,19 @@
-import { Crown, ExternalLink, LoaderCircle, ThumbsUp } from 'lucide-react';
+import { Bot, Crown, ExternalLink, LoaderCircle, ThumbsUp, Users } from 'lucide-react';
 import { EmptyState } from '../../components/common/AppOverlays.jsx';
 import { fmt } from '../../utils/telegram.js';
 
 export default function RatingPage({
-  PageHeader,
-  leaderboardMetric,
-  setLeaderboardMetric,
-  leaderboardPeriod,
-  setLeaderboardPeriod,
-  leaderboardLoading,
-  leaderboard,
-  openCommunity,
-  avatarUrl,
-  categoryNames,
+  PageHeader, leaderboardKind, setLeaderboardKind,
+  leaderboardMetric, setLeaderboardMetric, leaderboardPeriod, setLeaderboardPeriod,
+  leaderboardLoading, leaderboard, openCommunity, avatarUrl, categoryNames,
 }) {
   return (
     <>
-      <PageHeader eyebrow="ТАБЛИЦА ЛИДЕРОВ" title="Рейтинг сообществ" subtitle="Десять лучших по голосам или реальным переходам в Telegram."/>
+      <PageHeader eyebrow="ТАБЛИЦА ЛИДЕРОВ" title="Рейтинг" subtitle={leaderboardKind === 'bots' ? 'Топ Telegram-ботов по голосам и переходам.' : 'Топ каналов и чатов по голосам и переходам.'}/>
+      <div className="leaderboard-kind-tabs" role="tablist" aria-label="Раздел рейтинга">
+        <button type="button" role="tab" aria-selected={leaderboardKind === 'communities'} className={leaderboardKind === 'communities' ? 'active' : ''} onClick={() => setLeaderboardKind('communities')}><Users size={17}/>Каналы / чаты</button>
+        <button type="button" role="tab" aria-selected={leaderboardKind === 'bots'} className={leaderboardKind === 'bots' ? 'active' : ''} onClick={() => setLeaderboardKind('bots')}><Bot size={17}/>Боты</button>
+      </div>
       <div className="leaderboard-metric-tabs">
         <button className={leaderboardMetric==='votes'?'active':''} onClick={()=>setLeaderboardMetric('votes')}><ThumbsUp size={16}/> По голосам</button>
         <button className={leaderboardMetric==='clicks'?'active':''} onClick={()=>setLeaderboardMetric('clicks')}><ExternalLink size={16}/> По переходам</button>
