@@ -17,7 +17,7 @@ test('a completed edit submission does not close or clear a newer editor', async
   assert.match(source, /const editorIsUnchanged = editorRequestId === editDetailRequestIdRef\.current/);
   assert.match(source, /if \(editorIsUnchanged\) \{[\s\S]*setEditingPublication\(null\);[\s\S]*setEditDraft\(null\)/);
   assert.match(source, /if \(editorIsUnchanged\) \{[\s\S]*setAdminEditReason\(''\);[\s\S]*setDetails\(null\)/);
-  assert.match(source, /selectedPublication\?\.id === submittedPublication\.id/);
+  assert.doesNotMatch(source, /if \(selectedPublication\?\.id === submittedPublication\.id\)/);
 });
 
 test('a completed edit only marks the same publication selected at update time', async () => {
