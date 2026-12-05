@@ -12,7 +12,12 @@ export default function useStaffManagement({
 
   const loadStaff = async () => {
     const requestId = ++staffListRequestIdRef.current;
-    if (!initData || me?.role !== 'master_admin') return;
+    if (!initData || me?.role !== 'master_admin') {
+      staffSearchRequestIdRef.current += 1;
+      staffLoadingRequestIdRef.current += 1;
+      setStaffLoading(false);
+      return;
+    }
     const loadingRequestId = ++staffLoadingRequestIdRef.current;
     setStaffLoading(true);
     try {
