@@ -23,7 +23,7 @@ export default function useModerationActions({
   }, [reportOpen]);
 
   const moderate = async (item, status, reason = '') => {
-    const requestKey = `moderate:${item.id}:${status}`;
+    const requestKey = `moderate:${item.id}`;
     if (actionRequestsInFlightRef.current.has(requestKey)) return;
     actionRequestsInFlightRef.current.add(requestKey);
     try {
@@ -100,7 +100,7 @@ export default function useModerationActions({
   };
 
   const resolveCommunityReport = async (item, status, action = 'none', actionComment = '') => {
-    const requestKey = `report:${item.report_id || item.id}:${status}:${action}`;
+    const requestKey = `report:${item.report_id || item.id}`;
     if (actionRequestsInFlightRef.current.has(requestKey)) return;
     actionRequestsInFlightRef.current.add(requestKey);
     try {
@@ -126,7 +126,7 @@ export default function useModerationActions({
   };
 
   const moderateEdit = async (item, status, reason = '') => {
-    const requestKey = `edit:${item.revision_id || item.id}:${status}`;
+    const requestKey = `edit:${item.revision_id || item.id}`;
     if (actionRequestsInFlightRef.current.has(requestKey)) return;
     actionRequestsInFlightRef.current.add(requestKey);
     try {

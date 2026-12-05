@@ -24,3 +24,16 @@ test('report and administrative community actions reject duplicate in-flight sub
   assert.match(source, /communityActionInFlightRef\.current = true/);
   assert.match(source, /communityActionInFlightRef\.current = false/);
 });
+
+test('conflicting moderation decisions for the same item share one in-flight lock', async () => {
+  const source = await readFile(
+    path.join(root, 'src/features/moderation/useModerationActions.js'),
+    'utf8',
+  );
+
+  assert.ok(source.includes('const requestKey = `moderate:${item.id}`;'));
+  assert.ok(source.includes('const requestKey = `report:${item.report_id || item.id}`;'));
+  assert.ok(source.includes('const requestKey = `edit:${item.revision_id || item.id}`;'));
+  assert.ok(!source.includes('}:${status}`;'));
+  assert.ok(!source.includes('}:${action}`;'));
+});
