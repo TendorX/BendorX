@@ -65,7 +65,7 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
   };
 
   const finishTransition = () => {
-    if (!movingRef.current || dragRef.current.dragging) return;
+    if (!movingRef.current || dragRef.current.axis === 'horizontal') return;
     clearTransitionFallback();
     const currentIndex = indexRef.current;
     if (currentIndex === slides.length + 1 || currentIndex === 0) {
@@ -258,7 +258,7 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
 
   const handleTransitionEnd = (event) => {
     if (event.target !== event.currentTarget || event.propertyName !== 'transform' || slides.length <= 1) return;
-    if (!movingRef.current || dragRef.current.dragging) return;
+    if (!movingRef.current || dragRef.current.axis === 'horizontal') return;
     if (event.timeStamp + 1 < transitionStartedAtRef.current) return;
     finishTransition();
   };
