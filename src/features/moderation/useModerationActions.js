@@ -10,16 +10,21 @@ export default function useModerationActions({
   setReportActionReason, communityAction, communityActionReason, setCommunityAction,
   setCommunityActionReason, setCommunityActionSaving, setAdminDetails = () => {},
 }) {
+  const actionRequestsInFlightRef = useRef(new Set());
   const reportSubmissionInFlightRef = useRef(false);
   const communityActionInFlightRef = useRef(false);
 
   const moderate = async (item, status, reason = '') => {
+    const requestKey = `moderate:${item.id}:${status}`;
+    if (actionRequestsInFlightRef.current.has(requestKey)) return;
+    actionRequestsInFlightRef.current.add(requestKey);
     try {
       await api('moderate', { id: item.id, status, reason });
       setRejecting(null); setRejectReason(''); setSelectedQueueItem(null);
       await reloadEverything();
       notify(status === 'approved' ? 'Сообщество опубликовано' : 'Статус обновлён');
     } catch (err) { notify(err.message); }
+    finally { actionRequestsInFlightRef.current.delete(requestKey); }
   };
 
   const openCommunityReport = async () => {
@@ -80,6 +85,9 @@ export default function useModerationActions({
   };
 
   const resolveCommunityReport = async (item, status, action = 'none', actionComment = '') => {
+    const requestKey = `report:${item.report_id || item.id}:${status}:${action}`;
+    if (actionRequestsInFlightRef.current.has(requestKey)) return;
+    actionRequestsInFlightRef.current.add(requestKey);
     try {
       await api('report_resolve', {
         report_id: item.report_id || item.id,
@@ -97,16 +105,22 @@ export default function useModerationActions({
       notify(status === 'resolved' ? (actionText || 'Жалоба принята. Сообщество не изменено.') : 'Жалоба отклонена.');
     } catch (err) {
       notify(err.message || 'Не удалось обновить жалобу.');
+    } finally {
+      actionRequestsInFlightRef.current.delete(requestKey);
     }
   };
 
   const moderateEdit = async (item, status, reason = '') => {
+    const requestKey = `edit:${item.revision_id || item.id}:${status}`;
+    if (actionRequestsInFlightRef.current.has(requestKey)) return;
+    actionRequestsInFlightRef.current.add(requestKey);
     try {
       await api('moderate_edit', { revision_id: item.revision_id || item.id, status, reason });
       setRejecting(null); setRejectReason(''); setSelectedQueueItem(null);
       await reloadEverything();
       notify(status === 'approved' ? 'Новая версия профиля опубликована' : 'Изменения отклонены. Старый профиль сохранён.');
     } catch (err) { notify(err.message); }
+    finally { actionRequestsInFlightRef.current.delete(requestKey); }
   };
 
   const openCommunityAction = (item, type) => {
