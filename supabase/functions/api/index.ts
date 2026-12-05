@@ -24,6 +24,7 @@ import { handleConnectedChatsAction } from "./handlers/connected-chats.ts";
 import { handleStorageAction } from "./handlers/storage.ts";
 import { handleCategorySubscriptionAction } from "./handlers/category-subscriptions.ts";
 import { handleImprovementSuggestionAction } from "./handlers/improvement-suggestions.ts";
+import { splitTelegramAdminReport } from "../_shared/telegram-message.js";
 
 // Кэш публичных превью Telegram на время жизни Edge Function instance.
 // Это снижает повторные обращения к Telegram; TTL ограничен 10 минутами.
@@ -300,25 +301,32 @@ Deno.serve(async (req: Request) => {
         return;
       }
       try {
-        const telegramResponse = await fetch(`https://api.telegram.org/bot${verifiedBotToken}/sendMessage`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            chat_id: adminChatId,
-            text: message,
-            disable_web_page_preview: true,
-          }),
-        });
-        const telegramResult = await telegramResponse.json().catch(() => null);
-        if (!telegramResponse.ok || telegramResult?.ok !== true) {
-          console.error("[ADMIN REPORT DELIVERY FAILED]", {
-            event: eventName,
-            status: telegramResponse.status,
-            errorCode: telegramResult?.error_code ?? null,
-            description: telegramResult?.description ?? null,
+        const reportParts = splitTelegramAdminReport(message);
+        for (let index = 0; index < reportParts.length; index++) {
+          const telegramResponse = await fetch(`https://api.telegram.org/bot${verifiedBotToken}/sendMessage`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              chat_id: adminChatId,
+              text: reportParts[index],
+              disable_web_page_preview: true,
+            }),
           });
-        } else {
-          console.info("[ADMIN REPORT SENT]", { event: eventName, messageId: telegramResult.result?.message_id ?? null });
+          const telegramResult = await telegramResponse.json().catch(() => null);
+          if (!telegramResponse.ok || telegramResult?.ok !== true) {
+            console.error("[ADMIN REPORT DELIVERY FAILED]", {
+              event: eventName,
+              status: telegramResponse.status,
+              errorCode: telegramResult?.error_code ?? null,
+              description: telegramResult?.description ?? null,
+            });
+            break;
+          }
+          console.info("[ADMIN REPORT SENT]", {
+            event: eventName,
+            messageId: telegramResult.result?.message_id ?? null,
+            part: index + 1,
+          });
         }
       } catch (reportError) {
         console.error("[ADMIN REPORT DELIVERY FAILED]", { event: eventName, error: reportError });
