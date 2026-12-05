@@ -61,9 +61,13 @@ test('bot-kind migration preserves the private invite URL validation regex', asy
     'utf8',
   );
   const extractPrivateLinkPattern = (sql) => {
-    const match = sql.match(/and btrim\(p_private_link\) !~ '([^']+)' then/);
-    assert.ok(match, 'private invite URL validation must exist');
-    return match[1];
+    const prefix = "and btrim(p_private_link) !~ '";
+    const start = sql.indexOf(prefix);
+    assert.notEqual(start, -1, 'private invite URL validation must exist');
+    const valueStart = start + prefix.length;
+    const end = sql.indexOf("' then", valueStart);
+    assert.notEqual(end, -1, 'private invite URL pattern must be terminated');
+    return sql.slice(valueStart, end);
   };
   assert.equal(extractPrivateLinkPattern(botMigration), extractPrivateLinkPattern(baseMigration));
 });
