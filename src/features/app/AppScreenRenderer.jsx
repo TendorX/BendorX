@@ -5,6 +5,8 @@ import CatalogPage from '../catalog/CatalogPage.jsx';
 import RatingPage from '../rating/RatingPage.jsx';
 import PublicationAnalyticsPage from '../profile/PublicationAnalyticsPage.jsx';
 import ProfilePage from '../profile/ProfilePage.jsx';
+import CategorySubscriptionsPage from '../profile/CategorySubscriptionsPage.jsx';
+import SuggestionsPage from '../suggestions/SuggestionsPage.jsx';
 import NotificationsPage from '../notifications/NotificationsPage.jsx';
 import AddCommunityPage from '../communities/AddCommunityPage.jsx';
 import SupportPage from '../support/SupportPage.jsx';
@@ -175,6 +177,27 @@ export default function AppScreenRenderer({ tab, state, data, actions }) {
     />
   );
 
+  const renderCategorySubscriptions = () => (
+    <CategorySubscriptionsPage
+      PageHeader={PageHeader}
+      initData={data.initData}
+      categories={state.categories}
+      api={actions.api}
+      notify={actions.notify}
+    />
+  );
+
+  const renderSuggestions = () => (
+    <SuggestionsPage
+      PageHeader={PageHeader}
+      initData={data.initData}
+      suggestionDraft={state.suggestionDraft}
+      setSuggestionDraft={state.setSuggestionDraft}
+      suggestionSending={state.suggestionSending}
+      submitSuggestion={actions.submitSuggestion}
+    />
+  );
+
   const renderNotifications = () => (
     <NotificationsPage
       PageHeader={PageHeader}
@@ -218,6 +241,8 @@ export default function AppScreenRenderer({ tab, state, data, actions }) {
   if (tab === 'add') return renderAdd();
   if (tab === 'rating') return renderRating();
   if (tab === 'notifications') return renderNotifications();
+  if (tab === 'category-subscriptions') return renderCategorySubscriptions();
+  if (tab === 'suggestions') return renderSuggestions();
   if (tab === 'support') return renderSupport();
   if (tab === 'admin') return renderAdmin();
   if (tab === 'profile-publications') return renderProfile('publications');
