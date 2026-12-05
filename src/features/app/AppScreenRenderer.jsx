@@ -122,6 +122,8 @@ export default function AppScreenRenderer({ tab, state, data, actions }) {
   const renderRating = () => (
     <RatingPage
       PageHeader={PageHeader}
+      leaderboardKind={state.leaderboardKind}
+      setLeaderboardKind={state.setLeaderboardKind}
       leaderboardMetric={state.leaderboardMetric}
       setLeaderboardMetric={state.setLeaderboardMetric}
       leaderboardPeriod={state.leaderboardPeriod}
