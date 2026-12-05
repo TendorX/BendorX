@@ -18,6 +18,8 @@ test('account profile is returned without waiting for optional support and edit-
   assert.match(loadMeSource, /const ticketsRequest = api\('support_list'\)[\s\S]*?\.catch\(/);
   assert.match(loadMeSource, /const profile = await api\('me'\);[\s\S]*?setMe\(/);
   assert.match(loadMeSource, /requestId !== loadMeRequestIdRef\.current/);
+  assert.match(loadMeSource, /let hasResolvedEdits = false/);
+  assert.match(loadMeSource, /hasResolvedEdits\s*\?\s*resolvedEdits[\s\S]*?current\?\.community_edits/);
   assert.ok(
     loadMeSource.indexOf("const profile = await api('me')") <
     loadMeSource.indexOf('void Promise.all([editsRequest, ticketsRequest])'),
