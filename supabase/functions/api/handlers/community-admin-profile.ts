@@ -100,7 +100,7 @@ export async function handleCommunityAdminProfileAction(
         const categories = Array.isArray(body.categories) ? [...new Set(body.categories.map((value: unknown) => positiveInteger(value)).filter(Boolean))] : [];
         if (title.length < 2) throw new ApiError(400, "Название должно содержать минимум 2 символа.");
         if (reason.length < 3) throw new ApiError(400, "Укажи причину административного изменения.");
-        if (!["channel", "group", "supergroup"].includes(kind)) throw new ApiError(400, "Некорректный тип сообщества.");
+        if (!["channel", "group", "supergroup", "bot"].includes(kind)) throw new ApiError(400, "Некорректный тип сообщества.");
         if (categories.length < 1 || categories.length > 3) throw new ApiError(400, "Выбери от 1 до 3 категорий.");
 
         const avatarProvided = body.avatar_path !== undefined;
