@@ -1,7 +1,12 @@
+import { useRef } from 'react';
+
 /** Удаление уведомлений и подписи статусов/категорий обращений поддержки. */
 export default function useNotificationActions({ api, loadMe, notify, setNotesDeleting }) {
+  const deleteNotesInFlightRef = useRef(false);
+
   const deleteAllNotes = async () => {
-    if (!window.confirm('Удалить все уведомления?')) return;
+    if (deleteNotesInFlightRef.current || !window.confirm('Удалить все уведомления?')) return;
+    deleteNotesInFlightRef.current = true;
     setNotesDeleting(true);
     try {
       const count = await api('notes_delete_all');
@@ -10,6 +15,7 @@ export default function useNotificationActions({ api, loadMe, notify, setNotesDe
     } catch (err) {
       notify(err.message || 'Не удалось удалить уведомления.');
     } finally {
+      deleteNotesInFlightRef.current = false;
       setNotesDeleting(false);
     }
   };
