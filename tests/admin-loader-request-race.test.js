@@ -20,3 +20,19 @@ test('admin data loaders ignore responses from superseded refreshes', async () =
   assert.match(source, /\['master_admin', 'admin'\]\.includes\(me\?\.role\) && isCurrentRequest\(\)/);
   assert.match(source, /loadAdminRequestIdRef\.current \+= 1;\s+return;/);
 });
+
+test('role loss invalidates pending admin and staff requests', async () => {
+  const lifecycle = await readFile(
+    path.join(root, 'src/features/app/useAppLifecycle.js'),
+    'utf8',
+  );
+  const staff = await readFile(
+    path.join(root, 'src/features/admin/useStaffManagement.js'),
+    'utf8',
+  );
+
+  assert.match(lifecycle, /loadAdmin\(\)\.catch/);
+  assert.match(lifecycle, /else if \(me\?\.role !== 'master_admin'\)\s*\{\s*loadStaff\(\)\.catch/);
+  assert.match(lifecycle, /\[me\?\.role, tab, loadAdmin, loadStaff, notify\]/);
+  assert.match(staff, /if \(!initData \|\| me\?\.role !== 'master_admin'\) \{\s*staffSearchRequestIdRef\.current \+= 1;\s*staffLoadingRequestIdRef\.current \+= 1;/);
+});
