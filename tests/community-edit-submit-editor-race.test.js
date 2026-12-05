@@ -19,3 +19,13 @@ test('a completed edit submission does not close or clear a newer editor', async
   assert.match(source, /if \(editorIsUnchanged\) \{[\s\S]*setAdminEditReason\(''\);[\s\S]*setDetails\(null\)/);
   assert.match(source, /selectedPublication\?\.id === submittedPublication\.id/);
 });
+
+test('a completed edit only marks the same publication selected at update time', async () => {
+  const source = await readFile(
+    path.join(root, 'src/features/communities/hooks/useCommunityEditFlow.js'),
+    'utf8',
+  );
+
+  assert.match(source, /setSelectedPublication\(current => \([\s\S]*?current && Number\(current\.id\) === Number\(submittedPublication\.id\)[\s\S]*?edit_status: 'pending'/);
+  assert.doesNotMatch(source, /if \(selectedPublication\?\.id === submittedPublication\.id\)/);
+});
