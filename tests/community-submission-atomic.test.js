@@ -8,7 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 test('new community submission persists profile fields and audit records atomically', async () => {
   const migration = await readFile(
-    path.join(root, 'supabase/migrations/20261201234000_atomic_community_submission.sql'),
+    path.join(root, 'supabase/migrations/20261202084243_atomic_community_submission.sql'),
     'utf8',
   );
   const handler = await readFile(
@@ -39,7 +39,7 @@ test('new community submission persists profile fields and audit records atomica
 
 test('community submission handles duplicate username races and accepts tracked bot creator status', async () => {
   const migration = await readFile(
-    path.join(root, 'supabase/migrations/20261201234000_atomic_community_submission.sql'),
+    path.join(root, 'supabase/migrations/20261202084243_atomic_community_submission.sql'),
     'utf8',
   );
   const handler = await readFile(
@@ -54,7 +54,7 @@ test('community submission handles duplicate username races and accepts tracked 
 
 test('bot-kind migration preserves the private invite URL validation regex', async () => {
   const baseMigration = await readFile(
-    path.join(root, 'supabase/migrations/20261201234000_atomic_community_submission.sql'),
+    path.join(root, 'supabase/migrations/20261202084243_atomic_community_submission.sql'),
     'utf8',
   );
   const botMigration = await readFile(
