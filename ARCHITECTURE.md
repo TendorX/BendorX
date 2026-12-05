@@ -343,3 +343,54 @@ Telegram `my_chat_member` → webhook → `bot_connected_chats` → `my_connecte
 ---
 
 **Главное правило сопровождения Bendor-X:** не переносить и не менять изолированный «кусок». Сначала проследить всю цепочку его зависимостей и контрактов, затем менять минимальный связанный набор файлов и проверять сценарий целиком.
+
+
+## 14. Проверенная инвентаризация текущего main
+
+Повторная сверка выполнена после добавления этой карты. Ветка `main` указывает на commit `417e924c0b30d044156340d8dfd247a3ac319bae`. Рекурсивное дерево GitHub вернуло 129 файловых объектов; структура исходников ниже относится именно к этому состоянию репозитория.
+
+### Фактическая роль App.jsx
+
+На проверенном состоянии `src/App.jsx` содержит 1 487 строк. Это не просто точка маршрутизации: файл импортирует практически все экраны и модальные окна, все основные action-фабрики, оба пользовательских hook и константы приложения. Значит, изменение props, состояния или callbacks в нём может затронуть сразу несколько доменов.
+
+Прямые RPC-вызовы из App:
+- `tx_categories`
+- `tx_catalog`
+- `tx_media`
+- `tx_leaderboard`
+
+Прямые вызовы API из App включают:
+- `notes_read`, `notes_latest`, `notes_delete_all`
+- `active_promotions`, `promotion_remove`, `promotion_invoice`, `promotion_admin_list`
+- `telegram_preview`, `upload_url`, `check_subscription`
+- `me`, `my_edits`, `submit`, `submit_edit`
+- `queue`, `stats`, `admin_list`, `admin_edit_community`
+- `support_list`, `support_admin_list`, `support_mark_read`, `support_admin_mark_read`
+- `suggestion_create`, `click`
+
+Часть API-вызовов выполняется не непосредственно в App, а внутри action-фабрик из `src/utils/`. Поэтому поиск только по `App.jsx` не даёт полного списка frontend → backend связей: при проверке действия нужно искать его имя по всему `src/`.
+
+### Полный перечень backend action
+
+Повторный разбор `supabase/functions/api/index.ts` подтвердил 54 ветки `switch(action)`:
+
+`check_subscription`, `community_website`, `active_promotions`, `promotion_invoice`, `my_connected_communities`, `publish_promo_post`, `category_subscriptions_get`, `category_subscriptions_save`, `me`, `vote`, `fav`, `community_stats`, `community_owner_status`, `click`, `telegram_preview`, `submit_edit`, `community_edit_detail`, `my_edits`, `submit`, `queue`, `report_submit`, `report_resolve`, `moderate_edit`, `stats`, `moderate`, `promotion_admin_list`, `promotion_admin_create`, `promotion_admin_update`, `promotion_remove`, `upload_url`, `unvote`, `notes_latest`, `notes_read`, `notes_delete_all`, `support_list`, `suggestion_create`, `support_create`, `support_reply`, `support_admin_list`, `support_admin_reply`, `support_mark_read`, `support_admin_mark_read`, `support_admin_status`, `admin_set_owner_verified`, `admin_community_insights`, `admin_edit_community`, `admin_freeze`, `admin_delete`, `admin_purge`, `admin_restore`, `admin_list`, `staff_list`, `staff_search`, `staff_set_role`.
+
+Это контрольный список backend-контрактов. При изменении action нужно проверить все frontend-вызовы в App, utils и компонентах, а также SQL-объекты, которые action читает или меняет.
+
+### Объекты Supabase, к которым обращается основной API
+
+По прямым обращениям `.from(...)` в API обнаружены:
+- таблицы: `communities`, `categories`, `category_subscriptions`, `category_notification_deliveries`, `profiles`, `promotions`, `bot_connected_chats`, `audit_log`, `community_reports`, `notifications`, `community_edit_revisions`, `support_tickets`, `support_messages`, `improvement_suggestions`, `community_click_events`, `votes`;
+- Storage bucket: `community-media`.
+
+Этот список отражает прямые обращения API, но не заменяет анализ SQL-функций: RPC и триггеры могут обращаться к дополнительным таблицам и вызывать другие функции.
+
+### Что ещё не считается проверенным
+
+- Полная матрица каждого компонента: все входящие props, callbacks и места повторного использования.
+- Полная карта SQL-функций, триггеров, RLS policies и их внутренних вызовов.
+- Фактические определения объектов в production Supabase и список реально применённых миграций.
+- Полный ручной прогон пользовательских и административных сценариев внутри Telegram.
+
+Эти пункты остаются следующими слоями аудита. Нельзя считать их закрытыми только потому, что GitHub Actions успешно собрал и опубликовал frontend.
