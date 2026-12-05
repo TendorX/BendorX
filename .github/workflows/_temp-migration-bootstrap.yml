@@ -6,6 +6,7 @@ on:
       - fix/refactor-stability
     paths:
       - .github/workflows/_temp-migration-bootstrap.yml
+      - tests/promotion-payment-ledger.test.js
   workflow_dispatch:
 
 permissions:
