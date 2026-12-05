@@ -7,6 +7,7 @@ export default function usePromoPostActions({
   setPromoPostResult, setPromoPostOpen,
 }) {
   const promoPostRequestIdRef = useRef(0);
+  const promoPostPublishingInFlightRef = useRef(false);
 
   const openPromoPostForCommunity = (community) => {
     if (!community?.id) return;
@@ -49,7 +50,9 @@ export default function usePromoPostActions({
   };
 
   const publishPromoPost = async () => {
-    if (!promoPostCommunity?.id || !promoPostChatId || !promoPostText.trim()) return;
+    if (!promoPostCommunity?.id || !promoPostChatId || !promoPostText.trim()
+      || promoPostPublishingInFlightRef.current) return;
+    promoPostPublishingInFlightRef.current = true;
     const requestId = ++promoPostRequestIdRef.current;
     setPromoPostPublishing(true);
     try {
@@ -66,6 +69,7 @@ export default function usePromoPostActions({
         notify(err.message || 'Не удалось опубликовать пост.');
       }
     } finally {
+      promoPostPublishingInFlightRef.current = false;
       if (requestId === promoPostRequestIdRef.current) setPromoPostPublishing(false);
     }
   };
