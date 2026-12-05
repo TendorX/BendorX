@@ -37,7 +37,55 @@ test('report submission state is wired through the modular app and always releas
   assert.match(state, /useState\(false\).*reportSubmitting|reportSubmitting, setReportSubmitting/);
   assert.match(action, /if \(!details\?\.id \|\| reportSubmitting\) return/);
   assert.match(action, /finally \{\s*setReportSubmitting\(false\);\s*\}/);
-  assert.match(modal, /disabled=\{reportSubmitting \|\| \(reportCategory === 'other' && reportReason\.trim\(\)\.length < 3\)\}/);
+  assert.match(modal, /disabled=\{reportSubmitting\}/);
+  assert.match(action, /reportCategory === 'other' && reportReason\.trim\(\)\.length < 3/);
   assert.match(featureActions, /reportSubmitting: coreState\.reportSubmitting,[\s\S]*?setReportSubmitting: coreState\.setReportSubmitting/);
   assert.match(modalProps, /reportOpen, details, setReportOpen, reportSubmitting, reportMode/);
+});
+
+
+test('rapid carousel gestures cannot reuse stale transition completion', async () => {
+  const source = await read('src/features/promotions/components/PromotionCarousel.jsx');
+  assert.match(source, /transitionStartedAtRef/);
+  assert.match(source, /transitionFallbackRef/);
+  assert.match(source, /if \(!movingRef\.current \|\| dragRef\.current\.dragging\) return/);
+  assert.match(source, /event\.timeStamp \+ 1 < transitionStartedAtRef\.current/);
+  assert.match(source, /clearSnapFrames\(true\)/);
+});
+
+test('bot discovery and leaderboard features are restored across UI and data layers', async () => {
+  const catalog = await read('src/features/catalog/CatalogPage.jsx');
+  const rating = await read('src/features/rating/RatingPage.jsx');
+  const add = await read('src/features/communities/AddCommunityPage.jsx');
+  const card = await read('src/features/communities/components/CommunityCard.jsx');
+  const data = await read('src/features/catalog/useCatalogData.js');
+  const preview = await read('supabase/functions/api/handlers/telegram-preview.ts');
+  const admin = await read('supabase/functions/api/handlers/community-admin-profile.ts');
+
+  assert.match(catalog, /catalogType === 'bots'/);
+  assert.match(catalog, /item\.kind/);
+  assert.match(rating, /leaderboardKind/);
+  assert.match(add, />Бот<\/button>/);
+  assert.match(add, /visibleCategories/);
+  assert.match(card, /item\.kind === 'bot' \? 'Бот'/);
+  assert.match(data, /p_kind: kind/);
+  assert.match(preview, /requestedKind === "bot"/);
+  assert.match(admin, /"supergroup", "bot"/);
+});
+
+test('restored profile screens have their API routes and database migrations', async () => {
+  const renderer = await read('src/features/app/AppScreenRenderer.jsx');
+  const profile = await read('src/features/profile/ProfilePage.jsx');
+  const api = await read('supabase/functions/api/index.ts');
+
+  assert.match(renderer, /tab === 'category-subscriptions'/);
+  assert.match(renderer, /tab === 'suggestions'/);
+  assert.match(profile, /category-subscriptions/);
+  assert.match(profile, /suggestions/);
+  assert.match(api, /category_subscriptions_get/);
+  assert.match(api, /category_subscriptions_save/);
+  assert.match(api, /suggestion_create/);
+  await read('supabase/migrations/20261204223000_category_subscriptions.sql');
+  await read('supabase/migrations/20261204213000_create_improvement_suggestions.sql');
+  await read('supabase/migrations/20261204101500_leaderboard_separate_bots_communities.sql');
 });
