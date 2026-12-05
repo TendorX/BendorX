@@ -85,7 +85,8 @@ export default function useAddCommunityFlow({
     setTelegramInfoLoaded(false);
     setTelegramAvatarLoaded(false);
     try {
-      const info = await api('telegram_preview', { username });
+      if (add.kind === 'bot' && !/bot$/i.test(username)) throw new Error('Username Telegram-бота должен заканчиваться на bot.');
+      const info = await api('telegram_preview', { username, kind: add.kind === 'bot' ? 'bot' : undefined });
       if (requestId !== telegramPreviewRequestRef.current) return;
       setAdd(current => ({
         ...current,
@@ -122,6 +123,8 @@ export default function useAddCommunityFlow({
     event.preventDefault();
     const username = parseTelegramLink(add.link);
     const isPrivateInvite = !username && Boolean(privateCommunityChatId) && /^(?:https?:\/\/)?(?:www\.)?(?:t\.me|telegram\.me)\/(?:\+[a-zA-Z0-9_-]+|joinchat\/[a-zA-Z0-9_-]+)\/?$/i.test(String(add.link || '').trim());
+    if (add.kind === 'bot' && username && !/bot$/i.test(username)) return notify('Username Telegram-бота должен заканчиваться на bot.');
+    if (add.kind === 'bot' && !username) return notify('Для бота укажи публичный username Telegram.');
     if (!username && !isPrivateInvite) return notify(privateCommunityChatId ? 'Вставь действующую пригласительную ссылку t.me/+… для закрытой группы.' : 'Укажи корректную публичную ссылку t.me или @username.');
     const submitUsername = username || ('priv_' + String(privateCommunityChatId).replace(/\D/g, '').slice(-20));
     if (add.title.trim().length < 2) return notify('Название должно содержать минимум 2 символа.');
