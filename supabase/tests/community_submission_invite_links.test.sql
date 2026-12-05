@@ -36,12 +36,12 @@ select lives_ok(
 );
 
 select lives_ok(
-  $select public.tx_submit_multi_complete(
+  $$select public.tx_submit_multi_complete(
     900000000000011, 'invite_uppercase_host_test', 'Invite Uppercase Host Test', '',
     array[(select id from public.categories where active order by id limit 1)],
     array[]::text[], 'group', 'HTTPS://T.ME/+AbCd_123-x', null, null,
     null, null, null, false, null
-  )$,
+  )$$,
   'Telegram invite host matching is case-insensitive'
 );
 
