@@ -45,9 +45,17 @@ export default function useAppLifecycle({
   }, [tab]);
 
   useEffect(() => {
-    if (me && isStaff) loadAdmin().catch((err) => notify(err.message));
-    if (me?.role === 'master_admin' && tab === 'admin') loadStaff().catch((err) => notify(err.message));
-  }, [me?.role, tab]);
+    // Always notify the loader about role changes: it invalidates pending admin
+    // requests when the current account no longer has staff permissions.
+    loadAdmin().catch((err) => notify(err.message));
+    // Calling loadStaff for non-master accounts invalidates pending staff list/search
+    // responses without issuing a privileged request.
+    if (me?.role === 'master_admin' && tab === 'admin') {
+      loadStaff().catch((err) => notify(err.message));
+    } else if (me?.role !== 'master_admin') {
+      loadStaff().catch((err) => notify(err.message));
+    }
+  }, [me?.role, tab, loadAdmin, loadStaff, notify]);
 
   useEffect(() => {
     if (tab === 'rating') loadLeaderboard().catch((err) => notify(err.message));
