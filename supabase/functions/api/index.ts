@@ -541,6 +541,7 @@ Deno.serve(async (req: Request) => {
           body,
           user,
           displayName,
+          rpc,
           sendAdminReport,
         });
         if (!suggestionResult.handled) {

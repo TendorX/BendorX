@@ -7,13 +7,14 @@ type SuggestionContext = {
   body: any;
   user: any;
   displayName: string;
+  rpc: (name: string, params: Record<string, unknown>) => Promise<any>;
   sendAdminReport: (eventName: string, message: string) => Promise<void>;
 };
 
 /** Сохраняет предложение пользователя и отправляет уведомление администраторам. */
 export async function handleImprovementSuggestionAction(
   action: string,
-  { db, tid, body, user, displayName, sendAdminReport }: SuggestionContext,
+  { db, tid, body, user, displayName, rpc, sendAdminReport }: SuggestionContext,
 ): Promise<{ handled: boolean; data?: any }> {
   switch (action) {
     case "suggestion_create":
@@ -25,6 +26,13 @@ export async function handleImprovementSuggestionAction(
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, " ")
     .trim();
   if (!message) throw new ApiError(400, "Напиши, что ты хотел бы улучшить или добавить.");
+
+  await rpc("tx_rate_limit_consume", {
+    p_action: "suggestion_create",
+    p_actor: tid,
+    p_limit: 5,
+    p_window_seconds: 3600,
+  });
 
   const username = cleanText(user.username, 32).replace(/^@/, "");
   const { data: suggestion, error } = await db.from("improvement_suggestions")
