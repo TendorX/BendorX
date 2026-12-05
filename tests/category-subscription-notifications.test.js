@@ -18,14 +18,16 @@ test("category subscriber notifications are sent for auto-published communities 
   assert.match(moderation, /moderatedCommunity\.kind === "bot" \? "бот"/);
 });
 
-test("category notification delivery is best-effort, category-aware, and deduplicated", async () => {
+test("category notification delivery is best-effort, category-aware, and atomically claimed", async () => {
   const helper = await read("supabase/functions/api/handlers/category-subscription-notifications.ts");
 
   assert.match(helper, /\.from\("category_subscriptions"\)/);
   assert.match(helper, /\.from\("category_notification_deliveries"\)/);
   assert.match(helper, /approvedCommunity\.kind === "bot" \? "bots" : "communities"/);
   assert.match(helper, /\.eq\("content_type", contentType\)/);
-  assert.match(helper, /onConflict: "community_id,tid", ignoreDuplicates: true/);
+  assert.match(helper, /tx_claim_category_notification_deliveries/);
+  assert.match(helper, /claimByTid\.has\(recipientTid\)/);
+  assert.match(helper, /\.eq\("claim_token", claimToken\)/);
   assert.match(helper, /\.join\("\\n"\)/);
   assert.match(helper, /catch \(categoryNotificationError\)/);
   assert.match(helper, /https:\/\/api\.telegram\.org\/bot/);
