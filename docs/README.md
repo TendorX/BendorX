@@ -4,7 +4,8 @@
 
 ## С чего начать
 
-1. [Полная техническая карта](TECHNICAL_MAP.md) — структура frontend, API, Supabase, Telegram и проверки.\n2. [Обзор проекта](PROJECT_OVERVIEW.md) — что такое Bendor-X, из каких частей состоит система и где точки входа.
+1. [Полная техническая карта](TECHNICAL_MAP.md) — структура frontend, API, Supabase, Telegram и проверки.
+2. [Обзор проекта](PROJECT_OVERVIEW.md) — что такое Bendor-X, из каких частей состоит система и где точки входа.
 3. [Архитектура](ARCHITECTURE.md) — как части проекта связаны и куда добавлять новый код.
 4. [Разработка](DEVELOPMENT.md) — локальный запуск, тесты, проверки и безопасный процесс изменений.
 
@@ -26,7 +27,8 @@
 
 ## Все документы
 
-- [Полная техническая карта](TECHNICAL_MAP.md)\n- [Обзор проекта](PROJECT_OVERVIEW.md)
+- [Полная техническая карта](TECHNICAL_MAP.md)
+- [Обзор проекта](PROJECT_OVERVIEW.md)
 - [Архитектура](ARCHITECTURE.md)
 - [Frontend](FRONTEND.md)
 - [Backend](BACKEND.md)
