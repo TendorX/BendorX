@@ -6,13 +6,35 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
   const movingRef = useRef(false);
   const dragFrameRef = useRef(0);
   const autoplayTimerRef = useRef(0);
+  const transitionFallbackRef = useRef(0);
+  const transitionStartedAtRef = useRef(0);
+  const transitionResetFrameRef = useRef(0);
+  const transitionRestoreFrameRef = useRef(0);
   const pendingDeltaRef = useRef(0);
   const [activeIndex, setActiveIndex] = useState(0);
-  const dragRef = useRef({ pointerId: null, startX: 0, startY: 0, startTime: 0, axis: null, dragging: false });
+  const dragRef = useRef({ pointerId: null, startX: 0, startY: 0, startTime: 0, startTranslateX: 0, axis: null, dragging: false });
   const loopSlides = useMemo(
     () => slides.length > 1 ? [slides[slides.length - 1], ...slides, slides[0]] : slides,
     [slides]
   );
+
+  const clearAutoplay = () => {
+    if (autoplayTimerRef.current) window.clearTimeout(autoplayTimerRef.current);
+    autoplayTimerRef.current = 0;
+  };
+
+  const clearTransitionFallback = () => {
+    if (transitionFallbackRef.current) window.clearTimeout(transitionFallbackRef.current);
+    transitionFallbackRef.current = 0;
+  };
+
+  const clearSnapFrames = (restoreTransition = false) => {
+    if (transitionResetFrameRef.current) window.cancelAnimationFrame(transitionResetFrameRef.current);
+    if (transitionRestoreFrameRef.current) window.cancelAnimationFrame(transitionRestoreFrameRef.current);
+    transitionResetFrameRef.current = 0;
+    transitionRestoreFrameRef.current = 0;
+    if (restoreTransition && trackRef.current) trackRef.current.style.transition = '';
+  };
 
   const setTrackPosition = (nextIndex, animate = true) => {
     const track = trackRef.current;
@@ -21,25 +43,69 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
     track.style.transform = `translate3d(-${nextIndex * 100}%, 0, 0)`;
   };
 
+  const readTranslateX = (track) => {
+    if (!track) return 0;
+    const transform = window.getComputedStyle(track).transform;
+    if (!transform || transform === 'none') return -(indexRef.current * track.clientWidth);
+    const values = transform.slice(transform.indexOf('(') + 1, -1).split(',').map(Number);
+    return values.length >= 16 ? values[12] : values.length >= 6 ? values[4] : -(indexRef.current * track.clientWidth);
+  };
+
   const updateActiveIndex = (trackIndex) => {
     if (slides.length) setActiveIndex(((trackIndex - 1) % slides.length + slides.length) % slides.length);
   };
 
-  const moveTo = (nextIndex) => {
-    if (movingRef.current || slides.length <= 1) return;
+  const restartAutoplay = () => {
+    clearAutoplay();
+    if (slides.length <= 1) return;
+    autoplayTimerRef.current = window.setTimeout(() => {
+      autoplayTimerRef.current = 0;
+      if (!movingRef.current && !dragRef.current.dragging) startTransition(indexRef.current + 1);
+    }, 3000);
+  };
+
+  const finishTransition = () => {
+    if (!movingRef.current || dragRef.current.dragging) return;
+    clearTransitionFallback();
+    const currentIndex = indexRef.current;
+    if (currentIndex === slides.length + 1 || currentIndex === 0) {
+      const nextIndex = currentIndex === 0 ? slides.length : 1;
+      indexRef.current = nextIndex;
+      updateActiveIndex(nextIndex);
+      setTrackPosition(nextIndex, false);
+      clearSnapFrames();
+      transitionResetFrameRef.current = window.requestAnimationFrame(() => {
+        transitionResetFrameRef.current = 0;
+        transitionRestoreFrameRef.current = window.requestAnimationFrame(() => {
+          transitionRestoreFrameRef.current = 0;
+          if (dragRef.current.dragging) return;
+          const track = trackRef.current;
+          if (track) track.style.transition = '';
+          movingRef.current = false;
+          restartAutoplay();
+        });
+      });
+      return;
+    }
+    movingRef.current = false;
+    restartAutoplay();
+  };
+
+  const startTransition = (nextIndex) => {
+    if (slides.length <= 1 || dragRef.current.dragging) return;
+    clearSnapFrames();
+    clearTransitionFallback();
     movingRef.current = true;
     indexRef.current = nextIndex;
     updateActiveIndex(nextIndex);
+    transitionStartedAtRef.current = performance.now();
     setTrackPosition(nextIndex, true);
+    transitionFallbackRef.current = window.setTimeout(finishTransition, 700);
   };
 
-  const restartAutoplay = () => {
-    if (autoplayTimerRef.current) window.clearTimeout(autoplayTimerRef.current);
-    if (slides.length <= 1) return;
-    autoplayTimerRef.current = window.setTimeout(() => {
-      if (!movingRef.current) moveTo(indexRef.current + 1);
-      restartAutoplay();
-    }, 3000);
+  const moveTo = (nextIndex) => {
+    if (movingRef.current || slides.length <= 1) return;
+    startTransition(nextIndex);
   };
 
   const goToDot = (dotIndex) => {
@@ -49,7 +115,6 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
     }
     if (movingRef.current) return;
     moveTo(dotIndex + 1);
-    restartAutoplay();
   };
 
   useEffect(() => {
@@ -79,21 +144,19 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
     return () => {
       window.cancelAnimationFrame(firstFrame);
       if (secondFrame) window.cancelAnimationFrame(secondFrame);
-      if (autoplayTimerRef.current) window.clearTimeout(autoplayTimerRef.current);
+      clearAutoplay();
+      clearTransitionFallback();
+      clearSnapFrames();
       if (dragFrameRef.current) window.cancelAnimationFrame(dragFrameRef.current);
     };
   }, [slides.length]);
 
   const handlePointerDown = (event) => {
     if (slides.length <= 1 || !event.isPrimary || event.button !== 0) return;
-    if (autoplayTimerRef.current) {
-      window.clearTimeout(autoplayTimerRef.current);
-      autoplayTimerRef.current = 0;
-    }
+    clearAutoplay();
+    clearSnapFrames(true);
     const track = trackRef.current;
-    const transform = track ? window.getComputedStyle(track).transform : 'none';
-    const values = transform && transform !== 'none' ? transform.slice(transform.indexOf('(') + 1, -1).split(',').map(Number) : [];
-    const startTranslateX = values.length >= 16 ? values[12] : values.length >= 6 ? values[4] : -(indexRef.current * (track?.clientWidth || 0));
+    const startTranslateX = readTranslateX(track);
     if (event.currentTarget?.dataset) delete event.currentTarget.dataset.suppressClick;
     dragRef.current = {
       pointerId: event.pointerId,
@@ -104,6 +167,7 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
       axis: null,
       dragging: true,
     };
+    try { event.currentTarget.setPointerCapture(event.pointerId); } catch {}
   };
 
   const handlePointerMove = (event) => {
@@ -117,13 +181,14 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
       const absY = Math.abs(deltaY);
       if (absX > 10 && absX > absY * 1.15) {
         drag.axis = 'horizontal';
-        const transform = window.getComputedStyle(track).transform;
-        const values = transform && transform !== 'none' ? transform.slice(transform.indexOf('(') + 1, -1).split(',').map(Number) : [];
-        drag.startTranslateX = values.length >= 16 ? values[12] : values.length >= 6 ? values[4] : -(indexRef.current * track.clientWidth);
+        drag.startTranslateX = readTranslateX(track);
+        clearTransitionFallback();
+        clearSnapFrames();
         track.style.transition = 'none';
         track.style.transform = `translate3d(${drag.startTranslateX}px, 0, 0)`;
         movingRef.current = false;
-        event.currentTarget.dataset.suppressClick = 'true';
+        transitionStartedAtRef.current = performance.now();
+        if (event.currentTarget?.dataset) event.currentTarget.dataset.suppressClick = 'true';
       } else if (absY > 10 && absY > absX * 1.15) {
         drag.axis = 'vertical';
       } else {
@@ -131,8 +196,7 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
       }
     }
     if (drag.axis === 'vertical') {
-      drag.dragging = false;
-      dragRef.current = { pointerId: null, startX: 0, startY: 0, startTime: 0, axis: null, dragging: false };
+      dragRef.current = { pointerId: null, startX: 0, startY: 0, startTime: 0, startTranslateX: 0, axis: null, dragging: false };
       restartAutoplay();
       return;
     }
@@ -142,7 +206,7 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
       dragFrameRef.current = window.requestAnimationFrame(() => {
         dragFrameRef.current = 0;
         const currentTrack = trackRef.current;
-        if (!currentTrack || !dragRef.current.dragging) return;
+        if (!currentTrack || !dragRef.current.dragging || dragRef.current.axis !== 'horizontal') return;
         currentTrack.style.transform = `translate3d(${dragRef.current.startTranslateX + pendingDeltaRef.current}px, 0, 0)`;
       });
     }
@@ -158,7 +222,8 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
     const wasHorizontal = drag.axis === 'horizontal';
     const shouldChange = !cancelled && wasHorizontal &&
       (Math.abs(delta) > Math.max(42, width * 0.16) || (Math.abs(delta) > 14 && velocity > 0.48));
-    dragRef.current = { pointerId: null, startX: 0, startY: 0, startTime: 0, axis: null, dragging: false };
+    const currentTranslateX = drag.startTranslateX + (wasHorizontal ? delta : 0);
+    dragRef.current = { pointerId: null, startX: 0, startY: 0, startTime: 0, startTranslateX: 0, axis: null, dragging: false };
     if (dragFrameRef.current) {
       window.cancelAnimationFrame(dragFrameRef.current);
       dragFrameRef.current = 0;
@@ -167,39 +232,31 @@ function PromotionCarousel({ slides, renderCommunityCard, onOpenPromotion }) {
       restartAutoplay();
       return;
     }
-    const baseIndex = Math.round(-drag.startTranslateX / width);
-    if (shouldChange) {
-      const nextIndex = baseIndex + (delta < 0 ? 1 : -1);
+
+    let baseIndex = Math.round(-currentTranslateX / width);
+    if (baseIndex <= 0) baseIndex = 1;
+    if (baseIndex >= slides.length + 1) baseIndex = slides.length;
+    const nextIndex = shouldChange ? baseIndex + (delta < 0 ? 1 : -1) : baseIndex;
+    const targetTranslateX = -(nextIndex * width);
+    if (!shouldChange && Math.abs(targetTranslateX - currentTranslateX) < 1) {
       indexRef.current = nextIndex;
       updateActiveIndex(nextIndex);
-      movingRef.current = true;
-      setTrackPosition(nextIndex, true);
-    } else {
-      indexRef.current = baseIndex;
-      updateActiveIndex(baseIndex);
-      movingRef.current = true;
-      setTrackPosition(baseIndex, true);
+      setTrackPosition(nextIndex, false);
+      requestAnimationFrame(() => {
+        if (trackRef.current) trackRef.current.style.transition = '';
+        movingRef.current = false;
+        restartAutoplay();
+      });
+      return;
     }
-    restartAutoplay();
+    startTransition(nextIndex);
   };
 
   const handleTransitionEnd = (event) => {
     if (event.target !== event.currentTarget || event.propertyName !== 'transform' || slides.length <= 1) return;
-    const currentIndex = indexRef.current;
-    if (currentIndex === slides.length + 1 || currentIndex === 0) {
-      const nextIndex = currentIndex === 0 ? slides.length : 1;
-      indexRef.current = nextIndex;
-      setTrackPosition(nextIndex, false);
-      window.requestAnimationFrame(() => {
-        window.requestAnimationFrame(() => {
-          const track = trackRef.current;
-          if (track) track.style.transition = '';
-          movingRef.current = false;
-        });
-      });
-      return;
-    }
-    movingRef.current = false;
+    if (!movingRef.current || dragRef.current.dragging) return;
+    if (event.timeStamp + 1 < transitionStartedAtRef.current) return;
+    finishTransition();
   };
 
   return (
