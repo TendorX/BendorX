@@ -50,3 +50,20 @@ test('community submission handles duplicate username races and accepts tracked 
   assert.match(handler, /\.in\("bot_status", \["creator", "administrator"\]\)/);
   assert.match(handler, /\["creator", "administrator"\]\.includes\(String\(botMember\?\.status\)\)/);
 });
+
+test('bot-kind migration preserves the private invite URL validation regex', async () => {
+  const baseMigration = await readFile(
+    path.join(root, 'supabase/migrations/20261201234000_atomic_community_submission.sql'),
+    'utf8',
+  );
+  const botMigration = await readFile(
+    path.join(root, 'supabase/migrations/20261204082900_add_telegram_bot_kind.sql'),
+    'utf8',
+  );
+  const extractPrivateLinkPattern = (sql) => {
+    const match = sql.match(/and btrim\\(p_private_link\\) !~ '([^']+)' then/);
+    assert.ok(match, 'private invite URL validation must exist');
+    return match[1];
+  };
+  assert.equal(extractPrivateLinkPattern(botMigration), extractPrivateLinkPattern(baseMigration));
+});
