@@ -125,7 +125,7 @@ export default function ModerationModals({ selectedQueueItem, setSelectedQueueIt
                       <textarea id="report-reason" rows={4} maxLength={500} value={reportReason} onChange={(e)=>setReportReason(e.target.value)} placeholder="Расскажите, что именно нарушает правила…"/>
                       <small className="report-counter">{reportReason.length}/500</small>
                     </>}
-                    <button type="submit" className="reject-button full" disabled={reportSubmitting || (reportCategory === 'other' && reportReason.trim().length < 3)}>{reportSubmitting ? <><LoaderCircle className="spin" size={15}/> Отправляем…</> : <><Send size={15}/> Отправить жалобу</>}</button>
+                    <button type="submit" className="reject-button full" disabled={reportSubmitting}>{reportSubmitting ? <><LoaderCircle className="spin" size={15}/> Отправляем…</> : <><Send size={15}/> Отправить жалобу</>}</button>
                   </form>
                   <p className="report-footnote">Жалоба поступит модераторам. Сообщество не будет удалено автоматически.</p>
                 </>}
