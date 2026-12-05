@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { parseTelegramLink } from '../../utils/telegram.js';
 
 /** Управление публичными рекламными размещениями и их покупкой через Telegram Stars. */
@@ -16,6 +16,8 @@ export default function usePromotionManagement({
   setPromotionAdminDayDelta, setPromotionAdminForeverDraft, setPromotionAdminFiniteDays,
   setPromotionAdminConfirming,
 }) {
+  const promotionPreviewRequestIdRef = useRef(0);
+
   const loadPromotions = useCallback(async () => {
     if (!initData) { setActivePromotions([]); return; }
     const rows = await api('active_promotions');
@@ -44,6 +46,7 @@ export default function usePromotionManagement({
   const fetchPromotionTelegramInfo = async () => {
     const username = parseTelegramLink(promotionTelegramLink);
     if (!username) return notify('Введи корректную публичную ссылку t.me или @username.');
+    const requestId = ++promotionPreviewRequestIdRef.current;
     setPromotionPreviewLoading(true);
     setPromotionPreview(null);
     setPromotionAvatarPath('');
@@ -51,23 +54,29 @@ export default function usePromotionManagement({
     setPromotionPreviewMessage('');
     try {
       const info = await api('telegram_preview', { username });
+      if (requestId !== promotionPreviewRequestIdRef.current) return;
       let avatarPath = '';
       if (info.avatar_data) {
         const avatarBlob = await (await fetch(info.avatar_data)).blob();
+        if (requestId !== promotionPreviewRequestIdRef.current) return;
         const signed = await api('upload_url');
+        if (requestId !== promotionPreviewRequestIdRef.current) return;
         const { error: uploadError } = await supabase.storage.from('community-media').uploadToSignedUrl(
           signed.path, signed.token, avatarBlob, { contentType: avatarBlob.type || 'image/jpeg' }
         );
         if (uploadError) throw new Error('Не удалось сохранить фотографию канала: ' + uploadError.message);
         avatarPath = signed.path;
       }
+      if (requestId !== promotionPreviewRequestIdRef.current) return;
       setPromotionAvatarPath(avatarPath);
       setPromotionPreview(info);
       setPromotionPreviewMessage('Данные загружены. Канал можно сразу разместить в баннере — публикация в каталоге не требуется.');
     } catch (err) {
-      notify(err.message || 'Не удалось получить информацию из Telegram.');
+      if (requestId === promotionPreviewRequestIdRef.current) {
+        notify(err.message || 'Не удалось получить информацию из Telegram.');
+      }
     } finally {
-      setPromotionPreviewLoading(false);
+      if (requestId === promotionPreviewRequestIdRef.current) setPromotionPreviewLoading(false);
     }
   };
 
