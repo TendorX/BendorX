@@ -8,6 +8,7 @@ export default function useCommunityAdminActions({
 }) {
   const adminInsightsRequestIdRef = useRef(0);
   const publicationStatsRequestIdRef = useRef(0);
+  const ownerVerificationInFlightRef = useRef(false);
 
   const openAdminCommunity = async (item) => {
     const requestId = ++adminInsightsRequestIdRef.current;
@@ -27,7 +28,8 @@ export default function useCommunityAdminActions({
   };
 
   const setAdminOwnerVerified = async (item, verified) => {
-    if (!item?.id || ownerVerifiedSaving || !['master_admin', 'admin'].includes(me?.role)) return;
+    if (!item?.id || ownerVerifiedSaving || ownerVerificationInFlightRef.current || !['master_admin', 'admin'].includes(me?.role)) return;
+    ownerVerificationInFlightRef.current = true;
     setOwnerVerifiedSaving(true);
     try {
       const saved = await api('admin_set_owner_verified', { id: item.id, verified });
@@ -42,6 +44,7 @@ export default function useCommunityAdminActions({
     } catch (err) {
       notify(err.message || 'Не удалось изменить подтверждение владельца.');
     } finally {
+      ownerVerificationInFlightRef.current = false;
       setOwnerVerifiedSaving(false);
     }
   };
