@@ -26,17 +26,22 @@ export async function handleTelegramPreviewAction(
   switch (action) {
       case "telegram_preview": {
         const username = cleanText(body.username, 32).replace(/^@/, "").toLowerCase();
+        const requestedKind = cleanText(body.kind, 12) === "bot" ? "bot" : "";
+        if (requestedKind === "bot" && !/bot$/i.test(username)) {
+          throw new ApiError(400, "Username Telegram-бота должен заканчиваться на bot.");
+        }
+        const previewCacheKey = username + ":" + requestedKind;
         if (!/^[a-z0-9_]{4,32}$/.test(username)) {
           throw new ApiError(400, "Укажи корректный публичный username Telegram.");
         }
 
         // Повторное открытие недавно определённого сообщества не расходует лимит.
-        const cachedPreview = telegramPreviewCache.get(username);
+        const cachedPreview = telegramPreviewCache.get(previewCacheKey);
         if (cachedPreview && cachedPreview.expiresAt > Date.now()) {
           data = cachedPreview.data;
           break;
         }
-        if (cachedPreview) telegramPreviewCache.delete(username);
+        if (cachedPreview) telegramPreviewCache.delete(previewCacheKey);
 
         await rpc("tx_rate_limit_consume", {
           p_action: "telegram_preview",
@@ -52,6 +57,7 @@ export async function handleTelegramPreviewAction(
         let chat: any = chatPayload?.ok === true && chatPayload?.result
           ? chatPayload.result
           : null;
+        if (requestedKind === "bot") chat = null;
 
         // Публичную группу можно предварительно определить и без добавления бота.
         // Если Bot API отказывает (например, 403), берём открытые метаданные t.me.
@@ -121,21 +127,26 @@ export async function handleTelegramPreviewAction(
             }
           }
 
-          if (!publicTitle || /^(?:telegram|telegram: contact)$/i.test(publicTitle.trim())) {
-            throw new ApiError(422, "Не удалось получить данные этого сообщества. Проверь публичную ссылку Telegram.");
+          const normalizedPublicTitle = publicTitle.replace(/^Telegram:\s*/i, "").trim();
+          const genericTitle = !normalizedPublicTitle || /^(?:telegram|telegram: contact|contact)$/i.test(normalizedPublicTitle)
+            || /^@?[a-z0-9_]{4,32}$/i.test(normalizedPublicTitle);
+          if (genericTitle) {
+            throw new ApiError(422, requestedKind === "bot"
+              ? "Telegram не отдал название бота. Проверь username и попробуй ещё раз."
+              : "Не удалось получить данные этого сообщества. Проверь публичную ссылку Telegram.");
           }
 
           const looksLikeChannel = /\bsubscriber/i.test(publicDescription);
           chat = {
-            title: publicTitle.replace(/^Telegram:\s*/i, "").trim(),
+            title: normalizedPublicTitle,
             description: publicDescription,
             username,
-            type: looksLikeChannel ? "channel" : "supergroup",
+            type: requestedKind === "bot" ? "bot" : looksLikeChannel ? "channel" : "supergroup",
             public_image: publicImage,
           };
         }
 
-        if (!["channel", "group", "supergroup"].includes(String(chat.type))) {
+        if (!["channel", "group", "supergroup", "bot"].includes(String(chat.type))) {
           throw new ApiError(422, "Эта ссылка ведёт не на канал или группу Telegram.");
         }
 
@@ -223,7 +234,7 @@ export async function handleTelegramPreviewAction(
           title: cleanText(chat.title || "", 80),
           description: cleanText(chat.description || "", 500),
           username: cleanText(chat.username || username, 32),
-          kind: chat.type === "channel" ? "channel" : "group",
+          kind: chat.type === "bot" ? "bot" : chat.type === "channel" ? "channel" : "group",
           avatar_data: avatarData,
         };
 
@@ -241,7 +252,7 @@ export async function handleTelegramPreviewAction(
             ? avatarData
             : null,
         };
-        telegramPreviewCache.set(username, {
+        telegramPreviewCache.set(previewCacheKey, {
           expiresAt: Date.now() + TELEGRAM_PREVIEW_CACHE_TTL_MS,
           data: cacheData,
         });
