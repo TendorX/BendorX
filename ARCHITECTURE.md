@@ -394,3 +394,51 @@ Telegram `my_chat_member` → webhook → `bot_connected_chats` → `my_connecte
 - Полный ручной прогон пользовательских и административных сценариев внутри Telegram.
 
 Эти пункты остаются следующими слоями аудита. Нельзя считать их закрытыми только потому, что GitHub Actions успешно собрал и опубликовал frontend.
+
+
+## 15. Backend API → Postgres RPC: подтверждённые связи
+
+В `supabase/functions/api/index.ts` вызовы RPC проходят через общий helper `rpc(functionName, args)`, который вызывает `db.rpc(functionName, args)` и централизованно преобразует ошибки БД в API-ошибки. Поэтому обычный поиск только по `.rpc(` пропускает большую часть реальных связей: нужно искать также `rpc("tx_...")` и смотреть action-контекст.
+
+Подтверждённые прямые связи action → SQL function:
+
+| API action | Postgres RPC |
+|---|---|
+| `me` | `tx_me` |
+| `vote` / `unvote` | `tx_vote` / `tx_unvote` |
+| `fav` | `tx_fav` |
+| `community_stats` | `tx_community_stats` |
+| `click` | `tx_rate_limit_consume`, `tx_track_click` |
+| `promotion_invoice` | `tx_rate_limit_consume` |
+| `telegram_preview` | `tx_rate_limit_consume` |
+| `upload_url` | `tx_rate_limit_consume` |
+| `category_subscriptions_save` | `tx_save_category_subscriptions` |
+| `submit_edit` | `tx_owner_community_edit_detail`, `tx_submit_community_edit` |
+| `community_edit_detail` | `tx_owner_community_edit_detail` |
+| `my_edits` | `tx_my_community_edits` |
+| `submit` | `tx_submit_multi` |
+| `queue` | `tx_queue`, `tx_edit_queue` |
+| `report_resolve` | `tx_resolve_report` |
+| `moderate_edit` | `tx_review_community_edit` |
+| `stats` | `tx_stats` |
+| `moderate` | `tx_moderate` |
+| `admin_freeze` | `tx_admin_freeze_with_reason` |
+| `admin_delete` | `tx_admin_delete_with_reason` |
+| `admin_purge` | `tx_admin_purge_with_reason` |
+| `admin_restore` | `tx_admin_restore_with_reason` |
+| `admin_list` | `tx_admin_communities` |
+
+Общий `tx_rate_limit_consume` — поперечная зависимость нескольких API-сценариев. Его изменение может повлиять на лимиты голосования, переходов, предпросмотра, загрузки и создания заказа продвижения; отдельно проверять исключения для главного администратора.
+
+### SQL-функции и триггеры, подтверждённые в ключевых миграциях
+
+- Поиск: `tx_catalog` переопределяется миграциями адаптивного поиска и более ранними миграциями каталога. При изменении поиска нужно учитывать последнюю версию функции, а не только первую миграцию, где она появилась.
+- Редактирование: `tx_submit_community_edit`, `tx_my_community_edits`, `tx_edit_queue`, `tx_review_community_edit`, `tx_owner_community_edit_detail`.
+- Модерация/жалобы: `tx_admin_freeze_with_reason`, `tx_admin_restore_with_reason`, `tx_admin_delete_with_reason`, `tx_resolve_report`.
+- Архив/удаление: миграция архивирования переопределяет часть admin-функций и добавляет `tx_admin_purge_with_reason`; проверять цепочку delete → restore → purge вместе.
+- Публикации и боты: `tx_submit_multi`, `tx_submit_multi_complete`, `tx_submit`, `tx_queue`; поздние миграции расширяют типы публикаций и проверку username ботов.
+- Лимиты: `tx_rate_limit_consume`; отдельная миграция добавляет исключение для master admin.
+- Подписки: `tx_save_category_subscriptions`, таблицы `category_subscriptions` и `category_notification_deliveries`.
+- Рекламные слоты: `assign_promotion_slot`, `restore_preempted_promotion`; триггеры `promotions_assign_slot_before_write` и `promotions_restore_preempted_after_finish`. Миграции меняют распределение пяти слотов и поведение временного замещения.
+
+Это подтверждённая выборка ключевых миграций и RPC-связей, а не полная инвентаризация всех SQL-объектов. В частности, политики RLS, индексы, ограничения и внутренние вызовы каждой функции требуют отдельной проверки перед конкретным SQL-изменением.
