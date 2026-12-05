@@ -71,6 +71,9 @@ test('bot discovery and leaderboard features are restored across UI and data lay
   assert.match(data, /p_kind: kind/);
   assert.match(preview, /requestedKind === "bot"/);
   assert.match(admin, /"supergroup", "bot"/);
+  const adminEditMigration = await read('supabase/migrations/20261205010000_allow_bot_type_in_admin_community_edits.sql');
+  assert.match(adminEditMigration, /tx_admin_edit_community/);
+  assert.match(adminEditMigration, /''supergroup'', ''bot''/);
 });
 
 test('restored profile screens have their API routes and database migrations', async () => {
