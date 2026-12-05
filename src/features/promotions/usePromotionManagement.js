@@ -102,8 +102,11 @@ export default function usePromotionManagement({
           for (let attempt = 0; attempt < 7; attempt += 1) {
             if (attempt > 0) await new Promise(resolve => window.setTimeout(resolve, 1200));
             try {
+              const requestId = ++promotionsListRequestIdRef.current;
               const rows = await api('active_promotions');
-              setActivePromotions(rows || []);
+              if (requestId === promotionsListRequestIdRef.current) {
+                setActivePromotions(rows || []);
+              }
               if ((rows || []).some(item => Number(item.community_id) === expectedCommunityId)) {
                 activated = true;
                 break;
