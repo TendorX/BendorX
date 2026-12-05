@@ -292,3 +292,23 @@ Production `api_rate_limits` сейчас содержит 45 строк (~80 kB
 - AUDIT-016 остаётся открытым: tracked migration chain не содержит определения `tx_rate_limit_consume` и связанных production rate-limit объектов, хотя `002_repair.sql` вызывает функцию при повторной активации голоса, а API handlers используют rate-limit RPC в нескольких основных сценариях. Чистый migration reset сам по себе этот runtime путь не покрывает. Продуктовые лимиты и правила голосования не менялись.
 - Следующий конкретный шаг: продолжить AUDIT-016 — сверить все вызовы rate-limit с текущими tracked migrations и тестами, определить точный недостающий SQL-контракт, затем подготовить миграцию штатным Supabase CLI в локальном checkout и добавить runtime pgTAP тесты. До получения достоверного определения production-объектов и локальной проверки не создавать миграцию вручную и не менять production.
 - Production `main`, production DB, secrets, Telegram webhook и deployment не изменялись. Ручной Telegram WebView E2E по карусели и жалобам всё ещё ожидается; крупный frontend-перенос не начинать до его результата.
+
+
+### Уточнение AUDIT-016 по read-only сверке production — 5 декабря 2026
+
+Production project `TendorX` (`jbqyndtrbqmvzghqihak`) проверен только SELECT-запросами через Supabase; DDL/DML, migrations, настройки и secrets не менялись.
+
+Подтверждённый production контракт:
+- `public.api_rate_limits`: `action_key text NOT NULL`, `actor_tid bigint NOT NULL`, `window_started timestamptz NOT NULL DEFAULT now()`, `hits integer NOT NULL DEFAULT 0`; primary key `(action_key, actor_tid)`; индекс `api_rate_limits_window_idx(window_started)`. В таблице только права postgres; RLS выключен.
+- `public.tx_rate_limit_consume(text,bigint,integer,integer)`: SECURITY DEFINER, атомарный upsert по ключу действия и Telegram ID; скользящее окно; превышение вызывает `TX429`. Активный не заблокированный `master_admin` освобождён от счётчиков. EXECUTE есть у service_role/postgres, отсутствует у anon/authenticated.
+- `trg_limit_vote`: BEFORE INSERT на `votes`, вызывает `tx_limit_vote()`; обычный новый голос расходует лимит 30/час, повторная запись уже существующей пары не расходует trigger-счётчик. Повторная активация отменённого голоса отдельно вызывает `tx_rate_limit_consume('vote', ...)` из `tx_vote`.
+- `trg_limit_favorite`: BEFORE INSERT OR DELETE на `favorites`, вызывает `tx_limit_favorite()`; каждое добавление/удаление расходует лимит 60/час.
+- API action limits, подтверждённые чтением текущих handlers: click 60/час; unvote 20/час; report_submit 10/час; promotion_invoice 5/час; upload 10/час; support_create 5/час; support_reply 30/час; telegram_preview 30/час. Для всех используется один production RPC `tx_rate_limit_consume`.
+
+Дополнительно обнаружено расхождение веток:
+- В текущем `main` есть миграция `20261204165147_master_admin_rate_limit_exemption.sql`, но в ней только переопределение `tx_rate_limit_consume` и очистка счётчиков master_admin.
+- В tracked migration chain не найдено создание базовой таблицы, функции и двух trigger functions/triggers. Файл master-admin exemption зависит от этих объектов и сам по себе не восстанавливает их на чистой базе.
+- В `fix/refactor-stability` отсутствует и эта main-only migration, поэтому будущая согласованная migration должна учитывать master_admin exemption, не полагаясь на отдельный файл из другой ветки.
+- Продуктовые лимиты перечислены для точного восстановления, а не для изменения. Не добавлять общий лимит голосов сообщества и не менять значения.
+
+Следующий шаг AUDIT-016: получить доступный локальный checkout с Supabase CLI и штатно создать migration через `supabase migration new`; восстановить production-контракт и добавить pgTAP runtime-проверки для atomic counters, лимитов, master_admin exemption, vote insert/reactivation и favorite insert/delete. Затем проверить чистый `supabase db reset` и SQL tests. До этого migration вручную не создавать и production не изменять.
