@@ -136,7 +136,7 @@ export async function processPromotionRefunds(token: string) {
 }
 
 export async function drainPromotionOutbox(token: string) {
-  const events = await dbRequest("rpc/tx_promotion_outbox_claim", "POST", { p_limit: 20, p_lease_seconds: 120 });
+  const events = await dbRequest("rpc/tx_promotion_outbox_claim", "POST", { p_limit: 20, p_lease_seconds: 600 });
   if (!Array.isArray(events)) throw new Error("Promotion notification outbox returned an invalid batch");
   const moscowDate = (value: unknown) => {
     const date = new Date(String(value || ""));
