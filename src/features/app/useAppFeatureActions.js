@@ -6,6 +6,7 @@ import useAppCommunityFeatures from './useAppCommunityFeatures.js';
 import useAppAdminFeatures from './useAppAdminFeatures.js';
 import useAppLifecycle from './useAppLifecycle.js';
 import useAppSupportFeatures from './useAppSupportFeatures.js';
+import useSuggestionActions from '../suggestions/useSuggestionActions.js';
 
 /** Оркестрирует пользовательские, каталожные, административные и поддерживающие сценарии. */
 export default function useAppFeatureActions({
@@ -229,6 +230,14 @@ export default function useAppFeatureActions({
     },
   });
 
+  const suggestions = useSuggestionActions({
+    api, notify, setTab: coreState.setTab,
+    suggestionDraft: workflowState.suggestionDraft,
+    setSuggestionDraft: workflowState.setSuggestionDraft,
+    suggestionSending: workflowState.suggestionSending,
+    setSuggestionSending: workflowState.setSuggestionSending,
+  });
+
   return {
     ...catalog,
     ...promotion,
@@ -237,5 +246,6 @@ export default function useAppFeatureActions({
     ...community,
     ...admin,
     ...support,
+    ...suggestions,
   };
 }
