@@ -16,6 +16,7 @@ export default function usePromotionManagement({
   setPromotionAdminDayDelta, setPromotionAdminForeverDraft, setPromotionAdminFiniteDays,
   setPromotionAdminConfirming,
 }) {
+  const promotionPurchaseInFlightRef = useRef(false);
   const promotionPreviewRequestIdRef = useRef(0);
   const promotionsListRequestIdRef = useRef(0);
   const promotionAdminListRequestIdRef = useRef(0);
@@ -95,6 +96,8 @@ export default function usePromotionManagement({
   const startPromotionPurchase = async () => {
     if (!promotionCommunityId) return notify('Сначала выберите опубликованное сообщество.');
     if (!tg?.openInvoice) return notify('Откройте Bendor-X в актуальной версии Telegram, чтобы оплатить Stars.');
+    if (promotionPurchaseInFlightRef.current) return;
+    promotionPurchaseInFlightRef.current = true;
     setPromotionPurchasing(true);
     try {
       const result = await api('promotion_invoice', {
@@ -129,6 +132,7 @@ export default function usePromotionManagement({
     } catch (err) {
       notify(err.message || 'Не удалось создать счёт');
     } finally {
+      promotionPurchaseInFlightRef.current = false;
       setPromotionPurchasing(false);
     }
   };
