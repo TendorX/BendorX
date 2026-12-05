@@ -55,7 +55,7 @@ export default function useAppLifecycle({
     } else if (me?.role !== 'master_admin') {
       loadStaff().catch((err) => notify(err.message));
     }
-  }, [me?.role, tab, loadAdmin, loadStaff, notify]);
+  }, [me?.role, tab]);
 
   useEffect(() => {
     if (tab === 'rating') loadLeaderboard().catch((err) => notify(err.message));
