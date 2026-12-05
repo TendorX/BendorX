@@ -1,6 +1,7 @@
 // deno-lint-ignore-file no-explicit-any
 
 import { ApiError } from "../../_shared/http.ts";
+import { sendCategorySubscriptionNotifications } from "./category-subscription-notifications.ts";
 import { cleanText, cleanWebsiteUrl, positiveInteger } from "../../_shared/validation.ts";
 
 const ALLOWED_CARD_THEMES = new Set(['violet','ocean','sunset','emerald','ruby','gold','blue','midnight','crimson','coral','pink','lavender','ice','turquoise','lime','forest','amber','copper','graphite','plum','mint','sand','aurora','galaxy','tropical','default']);
@@ -158,6 +159,10 @@ export async function handleCommunitySubmissionCreateAction(
         if (!["pending", "approved"].includes(submissionStatus)) {
           console.error("Community submit RPC returned an invalid status");
           throw new ApiError(500, "Не удалось подтвердить статус заявки. Обратись в поддержку.");
+        }
+
+        if (submissionStatus === "approved") {
+          await sendCategorySubscriptionNotifications(db, verifiedBotToken, communityId);
         }
 
         // Send a best-effort notification to the private admin group.
