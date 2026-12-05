@@ -16,6 +16,8 @@ export default function useSupportActions({
   const userReplyRequestsRef = useRef(new Set());
   const adminReplyRequestsRef = useRef(new Set());
   const adminStatusRequestsRef = useRef(new Set());
+  const openUserTicketRequestIdRef = useRef(0);
+  const openAdminTicketRequestIdRef = useRef(0);
 
   const {
     supportTickets,
@@ -46,21 +48,31 @@ export default function useSupportActions({
   } = state;
 
   const openSupportTicket = async (ticketId) => {
+    const requestId = ++openUserTicketRequestIdRef.current;
     try {
       await api('support_mark_read', { ticket_id: ticketId });
+      if (requestId !== openUserTicketRequestIdRef.current) return;
       setSupportTickets(current => current.map(ticket => Number(ticket.id) === Number(ticketId) ? { ...ticket, unread_for_user: false } : ticket));
       setSupportUnread(supportTickets.some(ticket => Number(ticket.id) !== Number(ticketId) && ticket.unread_for_user));
-    } catch (err) { notify(err.message || 'Не удалось открыть обращение.'); }
+    } catch (err) {
+      if (requestId === openUserTicketRequestIdRef.current) notify(err.message || 'Не удалось открыть обращение.');
+    }
+    if (requestId !== openUserTicketRequestIdRef.current) return;
     setSupportSelectedTicketId(Number(ticketId));
     setSupportReplyDraft('');
   };
 
   const openAdminSupportTicket = async (ticketId) => {
+    const requestId = ++openAdminTicketRequestIdRef.current;
     try {
       await api('support_admin_mark_read', { ticket_id: ticketId });
+      if (requestId !== openAdminTicketRequestIdRef.current) return;
       setSupportAdminTickets(current => current.map(ticket => Number(ticket.id) === Number(ticketId) ? { ...ticket, unread_for_staff: false } : ticket));
       setSupportAdminUnread(supportAdminTickets.some(ticket => Number(ticket.id) !== Number(ticketId) && ticket.unread_for_staff));
-    } catch (err) { notify(err.message || 'Не удалось открыть обращение.'); }
+    } catch (err) {
+      if (requestId === openAdminTicketRequestIdRef.current) notify(err.message || 'Не удалось открыть обращение.');
+    }
+    if (requestId !== openAdminTicketRequestIdRef.current) return;
     setSupportAdminSelectedId(Number(ticketId));
     setSupportAdminReplyDraft('');
   };
