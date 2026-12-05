@@ -163,4 +163,5 @@ GitHub Actions workflow `.github/workflows/pages.yml` собирает Vite-пр
 - Backend: 31 файл доменных обработчиков включает модерацию, публикации, поддержку, уведомления, рекламу, персонал, Telegram-превью, подписки на категории и предложения по улучшению.
 - `src/app/App.jsx` теперь отвечает за композицию UI и занимает 187 строк. Сборка экранных, административных и модальных props вынесена в `appScreenProps.js`, `appAdminProps.js` и `appModalProps.js`; последовательность runtime hooks сохранена.
 - Feature orchestration вынесена в `useAppFeatureActions.js`, сервисы навигации/API/Telegram разделены по этапам инициализации.
-- `supabase/functions/api/index.ts` занимает около 641 строки и маршрутизирует 54 API-действия; `check_subscription` остаётся в точке входа, остальные сценарии делегируются доменным handlers.\n- Подробная актуальная карта frontend, API, базы, Telegram и CI находится в [TECHNICAL_MAP.md](TECHNICAL_MAP.md).
+- `supabase/functions/api/index.ts` занимает около 641 строки и маршрутизирует 54 API-действия; `check_subscription` остаётся в точке входа, остальные сценарии делегируются доменным handlers.
+- Подробная актуальная карта frontend, API, базы, Telegram и CI находится в [TECHNICAL_MAP.md](TECHNICAL_MAP.md).
