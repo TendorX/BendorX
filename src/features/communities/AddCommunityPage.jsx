@@ -45,6 +45,8 @@ export default function AddCommunityPage({
   submitCommunity,
   fmt,
 }) {
+  const visibleCategories = (categories || []).filter((item) => add.kind === 'bot' ? String(item.slug || '').startsWith('bot-') : !String(item.slug || '').startsWith('bot-'));
+
   return (
     <>
       <PageHeader eyebrow="РАСШИРЯЙ АУДИТОРИЮ" title="Добавить сообщество" subtitle="Отправь заявку. После проверки модератором публикация появится в каталоге."/>
@@ -72,7 +74,7 @@ export default function AddCommunityPage({
             <small className="connected-communities-note">В списке отображаются сообщества, которые бот обнаружил и где Telegram подтвердил твои права администратора. Для закрытого сообщества после выбора вставь пригласительную ссылку t.me/+… — она будет использоваться для перехода из каталога.</small>
           </div>}
         </div>
-        <label>Тип сообщества</label><div className="choice-row"><button type="button" className={add.kind === 'channel' ? 'chosen' : ''} onClick={() => setAdd({...add,kind:'channel'})}>Канал</button><button type="button" className={add.kind === 'group' ? 'chosen' : ''} onClick={() => setAdd({...add,kind:'group'})}>Группа / чат</button></div>
+        <label>Тип сообщества</label><div className="choice-row"><button type="button" className={add.kind === 'channel' ? 'chosen' : ''} onClick={() => setAdd(current=>({...current,kind:'channel',category_ids:[]}))}>Канал</button><button type="button" className={add.kind === 'group' ? 'chosen' : ''} onClick={() => setAdd(current=>({...current,kind:'group',category_ids:[]}))}>Группа / чат</button><button type="button" className={add.kind === 'bot' ? 'chosen' : ''} onClick={() => {setConnectedCommunityChatId('');setAdd(current=>({...current,kind:'bot',category_ids:[]}));}}>Бот</button></div>
         <label>Ссылка Telegram</label>
         <div className="telegram-link-loader">
           <input required value={add.link} onChange={(e) => {
@@ -82,12 +84,13 @@ export default function AddCommunityPage({
             if (!privateCommunityChatId) setConnectedCommunityChatId('');
             setAdd(current => ({...current,link:e.target.value,title:telegramInfoLoaded?'':current.title,description:telegramInfoLoaded?'':current.description}));
             if (telegramAvatarLoaded) { setImageFile(null); setImagePreview(''); setTelegramAvatarLoaded(false); }
-          }} placeholder="https://t.me/your_channel или @username"/>
+          }} placeholder={add.kind === 'bot' ? "https://t.me/your_bot или @username" : "https://t.me/your_channel или @username"}/>
           <button type="button" className="telegram-fetch-button" onClick={() => fetchTelegramInfo(add.link)} disabled={fetchingTelegramInfo || !parseTelegramLink(add.link)}>
             {fetchingTelegramInfo ? <LoaderCircle className="spin" size={16}/> : <RefreshCw size={16}/>}
             {fetchingTelegramInfo ? 'Загружаем' : 'Повторить'}
           </button>
         </div>
+        {add.kind === 'bot' && <small className="field-hint">Username Telegram-бота должен заканчиваться на <b>bot</b>, например @MyExampleBot. Бот должен быть публичным.</small>}
         {privateCommunityChatId && <small className="telegram-info-success"><ShieldCheck size={13}/> Закрытая группа выбрана. Убедись, что указана её действующая пригласительная ссылка.</small>}
         {fetchingTelegramInfo && <small className="telegram-info-success"><LoaderCircle className="spin" size={13}/> Ссылка распознана — автоматически загружаем данные Telegram…</small>}
         {telegramInfoLoaded && <small className="telegram-info-success"><Check size={13}/> Данные Telegram загружены автоматически — поля ниже можно редактировать.</small>}
@@ -101,13 +104,13 @@ export default function AddCommunityPage({
             <span className="add-category-trigger-icon"><Grid2X2 size={18}/></span>
             <span className="add-category-trigger-copy">
               <b>{add.category_ids.length ? 'Категории выбраны' : 'Выбрать категории'}</b>
-              <small>{add.category_ids.length ? categories.filter(c=>add.category_ids.includes(Number(c.id))).map(c=>c.title).join(' · ') : 'Нажми, чтобы открыть список'}</small>
+              <small>{add.category_ids.length ? visibleCategories.filter(c=>add.category_ids.includes(Number(c.id))).map(c=>c.title).join(' · ') : 'Нажми, чтобы открыть список'}</small>
             </span>
             <span className="add-category-trigger-count">{add.category_ids.length}/3</span>
             <ChevronDown className="add-category-trigger-chevron" size={18}/>
           </button>
           {addCategoriesOpen && <div className="category-grid add-category-grid" role="group" aria-label="Выбор до трёх категорий">
-            {categories.map((c,index)=>{
+            {visibleCategories.map((c,index)=>{
               const selected = add.category_ids.includes(Number(c.id));
               const limitReached = add.category_ids.length >= 3 && !selected;
               return <button type="button" key={c.id} disabled={limitReached} className={`category-tile ${selected?'category-tile-active':''}`} aria-pressed={selected} onClick={()=>setAdd(current=>({...current,category_ids:selected?current.category_ids.filter(id=>id!==Number(c.id)):[...current.category_ids,Number(c.id)]}))}>
