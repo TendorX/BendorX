@@ -13,7 +13,14 @@ const readMigration = async (suffix) => {
   assert.ok(file, `missing migration ending with _${suffix}.sql`);
   return read(`supabase/migrations/${file}`);
 };
-const readHardening = () => read('supabase/patches/harden_telegram_stars_payment_ledger.sql');
+const readHardening = async () => {
+  try {
+    return await read('supabase/patches/harden_telegram_stars_payment_ledger.sql');
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    return readMigration('harden_telegram_stars_payment_ledger');
+  }
+};
 
 test('payment ledger is independent of community and promotion foreign-key deletion', async () => {
   const sql = await readLedger();
