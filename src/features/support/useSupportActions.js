@@ -127,8 +127,8 @@ export default function useSupportActions({
   };
 
   const setAdminSupportStatus = async (ticketId, status) => {
-    const requestKey = `${Number(ticketId)}:${status}`;
-    if (!Number(ticketId) || adminStatusRequestsRef.current.has(requestKey)) return;
+    const requestKey = Number(ticketId);
+    if (!requestKey || adminStatusRequestsRef.current.has(requestKey)) return;
     adminStatusRequestsRef.current.add(requestKey);
     try {
       await api('support_admin_status', { ticket_id: ticketId, status });
