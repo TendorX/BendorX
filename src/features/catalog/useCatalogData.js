@@ -21,6 +21,7 @@ export default function useCatalogData({
   setLeaderboardLoading,
 }) {
   const publicRequestIdRef = useRef(0);
+  const leaderboardRequestIdRef = useRef(0);
 
   const loadPublic = useCallback(async (opts = {}) => {
     if (!supabase) {
@@ -64,6 +65,7 @@ export default function useCatalogData({
       throw new Error('Не найдена конфигурация Supabase. Проверь config.js.');
     }
 
+    const requestId = ++leaderboardRequestIdRef.current;
     const metric = opts.metric || leaderboardMetric;
     const period = opts.period || leaderboardPeriod;
     const kind = opts.kind || leaderboardKind;
@@ -77,10 +79,15 @@ export default function useCatalogData({
         p_kind: kind,
       });
 
+      if (requestId !== leaderboardRequestIdRef.current) return;
       if (error) throw error;
       setLeaderboard(data || []);
+    } catch (err) {
+      // Ошибка устаревшего запроса не должна перекрывать результат нового выбора.
+      if (requestId === leaderboardRequestIdRef.current) throw err;
     } finally {
-      setLeaderboardLoading(false);
+      // Только последний запрос управляет состоянием индикатора загрузки.
+      if (requestId === leaderboardRequestIdRef.current) setLeaderboardLoading(false);
     }
   }, [supabase, leaderboardMetric, leaderboardPeriod, leaderboardKind, setLeaderboard, setLeaderboardLoading]);
 
