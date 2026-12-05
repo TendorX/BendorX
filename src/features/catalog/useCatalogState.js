@@ -7,6 +7,7 @@ export default function useCatalogState() {
   const [leaderboard, setLeaderboard] = useState([]);
   const [leaderboardMetric, setLeaderboardMetric] = useState('votes');
   const [leaderboardPeriod, setLeaderboardPeriod] = useState('all');
+  const [leaderboardKind, setLeaderboardKind] = useState('communities');
   const [leaderboardLoading, setLeaderboardLoading] = useState(false);
   const [media, setMedia] = useState({});
   const [query, setQuery] = useState('');
@@ -19,6 +20,7 @@ export default function useCatalogState() {
     leaderboard, setLeaderboard,
     leaderboardMetric, setLeaderboardMetric,
     leaderboardPeriod, setLeaderboardPeriod,
+    leaderboardKind, setLeaderboardKind,
     leaderboardLoading, setLeaderboardLoading,
     media, setMedia,
     query, setQuery,
