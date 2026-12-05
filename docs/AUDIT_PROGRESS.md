@@ -239,3 +239,13 @@ Production `api_rate_limits` сейчас содержит 45 строк (~80 kB
 1. Дождаться полного clean migration reset и DB regression tests на актуальном head.
 2. После зелёного CI провести ручную проверку карусели, жалоб, каталога, рейтинга, добавления/редактирования ботов, подписок и предложений в Telegram WebView.
 3. После стабилизации продолжить рефакторинг только по актуальной технической карте и отдельно сверить модульную ветку с `main` перед любым merge.
+
+
+## Контрольная точка — 5 декабря 2026: полный CI и дополнительная защита карусели
+
+- Актуальный head ветки стабилизации: `65418da359fabe402addf78bfc2465999466ef95`.
+- На этом commit workflow [47483104814](https://github.com/TendorX/BendorX/actions/runs/47483104814) завершился с `success`: production build, unit tests, Deno type-check Supabase Edge Functions, запуск локальной Supabase, применение всех tracked migrations к чистой базе, DB regression tests и проверка build output.
+- В `PromotionCarousel.jsx` обработчики завершения transition не завершают переход, пока активен горизонтальный drag. Это сохраняет управление жестом за pointer handlers; при tap-подобном жесте завершение перехода не блокируется только из-за наличия pointer capture.
+- Регрессионный тест проверяет оба transition guard и защиту от устаревшего `transitionend`. Это статическая проверка исходного кода; полноценный browser/Telegram WebView E2E не запускался.
+- Production `main`, deployment и production Supabase не менялись. Clean DB/pgTAP подтверждены только в CI окружении.
+- Следующий обязательный шаг перед merge/deploy: ручной прогон в Telegram WebView (быстрые свайпы, pointer up/cancel/lost capture, autoplay и границы бесконечного цикла; отправка жалоб и переключение вкладок во время запроса). После этого можно продолжать перенос следующего модуля по `docs/TECHNICAL_MAP.md`.
