@@ -4,7 +4,7 @@ import { cleanText } from "../../_shared/validation.ts";
 
 /**
  * Best-effort Telegram notifications for users subscribed to the published
- * community's categories. Delivery failures never roll back publication.
+ * community's categories. Delivery claims prevent concurrent duplicate sends.
  */
 export async function sendCategorySubscriptionNotifications(
   db: any,
@@ -83,31 +83,36 @@ export async function sendCategorySubscriptionNotifications(
     }
     if (!recipients.size) return;
 
-    const { data: alreadySent, error: sentLookupError } = await db
-      .from("category_notification_deliveries")
-      .select("tid")
-      .eq("community_id", communityId)
-      .limit(10000);
-
-    if (sentLookupError) {
-      console.warn("Category notification deduplication lookup failed", sentLookupError.code);
-    }
-
-    const sentSet = new Set((alreadySent || []).map((row: any) => Number(row.tid)));
-    const pendingRecipients = [...recipients.entries()]
-      .filter(([recipientTid]) => !sentSet.has(recipientTid));
-
     const title = cleanText(approvedCommunity.title, 80) || "Новая публикация";
     const username = cleanText(approvedCommunity.username, 40).replace(/^@/, "");
     const kindLabel = contentType === "bots"
       ? "бот"
       : approvedCommunity.kind === "channel" ? "канал" : "канал или чат";
     const telegramUrl = username ? "https://t.me/" + username : "";
-    const delivered: number[] = [];
+    let deliveredCount = 0;
 
-    for (let offset = 0; offset < pendingRecipients.length; offset += 20) {
-      const batch = pendingRecipients.slice(offset, offset + 20);
-      const results = await Promise.all(batch.map(async ([recipientTid, matchedCategories]) => {
+    for (let offset = 0; offset < recipients.size; offset += 20) {
+      const batch = [...recipients.entries()].slice(offset, offset + 20);
+      const { data: claims, error: claimError } = await db.rpc(
+        "tx_claim_category_notification_deliveries",
+        {
+          p_community_id: communityId,
+          p_tids: batch.map(([recipientTid]) => recipientTid),
+        },
+      );
+
+      if (claimError) {
+        console.warn("Category notification claim failed", claimError.code);
+        continue;
+      }
+
+      const claimByTid = new Map<number, string>(
+        (claims || []).map((claim: any) => [Number(claim.tid), String(claim.claim_token)]),
+      );
+      const claimedBatch = batch.filter(([recipientTid]) => claimByTid.has(recipientTid));
+
+      const results = await Promise.all(claimedBatch.map(async ([recipientTid, matchedCategories]) => {
+        const claimToken = claimByTid.get(recipientTid)!;
         const categoryList = [...matchedCategories].join(", ");
         const message = [
           contentType === "bots"
@@ -145,44 +150,55 @@ export async function sendCategorySubscriptionNotifications(
             },
           );
           const telegramResult = await telegramResponse.json().catch(() => null);
+          const sent = telegramResponse.ok && telegramResult?.ok === true;
 
-          if (!telegramResponse.ok || telegramResult?.ok !== true) {
-            console.warn("Category subscription Telegram delivery failed", {
-              error_code: telegramResult?.error_code ?? telegramResponse.status,
-              recipient_tid: recipientTid,
-            });
-            return null;
+          if (sent) {
+            const { error: finalizeError } = await db
+              .from("category_notification_deliveries")
+              .update({ delivery_state: "sent", sent_at: new Date().toISOString(), claim_token: null })
+              .eq("community_id", communityId)
+              .eq("tid", recipientTid)
+              .eq("delivery_state", "pending")
+              .eq("claim_token", claimToken);
+            if (finalizeError) {
+              console.warn("Category notification delivery finalization failed", finalizeError.code);
+            }
+            return true;
           }
-          return recipientTid;
+
+          console.warn("Category subscription Telegram delivery failed", {
+            error_code: telegramResult?.error_code ?? telegramResponse.status,
+            recipient_tid: recipientTid,
+          });
         } catch (deliveryError) {
           console.warn("Category subscription Telegram delivery error", {
             recipient_tid: recipientTid,
             error: deliveryError instanceof Error ? deliveryError.message : "unknown",
           });
-          return null;
         }
+
+        // Release only this invocation's claim so a later attempt can retry.
+        const { error: releaseError } = await db
+          .from("category_notification_deliveries")
+          .delete()
+          .eq("community_id", communityId)
+          .eq("tid", recipientTid)
+          .eq("delivery_state", "pending")
+          .eq("claim_token", claimToken);
+        if (releaseError) {
+          console.warn("Category notification claim release failed", releaseError.code);
+        }
+        return false;
       }));
 
-      delivered.push(...results.filter((value): value is number => Number.isSafeInteger(value)));
-    }
-
-    if (delivered.length) {
-      const { error: deliverySaveError } = await db
-        .from("category_notification_deliveries")
-        .upsert(
-          delivered.map((recipientTid) => ({ community_id: communityId, tid: recipientTid })),
-          { onConflict: "community_id,tid", ignoreDuplicates: true },
-        );
-      if (deliverySaveError) {
-        console.warn("Category notification delivery log save failed", deliverySaveError.code);
-      }
+      deliveredCount += results.filter(Boolean).length;
     }
 
     console.info("Category subscription notifications processed", {
       community_id: communityId,
       content_type: contentType,
       recipients: recipients.size,
-      delivered: delivered.length,
+      delivered: deliveredCount,
     });
   } catch (categoryNotificationError) {
     console.error("Category subscription notifications failed", categoryNotificationError);
