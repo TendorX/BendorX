@@ -1,0 +1,26 @@
+import { useCallback } from 'react';
+
+/** Отправка пользовательского предложения по развитию Bendor-X. */
+export default function useSuggestionActions({
+  api, notify, setTab, suggestionDraft, setSuggestionDraft,
+  suggestionSending, setSuggestionSending,
+}) {
+  const submitSuggestion = useCallback(async (event) => {
+    event.preventDefault();
+    const message = suggestionDraft.trim();
+    if (!message || suggestionSending) return;
+    setSuggestionSending(true);
+    try {
+      const result = await api('suggestion_create', { message });
+      setSuggestionDraft('');
+      notify(`Предложение №${result.id} отправлено. Спасибо за помощь в развитии Bendor-X!`);
+      setTab('profile');
+    } catch (error) {
+      notify(error.message || 'Не удалось отправить предложение. Попробуй ещё раз.');
+    } finally {
+      setSuggestionSending(false);
+    }
+  }, [api, notify, setTab, suggestionDraft, suggestionSending, setSuggestionDraft, setSuggestionSending]);
+
+  return { submitSuggestion };
+}
