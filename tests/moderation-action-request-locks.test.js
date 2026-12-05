@@ -12,7 +12,7 @@ test('report and administrative community actions reject duplicate in-flight sub
     'utf8',
   );
 
-  assert.match(source, /const reportSubmissionInFlightRef = useRef\(false\)/);
+  assert.match(source, /const actionRequestsInFlightRef = useRef\(new Set\(\)\)/);\n  assert.match(source, /actionRequestsInFlightRef\.current\.has\(requestKey\)/);\n  assert.match(source, /actionRequestsInFlightRef\.current\.delete\(requestKey\)/);\n  assert.match(source, /const reportSubmissionInFlightRef = useRef\(false\)/);
   assert.match(source, /reportSubmitting \|\| reportSubmissionInFlightRef\.current/);
   assert.match(source, /reportSubmissionInFlightRef\.current = true/);
   assert.match(source, /reportSubmissionInFlightRef\.current = false/);
