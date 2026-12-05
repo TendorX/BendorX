@@ -20,6 +20,7 @@ export function buildAppScreenProps({
   const {
     categories, category, query, setQuery, setCategory, promotionOpen, setPromotionOpen,
     leaderboardMetric, setLeaderboardMetric, leaderboardPeriod, setLeaderboardPeriod,
+    leaderboardKind, setLeaderboardKind,
     leaderboardLoading, leaderboard, me, selectedPublication, publicationStats,
     publicationStatsLoading,
   } = coreState;
@@ -132,6 +133,7 @@ export function buildAppScreenProps({
       telegramAvatarLoaded, setTelegramAvatarLoaded, telegramPreviewRequestRef,
       imagePreview, setImageFile, setImagePreview, submitting,
       leaderboardMetric, setLeaderboardMetric, leaderboardPeriod, setLeaderboardPeriod,
+      leaderboardKind, setLeaderboardKind,
       leaderboardLoading, leaderboard, me, supportUnread,
       setSupportSelectedTicketId, setSupportCreateOpen, selectedPublication,
       publicationStats, publicationStatsLoading, notesDeleting, supportState,
