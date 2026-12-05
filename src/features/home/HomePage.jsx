@@ -1,4 +1,5 @@
-import { Dices, X } from 'lucide-react';
+import { useState } from 'react';
+import { Dices, X, Bot, Users } from 'lucide-react';
 import PromotionCarousel from '../promotions/components/PromotionCarousel.jsx';
 import CommunityCard from '../communities/components/CommunityCard.jsx';
 import { EmptyState } from '../../components/common/AppOverlays.jsx';
@@ -17,6 +18,9 @@ export default function HomePage({
   homeCommunities,
   communityCardProps,
 }) {
+  const [homeKind, setHomeKind] = useState('communities');
+  const visibleCommunities = homeCommunities.filter((item) => homeKind === 'bots' ? item.kind === 'bot' : item.kind !== 'bot');
+
   return (
     <>
       <PromotionCarousel
@@ -50,13 +54,17 @@ export default function HomePage({
           <div className="surprise-roulette-caption">{surpriseState.phase === "spinning" ? "Выбираем случайное сообщество…" : "Сообщество выбрано"}</div>
         </div>}
       </section>
+      <div className="home-kind-switch" role="tablist" aria-label="Тип публикаций на главной">
+        <button type="button" role="tab" aria-selected={homeKind === 'communities'} className={homeKind === 'communities' ? 'active' : ''} onClick={() => setHomeKind('communities')}><Users size={17}/>Каналы / чаты</button>
+        <button type="button" role="tab" aria-selected={homeKind === 'bots'} className={homeKind === 'bots' ? 'active' : ''} onClick={() => setHomeKind('bots')}><Bot size={17}/>Боты</button>
+      </div>
       <div className="section-head home-section-heading">
-        <div><h2>{query.trim() ? 'Результаты поиска' : 'Все каналы'}</h2><p className="home-section-note">{query.trim() ? `По запросу «${query.trim()}»` : 'Сначала сообщества с наибольшим количеством голосов.'}</p></div>
+        <div><h2>{query.trim() ? 'Результаты поиска' : homeKind === 'bots' ? 'Все боты' : 'Каналы / чаты'}</h2><p className="home-section-note">{query.trim() ? `По запросу «${query.trim()}»` : homeKind === 'bots' ? 'Боты с наибольшим количеством голосов.' : 'Каналы и чаты с наибольшим количеством голосов.'}</p></div>
         {query.trim() && <button className="text-action" onClick={onClearSearch}>Очистить поиск <X size={14}/></button>}
       </div>
-      {homeCommunities.length
-        ? <div className="community-list">{homeCommunities.map(item=><CommunityCard {...communityCardProps} key={item.id} item={item}/>)}</div>
-        : <EmptyState text={query.trim() ? 'По этому запросу ничего не найдено. Попробуй другое название или @username.' : 'Пока нет одобренных сообществ. После модерации каналы появятся здесь.'}/>}
+      {visibleCommunities.length
+        ? <div className="community-list">{visibleCommunities.map(item=><CommunityCard {...communityCardProps} key={item.id} item={item}/>)}</div>
+        : <EmptyState text={query.trim() ? 'По этому запросу ничего не найдено. Попробуй другое название или @username.' : homeKind === 'bots' ? 'Пока нет одобренных ботов. После модерации они появятся здесь.' : 'Пока нет одобренных каналов и чатов. После модерации они появятся здесь.'}/>}
     </>
   );
 }
