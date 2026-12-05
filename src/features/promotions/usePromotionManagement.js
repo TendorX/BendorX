@@ -19,6 +19,9 @@ export default function usePromotionManagement({
   const promotionPreviewRequestIdRef = useRef(0);
   const promotionsListRequestIdRef = useRef(0);
   const promotionAdminListRequestIdRef = useRef(0);
+  const promotionAdminCreateInFlightRef = useRef(false);
+  const promotionAdminUpdateInFlightRef = useRef(new Set());
+  const promotionAdminRemoveInFlightRef = useRef(new Set());
 
   const loadPromotions = useCallback(async () => {
     const requestId = ++promotionsListRequestIdRef.current;
@@ -35,6 +38,9 @@ export default function usePromotionManagement({
   }, [api, initData, me?.role, setPromotionAdminRows]);
 
   const removePromotion = async (promotionId) => {
+    const lockKey = String(promotionId ?? '');
+    if (!lockKey || promotionAdminRemoveInFlightRef.current.has(lockKey)) return;
+    promotionAdminRemoveInFlightRef.current.add(lockKey);
     try {
       await api('promotion_remove', { id: promotionId });
       await loadPromotions();
@@ -44,6 +50,8 @@ export default function usePromotionManagement({
       notify('Размещение удалено из баннера.');
     } catch (err) {
       notify(err.message || 'Не удалось убрать размещение.');
+    } finally {
+      promotionAdminRemoveInFlightRef.current.delete(lockKey);
     }
   };
 
@@ -127,6 +135,8 @@ export default function usePromotionManagement({
 
   const createAdminPromotion = async () => {
     if (!promotionAdminCommunityId) { notify('Выберите одобренное сообщество.'); return false; }
+    if (promotionAdminCreateInFlightRef.current) return false;
+    promotionAdminCreateInFlightRef.current = true;
     setPromotionAdminSaving(true);
     try {
       await api('promotion_admin_create', {
@@ -143,6 +153,7 @@ export default function usePromotionManagement({
       notify(err.message || 'Не удалось добавить баннер.');
       return false;
     } finally {
+      promotionAdminCreateInFlightRef.current = false;
       setPromotionAdminSaving(false);
     }
   };
@@ -156,6 +167,9 @@ export default function usePromotionManagement({
   };
 
   const updateAdminPromotion = async (row, adjustDays, forever, finiteDays) => {
+    const lockKey = String(row?.id ?? '');
+    if (!lockKey || promotionAdminUpdateInFlightRef.current.has(lockKey)) return;
+    promotionAdminUpdateInFlightRef.current.add(lockKey);
     setPromotionAdminConfirming(true);
     try {
       await api('promotion_admin_update', {
@@ -171,6 +185,7 @@ export default function usePromotionManagement({
     } catch (err) {
       notify(err.message || 'Не удалось изменить баннер.');
     } finally {
+      promotionAdminUpdateInFlightRef.current.delete(lockKey);
       setPromotionAdminConfirming(false);
     }
   };
