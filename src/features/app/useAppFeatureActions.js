@@ -22,6 +22,7 @@ export default function useAppFeatureActions({
       supabase, query: coreState.query, category: coreState.category, sort: coreState.sort,
       leaderboardMetric: coreState.leaderboardMetric,
       leaderboardPeriod: coreState.leaderboardPeriod,
+      leaderboardKind: coreState.leaderboardKind,
       setCategories: coreState.setCategories,
       setCommunities: coreState.setCommunities,
       setMedia: coreState.setMedia,
