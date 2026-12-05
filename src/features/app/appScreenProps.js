@@ -34,6 +34,7 @@ export function buildAppScreenProps({
     adminItems, staffQuery, setStaffQuery, staffLoading, staffResult, staffSaving,
     staffMembers, queue, setReportReviewComment, setSelectedQueueItem,
     adminCommunityTab, setAdminCommunityTab, adminCommunityQuery, setAdminCommunityQuery,
+    suggestionDraft, setSuggestionDraft, suggestionSending,
   } = workflowState;
   const {
     supportUnread, setSupportSelectedTicketId, setSupportCreateOpen,
@@ -134,6 +135,7 @@ export function buildAppScreenProps({
       leaderboardLoading, leaderboard, me, supportUnread,
       setSupportSelectedTicketId, setSupportCreateOpen, selectedPublication,
       publicationStats, publicationStatsLoading, notesDeleting, supportState,
+      suggestionDraft, setSuggestionDraft, suggestionSending,
     },
     data: buildAppScreenData({
       view,
@@ -151,6 +153,8 @@ export function buildAppScreenProps({
     actions: {
       setTab: coreState.setTab,
       notify: actions.notify,
+      api: actions.api,
+      submitSuggestion: actions.submitSuggestion,
       loadPublic: actions.loadPublic,
       openCommunity: actions.openCommunity,
       openTelegram: actions.openTelegram,
