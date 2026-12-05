@@ -9,10 +9,14 @@ Supabase предоставляет PostgreSQL, Edge Functions, Storage и Secre
 - SQL-миграции: supabase/migrations/.
 - RPC-вызовы: supabase/functions/api/index.ts и доменные handlers.
 - REST-вызовы webhook: supabase/functions/_shared/supabase-rest.ts.
-- Storage API: supabase/functions/api/handlers/storage.ts.\n- Подписки на категории: `category_subscriptions` и RPC `tx_save_category_subscriptions`.\n- Предложения пользователей: `improvement_suggestions`.
+- Storage API: supabase/functions/api/handlers/storage.ts.
+- Подписки на категории: `category_subscriptions` и RPC `tx_save_category_subscriptions`.
+- Предложения пользователей: `improvement_suggestions`.
 - Клиентская конфигурация: src/services/supabase/client.js.
 
-В актуальной модульной версии типы публикаций включают `channel`, `group`, `supergroup` и `bot`. Для ботов отдельно фильтруются категории с slug `bot-*` и используется параметр типа в каталоге и рейтинге.\n\n## Как проследить операцию
+В актуальной модульной версии типы публикаций включают `channel`, `group`, `supergroup` и `bot`. Для ботов отдельно фильтруются категории с slug `bot-*` и используется параметр типа в каталоге и рейтинге.
+
+## Как проследить операцию
 
 UI component → feature hook/action → useApiClient → api/index.ts → handler → Supabase RPC/table → response.
 
@@ -33,4 +37,6 @@ UI component → feature hook/action → useApiClient → api/index.ts → handl
 
 При изменении SQL проверяйте EXECUTE grants, table grants, RLS policies, Storage policies и search_path функций SECURITY DEFINER. Проверяйте не только тело функции, но и то, кто имеет право её вызвать.
 
-Полная карта таблиц, RPC и потоков: [TECHNICAL_MAP.md](TECHNICAL_MAP.md).\n\nProduction диагностику выполняйте read-only, если пользователь явно не согласовал отдельное изменение. Не помещайте project secrets в документацию или клиентский код.
+Полная карта таблиц, RPC и потоков: [TECHNICAL_MAP.md](TECHNICAL_MAP.md).
+
+Production диагностику выполняйте read-only, если пользователь явно не согласовал отдельное изменение. Не помещайте project secrets в документацию или клиентский код.
