@@ -15,6 +15,7 @@ export default function useAppDataLoaders({
   setSupportAdminUnread, setSupportLoading,
 }) {
   const loadMeRequestIdRef = useRef(0);
+  const supportTicketsRequestIdRef = useRef(0);
 
   const loadMe = useCallback(async () => {
     if (!initData) {
@@ -125,13 +126,18 @@ export default function useAppDataLoaders({
 
   const loadSupportTickets = useCallback(async () => {
     if (!initData) return;
+    const requestId = ++supportTicketsRequestIdRef.current;
     setSupportLoading(true);
     try {
       const tickets = await api('support_list') || [];
+      if (requestId !== supportTicketsRequestIdRef.current) return;
       setSupportTickets(tickets);
       setSupportUnread(tickets.some((ticket) => ticket.unread_for_user));
+    } catch (err) {
+      // Не показываем ошибку запроса, который уже вытеснен более свежим.
+      if (requestId === supportTicketsRequestIdRef.current) throw err;
     } finally {
-      setSupportLoading(false);
+      if (requestId === supportTicketsRequestIdRef.current) setSupportLoading(false);
     }
   }, [api, initData, setSupportLoading, setSupportTickets, setSupportUnread]);
 
