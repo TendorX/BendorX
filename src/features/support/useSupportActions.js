@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 /**
  * Действия поддержки и периодическое обновление индикаторов непрочитанных ответов.
@@ -12,6 +12,11 @@ export default function useSupportActions({
   loadAdmin,
   state,
 }) {
+  const createTicketInFlightRef = useRef(false);
+  const userReplyRequestsRef = useRef(new Set());
+  const adminReplyRequestsRef = useRef(new Set());
+  const adminStatusRequestsRef = useRef(new Set());
+
   const {
     supportTickets,
     setSupportTickets,
@@ -62,7 +67,8 @@ export default function useSupportActions({
 
   const createSupportTicket = async (event) => {
     event.preventDefault();
-    if (supportSending) return;
+    if (supportSending || createTicketInFlightRef.current) return;
+    createTicketInFlightRef.current = true;
     setSupportSending(true);
     try {
       const created = await api('support_create', { subject: supportSubject.trim(), category: supportCategory, message: supportMessage.trim() });
@@ -73,13 +79,15 @@ export default function useSupportActions({
       setSupportSelectedTicketId(Number(created.id));
       notify('Обращение отправлено. Мы ответим здесь.');
     } catch (err) { notify(err.message || 'Не удалось отправить обращение.'); }
-    finally { setSupportSending(false); }
+    finally { createTicketInFlightRef.current = false; setSupportSending(false); }
   };
 
   const replySupportTicket = async (event) => {
     event.preventDefault();
     const message = supportReplyDraft.trim();
-    if (!supportSelectedTicketId || message.length < 2 || supportSending) return;
+    const ticketId = Number(supportSelectedTicketId);
+    if (!ticketId || message.length < 2 || supportSending || userReplyRequestsRef.current.has(ticketId)) return;
+    userReplyRequestsRef.current.add(ticketId);
     setSupportSending(true);
     try {
       await api('support_reply', { ticket_id: supportSelectedTicketId, message });
@@ -87,13 +95,15 @@ export default function useSupportActions({
       await loadSupportTickets();
       notify('Сообщение отправлено.');
     } catch (err) { notify(err.message || 'Не удалось отправить сообщение.'); }
-    finally { setSupportSending(false); }
+    finally { userReplyRequestsRef.current.delete(ticketId); setSupportSending(false); }
   };
 
   const replyAdminSupportTicket = async (event) => {
     event.preventDefault();
     const message = supportAdminReplyDraft.trim();
-    if (!supportAdminSelectedId || message.length < 2 || supportAdminSending) return;
+    const ticketId = Number(supportAdminSelectedId);
+    if (!ticketId || message.length < 2 || supportAdminSending || adminReplyRequestsRef.current.has(ticketId)) return;
+    adminReplyRequestsRef.current.add(ticketId);
     setSupportAdminSending(true);
     try {
       await api('support_admin_reply', { ticket_id: supportAdminSelectedId, message });
@@ -101,10 +111,13 @@ export default function useSupportActions({
       await loadAdmin();
       notify('Ответ отправлен пользователю.');
     } catch (err) { notify(err.message || 'Не удалось отправить ответ.'); }
-    finally { setSupportAdminSending(false); }
+    finally { adminReplyRequestsRef.current.delete(ticketId); setSupportAdminSending(false); }
   };
 
   const setAdminSupportStatus = async (ticketId, status) => {
+    const requestKey = `${Number(ticketId)}:${status}`;
+    if (!Number(ticketId) || adminStatusRequestsRef.current.has(requestKey)) return;
+    adminStatusRequestsRef.current.add(requestKey);
     try {
       await api('support_admin_status', { ticket_id: ticketId, status });
       await loadAdmin();
@@ -113,6 +126,7 @@ export default function useSupportActions({
       if (status === 'in_progress') setSupportAdminView('active');
       notify(status === 'resolved' ? 'Обращение перемещено в архив.' : status === 'in_progress' ? 'Обращение возвращено в работу.' : 'Статус обращения обновлён.');
     } catch (err) { notify(err.message || 'Не удалось изменить статус.'); }
+    finally { adminStatusRequestsRef.current.delete(requestKey); }
   };
 
   useEffect(() => {
