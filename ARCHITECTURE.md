@@ -467,3 +467,50 @@ Telegram `my_chat_member` → webhook → `bot_connected_chats` → `my_connecte
 Голосование `vote/unvote`, а также многие чтения списков/профиля и уведомлений вызываются напрямую из `App.jsx`. Некоторые actions из backend не обязаны иметь отдельную фабрику: часть вызывается непосредственно из компонента-координатора или через callback.
 
 При изменении action-фабрики проверять не только её API-вызовы, но и объект зависимостей, который передаёт App, и компонент, которому App передаёт возвращённые callbacks.
+
+
+## 17. Контракты React-компонентов: App.jsx → страницы и модальные окна
+
+Проверены фактические JSX-вызовы в `src/App.jsx` и соответствующие объявления props в компонентах. Это фиксирует не только то, что компонент ожидает, но и то, что родитель действительно ему передаёт.
+
+### Основные страницы
+
+| Компонент | Основные передаваемые данные и callbacks | Связанные сценарии |
+|---|---|---|
+| `HomePage` | `PromotionCarousel`, `CommunityCard`, `communityCardProps`, `promotionSlides`, `setPromotionOpen`, `surpriseState`, `startSurprise`, refs рулетки, поиск, `loadPublic`, `notify`, `homeCommunities` | Главная, рекламный carousel, случайное сообщество, поиск |
+| `CatalogPage` | категории и фильтры, `selectCatalogCategory`, `query/setQuery`, `loadPublic`, `notify`, `filtered`, `CommunityCard`, `communityCardProps` | Каталог, категории, фильтрация и поиск |
+| `AddCommunityPage` | `add/setAdd`, `submitCommunity`, подключённые чаты, выбор приватного chat ID, Telegram preview refs/loading, image file/preview, категории | Добавление сообщества/бота, выбор подключённого чата, получение Telegram-данных и загрузка изображения |
+| `RatingPage` | вид рейтинга, метрика, период, загрузка/данные leaderboard, `openCommunity`, категории и форматирование | Рейтинг сообществ и ботов |
+| `PublicationAnalyticsPage` | выбранная публикация, статистика и loading, `setTab`, `openTelegram`, `openPromoPostForCommunity`, `openEditPublication` | Детальная аналитика публикации, переход в Telegram, рекламный пост, редактирование |
+
+### Общие props карточки сообщества
+
+В App собирается единый объект `communityCardProps`:
+- `cardThemes`, `avatarUrl`, `categories`, `categoryNames`, `fmt`;
+- `onOpenCommunity`, `onOpenTelegram`, `onVote`;
+- `voteNoticeIds`, `votedIds`.
+
+Он передаётся на главную, в каталог и страницы голосов/избранного. Поэтому изменение интерфейса `CommunityCard` необходимо сверять со всеми местами, где используется `communityCardProps`, а также с компонентом `CommunityCard.jsx`. Это общая точка влияния для нескольких экранов.
+
+### Модальные окна и административные сценарии
+
+| Компонент | Передаваемые контракты | Риск при изменении |
+|---|---|---|
+| `PromoPostWizard` | состояние шага, выбранное сообщество, `start`, список чатов, `chooseChat`, текст, `publish`, результат | Порядок выбора чата и публикации в Telegram |
+| `EditCommunityModal` | `editing`, `draft/setDraft`, `submit`, категории, причина админского изменения, image preview/file callbacks | Сохранение черновика и отправка на модерацию; не путать с прямым админским редактированием |
+| `ModerationQueue` | очередь, `canModerate`, `loadAdmin`, выбор элемента, `moderateEdit`, `moderate`, reject state | Очередь новых публикаций, правок и жалоб |
+| `QueueDetailModal` | выбранная запись, разрешения, комментарии и выбор действия по жалобе, `resolveCommunityReport`, Telegram open callbacks, `moderateEdit`, `moderate` | Решение по жалобе и модерация редактирования — разные ветки, не объединять без проверки |
+| `CommunityDetailModal` | детали сообщества, admin status/actions, verified state, insights, Telegram/external open, голосование и избранное, жалоба | Центральная точка действий над сообществом для пользователя и администрации |
+| `CommunityReportModal` | режим жалобы, категория/причина, `startOwnerCommunityRequest`, `submitCommunityReport` | Пользовательская жалоба и запрос владельца на изменение профиля |
+| `SupportAdminModal` | выбранный тикет, список/фильтр, unread, `loadAdmin`, `openTicket`, `replyTicket`, `setStatus` | Ответы поддержки, статусы и маркеры прочтения |
+
+### Контрактные правила для будущих изменений
+
+1. Если добавляется/переименовывается prop компонента, проверить и объявление компонента, и все JSX call sites. Не считать изменение завершённым после правки только одной стороны.
+2. Если prop — callback, проследить его до исходной функции в App, затем до action-фабрики/API/SQL, если callback меняет серверные данные.
+3. Для `CommunityCard` проверять все экраны, использующие общий `communityCardProps`, а не только главную.
+4. Для модерации отдельно проверять новую публикацию, редактирование профиля и жалобу: у них общие экраны/очередь, но разные действия и SQL-контракты.
+5. Для `AddCommunityPage` проверять связку Telegram preview → connected chat selection → image upload → submit; отдельная правка одного state setter может нарушить весь сценарий.
+6. Для рекламного поста проверять wizard и серверную публикацию вместе; для покупки продвижения — отдельно purchase modal, invoice, webhook оплаты и назначение слота.
+
+Список выше покрывает ключевые страницы и модальные окна, которые были разобраны в этом проходе. Остальные компоненты (профиль, уведомления, поддержка пользователя, предложения, подписки категорий, рекламная админка и сотрудники) остаются отдельными группами для следующего прохода.
