@@ -35,3 +35,12 @@ test('role loss invalidates pending admin and staff requests', async () => {
   assert.match(lifecycle, /else if \(me\?\.role !== 'master_admin'\)\s*\{\s*loadStaff\(\)\.catch/);
   assert.match(staff, /if \(!initData \|\| me\?\.role !== 'master_admin'\) \{\s*staffSearchRequestIdRef\.current \+= 1;\s*staffLoadingRequestIdRef\.current \+= 1;/);
 });
+
+test('staff search is blocked and pending loading is invalidated without master role', async () => {
+  const staff = await readFile(
+    path.join(root, 'src/features/admin/useStaffManagement.js'),
+    'utf8',
+  );
+
+  assert.match(staff, /const searchStaff = async \(\) => \{\s+if \(!initData \|\| me\?\.role !== 'master_admin'\) \{\s+staffSearchRequestIdRef\.current \+= 1;\s+staffLoadingRequestIdRef\.current \+= 1;\s+setStaffLoading\(false\);\s+return;/);
+});
