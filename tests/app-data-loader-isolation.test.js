@@ -6,16 +6,24 @@ import test from 'node:test';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-test('account profile loading is independent from optional support and edit-history requests', async () => {
+test('account profile is returned without waiting for optional support and edit-history requests', async () => {
   const source = await readFile(
     path.join(root, 'src/features/app/useAppDataLoaders.js'),
     'utf8',
   );
+  const loadMeSource = source.split('  const loadAdmin =')[0];
 
-  assert.match(source, /Promise\.allSettled\(\s*\[\s*api\('me'\),\s*api\('my_edits'\),\s*api\('support_list'\)/);
-  assert.match(source, /if \(profileResult\.status === 'rejected'\)\s*\{\s*throw profileResult\.reason;/);
-  assert.match(source, /editsResult\.status === 'fulfilled'[\s\S]*?current\?\.community_edits \|\| \[\]/);
-  assert.match(source, /if \(ticketsResult\.status === 'fulfilled'\)[\s\S]*?setSupportTickets\(tickets\)/);
+  assert.match(loadMeSource, /const loadMeRequestIdRef = useRef\(0\)/);
+  assert.match(loadMeSource, /const editsRequest = api\('my_edits'\)[\s\S]*?\.catch\(/);
+  assert.match(loadMeSource, /const ticketsRequest = api\('support_list'\)[\s\S]*?\.catch\(/);
+  assert.match(loadMeSource, /const profile = await api\('me'\);[\s\S]*?setMe\(/);
+  assert.match(loadMeSource, /requestId !== loadMeRequestIdRef\.current/);
+  assert.ok(
+    loadMeSource.indexOf("const profile = await api('me')") <
+    loadMeSource.indexOf('void Promise.all([editsRequest, ticketsRequest])'),
+    'optional requests must not be awaited before returning the profile',
+  );
+  assert.doesNotMatch(loadMeSource, /await Promise\.all/);
 });
 
 test('admin workspace data requests fail independently instead of blocking each other', async () => {
