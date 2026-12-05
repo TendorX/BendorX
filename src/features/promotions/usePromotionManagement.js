@@ -99,41 +99,54 @@ export default function usePromotionManagement({
     if (promotionPurchaseInFlightRef.current) return;
     promotionPurchaseInFlightRef.current = true;
     setPromotionPurchasing(true);
+    let waitingForInvoiceResult = false;
     try {
       const result = await api('promotion_invoice', {
         community_id: Number(promotionCommunityId),
         duration_days: Number(promotionDuration)
       });
       const expectedCommunityId = Number(promotionCommunityId);
+      waitingForInvoiceResult = true;
       tg.openInvoice(result.invoice_url, async (status) => {
-        if (status === 'paid') {
-          notify('Оплата получена. Проверяем активацию рекламы…');
-          setPromotionOpen(false);
-          let activated = false;
-          for (let attempt = 0; attempt < 7; attempt += 1) {
-            if (attempt > 0) await new Promise(resolve => window.setTimeout(resolve, 1200));
-            try {
-              const requestId = ++promotionsListRequestIdRef.current;
-              const rows = await api('active_promotions');
-              if (requestId === promotionsListRequestIdRef.current) {
-                setActivePromotions(rows || []);
-              }
-              if ((rows || []).some(item => Number(item.community_id) === expectedCommunityId)) {
-                activated = true;
-                break;
-              }
-            } catch {}
-          }
-          if (activated) notify('Реклама активирована и уже отображается на главной странице.');
-          else notify('Оплата прошла. Активация ещё обрабатывается — постер обновится автоматически.');
-        } else if (status === 'failed') notify('Не удалось провести оплату. Попробуйте ещё раз.');
-        else if (status === 'cancelled') notify('Оплата отменена.');
+        try {
+          if (status === 'paid') {
+            notify('Оплата получена. Проверяем активацию рекламы…');
+            setPromotionOpen(false);
+            let activated = false;
+            for (let attempt = 0; attempt < 7; attempt += 1) {
+              if (attempt > 0) await new Promise(resolve => window.setTimeout(resolve, 1200));
+              try {
+                const requestId = ++promotionsListRequestIdRef.current;
+                const rows = await api('active_promotions');
+                if (requestId === promotionsListRequestIdRef.current) {
+                  setActivePromotions(rows || []);
+                }
+                if ((rows || []).some(item => Number(item.community_id) === expectedCommunityId)) {
+                  activated = true;
+                  break;
+                }
+              } catch {}
+            }
+            if (activated) notify('Реклама активирована и уже отображается на главной странице.');
+            else notify('Оплата прошла. Активация ещё обрабатывается — постер обновится автоматически.');
+          } else if (status === 'failed') notify('Не удалось провести оплату. Попробуйте ещё раз.');
+          else if (status === 'cancelled') notify('Оплата отменена.');
+        } finally {
+          waitingForInvoiceResult = false;
+          promotionPurchaseInFlightRef.current = false;
+          setPromotionPurchasing(false);
+        }
       });
     } catch (err) {
-      notify(err.message || 'Не удалось создать счёт');
-    } finally {
+      waitingForInvoiceResult = false;
       promotionPurchaseInFlightRef.current = false;
       setPromotionPurchasing(false);
+      notify(err.message || 'Не удалось создать счёт');
+    } finally {
+      if (!waitingForInvoiceResult) {
+        promotionPurchaseInFlightRef.current = false;
+        setPromotionPurchasing(false);
+      }
     }
   };
 
