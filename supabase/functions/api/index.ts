@@ -22,6 +22,8 @@ import { cacheTelegramChatPhoto as cacheTelegramChatPhotoImage, cacheTelegramPro
 import { handlePublicPromotionAction } from "./handlers/promotions-public.ts";
 import { handleConnectedChatsAction } from "./handlers/connected-chats.ts";
 import { handleStorageAction } from "./handlers/storage.ts";
+import { handleCategorySubscriptionAction } from "./handlers/category-subscriptions.ts";
+import { handleImprovementSuggestion } from "./handlers/improvement-suggestions.ts";
 
 // Кэш публичных превью Telegram на время жизни Edge Function instance.
 // Это снижает повторные обращения к Telegram; TTL ограничен 10 минутами.
@@ -504,6 +506,39 @@ Deno.serve(async (req: Request) => {
           throw new ApiError(400, "Неизвестное действие уведомлений");
         }
         data = notificationResult.data;
+        break;
+      }
+
+      // Персональные подписки на категории.
+      case "category_subscriptions_get":
+      case "category_subscriptions_save": {
+        const subscriptionResult = await handleCategorySubscriptionAction(body.action, {
+          db,
+          tid,
+          body,
+          rpc,
+        });
+        if (!subscriptionResult.handled) {
+          throw new ApiError(400, "Неизвестное действие подписок на категории");
+        }
+        data = subscriptionResult.data;
+        break;
+      }
+
+      // Предложения пользователей по развитию приложения.
+      case "suggestion_create": {
+        const suggestionResult = await handleImprovementSuggestion({
+          db,
+          tid,
+          body,
+          user,
+          displayName,
+          sendAdminReport,
+        });
+        if (!suggestionResult.handled) {
+          throw new ApiError(400, "Неизвестное действие предложений");
+        }
+        data = suggestionResult.data;
         break;
       }
 
