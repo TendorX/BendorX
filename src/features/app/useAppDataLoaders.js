@@ -74,14 +74,25 @@ export default function useAppDataLoaders({
     void Promise.all([editsRequest, ticketsRequest]);
   }, [api, initData, setMe, setSupportTickets, setSupportUnread]);
 
+  const loadAdminRequestIdRef = useRef(0);
+
   const loadAdmin = useCallback(async () => {
-    if (!initData || !STAFF.includes(me?.role)) return;
+    if (!initData || !STAFF.includes(me?.role)) {
+      loadAdminRequestIdRef.current += 1;
+      return;
+    }
+
+    const requestId = ++loadAdminRequestIdRef.current;
+    const isCurrentRequest = () => requestId === loadAdminRequestIdRef.current;
 
     const [queueResult, statsResult, supportResult] = await Promise.allSettled([
       api('queue'),
       api('stats'),
       api('support_admin_list'),
     ]);
+
+    // A newer admin refresh may have completed while these requests were pending.
+    if (!isCurrentRequest()) return;
 
     if (queueResult.status === 'fulfilled') {
       setQueue(queueResult.value || []);
@@ -103,16 +114,18 @@ export default function useAppDataLoaders({
       console.warn('[APP DATA] Admin support tickets are temporarily unavailable');
     }
 
-    if (canManage) {
+    if (canManage && isCurrentRequest()) {
       try {
         const items = await api('admin_list', { deleted: false });
-        setAdminItems(items || []);
+        if (isCurrentRequest()) setAdminItems(items || []);
       } catch {
-        console.warn('[APP DATA] Admin community list is temporarily unavailable');
+        if (isCurrentRequest()) {
+          console.warn('[APP DATA] Admin community list is temporarily unavailable');
+        }
       }
     }
 
-    if (['master_admin', 'admin'].includes(me?.role)) {
+    if (['master_admin', 'admin'].includes(me?.role) && isCurrentRequest()) {
       await loadPromotionAdmin().catch(() => {});
     }
   }, [
