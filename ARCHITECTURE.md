@@ -514,3 +514,52 @@ Telegram `my_chat_member` → webhook → `bot_connected_chats` → `my_connecte
 6. Для рекламного поста проверять wizard и серверную публикацию вместе; для покупки продвижения — отдельно purchase modal, invoice, webhook оплаты и назначение слота.
 
 Список выше покрывает ключевые страницы и модальные окна, которые были разобраны в этом проходе. Остальные компоненты (профиль, уведомления, поддержка пользователя, предложения, подписки категорий, рекламная админка и сотрудники) остаются отдельными группами для следующего прохода.
+
+
+## 18. Контракты остальных страниц и административных компонентов
+
+Дополнительно сверены объявления props и реальные вызовы из App для оставшихся основных экранов.
+
+### Профиль и пользовательские разделы
+
+| Компонент | Props/callbacks | Сквозная связь |
+|---|---|---|
+| `ProfilePage` | Telegram user, `me`, мои сообщества, unread counters, `setTab`, переходы к поддержке, `loadAdmin`, `notify` | Навигационный центр профиля; часть переходов открывает другие вкладки и загружает данные |
+| `MyPublicationsPage` | `myCommunities`, `openPublication`, `fmt`, `STATUS` | Список своих публикаций → аналитика/детальная страница |
+| `MyVotesPage` | `votedCommunities`, `CommunityCard`, общий `communityCardProps` | Повторное использование общей карточки |
+| `MyFavoritesPage` | `favCommunities`, `CommunityCard`, общий `communityCardProps` | Повторное использование общей карточки |
+| `NotificationsPage` | `unreadNotes`, `notesDeleting`, `deleteAllNotes` | Уведомления и массовое удаление |
+| `SupportPage` | список/выбранный тикет, reply draft, создание тикета, category/subject/message, загрузка и callbacks | Полный пользовательский цикл поддержки: список → тикет → ответ/создание |
+| `SuggestionsPage` | `suggestionDraft`, `setSuggestionDraft`, `suggestionSending`, `submitSuggestion` | Предложение улучшений |
+| `CategorySubscriptionsPage` | `categories`, `api`, `notify`, Telegram gate | Самостоятельный экран подписок на категории, вызывает API через переданную функцию |
+
+### Административные компоненты
+
+| Компонент | Контракт | Важные зависимости |
+|---|---|---|
+| `StaffManagement` | загрузка/поиск сотрудников, query state, saving state, `changeStaffRole`, список сотрудников | Рендерится только для `master_admin`; backend actions `staff_list/search/set_role` |
+| `AdminMetrics` | `stats`, `fmt` | Только отображение статистики; источник данных загружается выше |
+| `AdminCommunities` | сгруппированные `data` и `actions` | Вложенный контракт-объект; при переименовании ключей проверять и передачу из App, и деструктуризацию внутри компонента |
+| `PromotionSlots` | rows, форматирование, avatar URL, `onAdd`, `onOpen` | Список слотов → создание/детали рекламного размещения |
+| `PromotionComposer` | поиск и выбор community, duration, allowReplacement, saving, activeCount, `createPromotion` | Создание административного размещения |
+| `PromotionDetail` | selected, confirm, изменение срока, категории, avatar URL, `confirmAction` | Изменение/подтверждение/удаление рекламного размещения |
+| `PromotionPurchaseModal` | open state, initData, community ID, communities, duration, `startPurchase` | Пользовательская покупка → invoice/Telegram Stars/webhook |
+| `ModerationActionModals` | report action state, choice/reason, `resolveCommunityReport`, community action state, `submitCommunityAction` | Отдельные процессы решения жалобы и админского действия над сообществом |
+| `RejectModal` | rejecting/reason state, `moderateEdit`, `moderate` | Отклонение правки и модерация публикации используют разные callback |
+
+### Особые контрактные формы
+
+- `AdminCommunities` получает не плоский набор props, а два объекта `data` и `actions`. Изменения ключей этих объектов должны синхронно отражаться с обеих сторон.
+- `CategorySubscriptionsPage` получает саму функцию `api`, в отличие от большинства страниц, где передаются готовые callbacks. При изменении API helper важно проверить этот компонент отдельно.
+- `PromotionPurchaseModal` и административные `PromotionComposer/PromotionDetail/PromotionSlots` относятся к одной предметной области promotions, но используют разные сценарии и разные callbacks. Не переносить логику покупки в административные действия или наоборот.
+- `ProfilePage` и `SupportPage` связаны через выбранный ticket ID и открытие поддержки из профиля; проверять оба компонента при изменении маршрута поддержки.
+- `NotificationsPage` и `ProfilePage` используют unread counters, но удаление уведомлений и переходы профиля — разные контракты.
+
+### Сводная оценка связности
+
+На текущем уровне анализа `App.jsx` — composition root: он владеет большим количеством состояния и связывает страницы с серверными действиями. Страницы в основном отображают данные и вызывают callbacks, однако отдельные экраны (`CategorySubscriptionsPage`) получают API напрямую. Наиболее широкие зоны влияния при будущих изменениях:
+1. `CommunityCard` и `communityCardProps` — главная, каталог, голоса, избранное.
+2. `App.jsx` — сборка props для всех страниц и модальных окон.
+3. `Promotion*` — пользовательская покупка, админское управление слотами, webhook оплаты и SQL-триггеры.
+4. `ModerationQueue/QueueDetailModal/ModerationActionModals` — несколько разных процессов модерации и жалоб.
+5. `ProfilePage/SupportPage/SupportAdminModal` — пользовательская и административная стороны тикетов.
