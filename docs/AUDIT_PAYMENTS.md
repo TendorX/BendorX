@@ -156,7 +156,7 @@ SELECT cron.schedule(
 
 ### Сверка существующих заказов перед миграцией
 
-Read-only проверка production `public.promotions` подтвердила: сейчас 2 записи; у обеих заполнен уникальный `invoice_payload`; NULL payload и дубли payload/`telegram_payment_charge_id` не обнаружены. Одна запись уже оплачена и активна. Поэтому текущие строки совместимы с backfill в новый ledger по проверенным ограничениям `NOT NULL`/`UNIQUE`. В production схема `private` пока отсутствует и не содержит объектов; миграция создаёт её с нуля. Все эти проверки выполнялись только чтением, миграция не применялась.
+Read-only сверка production на 5 декабря 2026 подтвердила: `public.promotions` содержит 2 записи, `private.promotion_payment_ledger` — 2, `private.promotion_payment_events` — 0, `private.promotion_payment_outbox` — 0. Схема `private` и три платёжные таблицы уже существуют в production; прежнее утверждение об их отсутствии устарело. У таблиц нет прямых SELECT-привилегий у `anon`, `authenticated` и `service_role`; у этих ролей также нет USAGE на `private`. `service_role` имеет EXECUTE на платёжные RPC, а `anon`/`authenticated` — нет. При этом RLS на трёх private-таблицах пока выключен; обновлённая PR-миграция включает RLS без политик и отзывает прямые табличные привилегии. Проверка выполнялась только чтением, production не изменялся.
 
 
 ## Атомарный аудит административных рекламных операций
@@ -170,3 +170,15 @@ Read-only проверка production `public.promotions` подтвердила
 Для изменения срока сохранена оптимистическая проверка ранее прочитанных `duration_days` и `ends_at`: при конкурентном изменении второй запрос получает `TX409`, а не перезаписывает первый. Удаление сохраняет в аудите данные рекламной записи, включая исходный Telegram charge ID; независимый payment ledger при удалении строки `promotions` остаётся нетронутым. Уведомление в закрытый Telegram-чат остаётся дополнительным каналом, а не единственным следом операции.
 
 Эти RPC находятся в миграции `20261202000000_audit_admin_promotion_removal.sql` и пока существуют только в ветке PR. Они не применялись к production.
+
+
+## Контрольная точка — 5 декабря 2026
+
+- На отдельном проекте Supabase `BendorX-audit` (ID `kdxsysnmyukqqfksbovp`) подготовлена только синтетическая схема для платёжных тестов. Production-строки, реальные Telegram ID, charge ID, секреты и webhook-конфигурация в тестовый проект не копировались.
+- В тестовый проект применена точная обновлённая миграция `20261201160000_durable_promotion_payment_ledger.sql`. После применения выполнен `supabase/tests/telegram_stars_payments.test.sql`: все 14 pgTAP assertions прошли.
+- Сценарии покрывают создание заказа, активацию, повторный successful_payment, конфликт charge ID, несовпадение суммы, истёкший резерв, недоступное сообщество, немедленное освобождение и повторное использование слота, возврат Stars, outbox lease/retry, RLS и ACL.
+- Во время интеграционной проверки исправлен edge case: если успешная оплата пришла после истечения резерва или после потери сообществом статуса approved, строка `promotions` теперь переводится в `failed` до возврата платежа. Это немедленно освобождает рекламное место, не удаляя независимую запись ledger.
+- В миграцию добавлены RLS для `promotion_payment_ledger`, `promotion_payment_events`, `promotion_payment_outbox` без политик; прямой доступ к private-таблицам отозван. Доступ остаётся через SECURITY DEFINER RPC, исполняемые владельцем postgres.
+- Read-only проверка активного production deployment: `api` версии 137 и `bot-webhook` версии 9. Текущий production API всё ещё создаёт заказ прямым INSERT в `public.promotions`; production webhook подтверждает оплату прямым PATCH этой таблицы. Эти deployed функции пока не вызывают durable-ledger RPC из рабочей ветки. `promotion-maintenance` в production не развёрнута; `pg_cron` и `pg_net` в production не установлены, расписание не создано.
+- Следовательно, durable-ledger flow остаётся изменением рабочей ветки и не включён в production. Не выполнять deploy, не применять миграцию и не менять Telegram webhook без отдельного согласования. Для выпуска потребуется согласованный комплект: миграция, API, bot-webhook, maintenance function, secret `BENDORX_MAINTENANCE_SECRET` и внешний/планировочный запуск.
+- GitHub Actions run `47492039381` на промежуточном commit `4a0c60e` прошёл build, но поймал ошибку экранирования regex в статическом тесте (89/90 unit tests passed). Исправление теста внесено в commit `84ed1f508848136b39a854a2f038c3764aab50d7`; повторный CI для этого SHA пока не подтверждён. Отдельный pgTAP прогон на `BendorX-audit` прошёл полностью.
