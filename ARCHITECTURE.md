@@ -563,3 +563,75 @@ Telegram `my_chat_member` → webhook → `bot_connected_chats` → `my_connecte
 3. `Promotion*` — пользовательская покупка, админское управление слотами, webhook оплаты и SQL-триггеры.
 4. `ModerationQueue/QueueDetailModal/ModerationActionModals` — несколько разных процессов модерации и жалоб.
 5. `ProfilePage/SupportPage/SupportAdminModal` — пользовательская и административная стороны тикетов.
+
+
+## 19. SQL/Postgres audit — checked-in migrations
+
+**Audit baseline:** branch `main`, commit `ce95eca1f85e084cc9cde8377c58e62e52a3cb3d`. Reviewed all 53 SQL files currently present in `supabase/migrations/`. This is a source-code audit only: no production database connection, migration history table, live grants, RLS catalog, or live trigger definitions were inspected. Findings below distinguish repository facts from production-state questions.
+
+### 19.1 Migration ordering and replayability
+
+- The legacy sequence contains duplicate prefixes: `006_*`, `007_*`, and `008_*`. Filenames sort deterministically, but the numeric prefix alone does not define a unique migration order. Timestamped migrations follow the legacy sequence.
+- The migration set is **not demonstrably self-contained for a blank database**. The tracked files reference `public.api_rate_limits`, `public.promotions`, and `public.community_reports`, but no `CREATE TABLE` statement for these tables was found in the 53 checked-in migration files. They may have been created manually or in an external baseline; that must be verified against the live schema and Supabase migration history.
+- Several files contain missing statement terminators between adjacent function definitions/statements:
+  - `20261129153257_community_profile_edit_moderation.sql`: the first three function definitions are followed by another `CREATE FUNCTION` without a semicolon after the closing dollar quote.
+  - `20261129153314_community_edit_owner_detail.sql`: the function definition is followed by `REVOKE` without a semicolon.
+  - `20261129153616_community_edit_review_safety_fix.sql`: the first function definition is followed by another `CREATE FUNCTION` without a semicolon.
+  These are source-level migration replay blockers unless the files were edited outside the repository or applied in a nonstandard/manual way. The final function at end-of-file is not counted as a confirmed separator issue.
+- `20261204084500_allow_bot_type_in_community_edits.sql` resolves `public.tx_submit_community_edit_with_changes(bigint,bigint,jsonb)` through `regprocedure`. No definition of that function exists anywhere in the checked-in migrations or current API source. The tracked edit RPC is named `tx_submit_community_edit`. On a clean replay without an externally-created alias/function, this migration's DO block fails at function lookup.
+- A successful Pages build does not validate or apply SQL migrations. The successful workflow run for the documentation commit only confirms the frontend build/deploy workflow.
+
+### 19.2 Core schema and RLS patterns
+
+- `001_init.sql` creates the initial core tables: `profiles`, `categories`, `communities`, `votes`, `favorites`, `notifications`, `settings`, and `audit_log`. It enables RLS, revokes client table access, grants `service_role`, and installs a deny-all policy for `anon` and `authenticated` on those tables.
+- `002_repair.sql` adds soft-delete and notification-read columns, updates the voting/favorites/catalog/profile/moderation RPCs, and explicitly restricts server-only functions such as `tx_track_click`, `tx_unvote`, `tx_notes_read`, and admin delete/restore/list RPCs to `service_role`.
+- Later migrations add RLS-protected service-managed tables for click events, community edit revisions, connected bot chats, support tickets/messages, and category subscriptions/delivery records.
+- `20261204213000_create_improvement_suggestions.sql` enables RLS on `improvement_suggestions`, but does not explicitly revoke client table privileges or add a deny-all policy. RLS with no applicable policy is default-deny, but the table ACL should still be checked in the live database.
+- For `bot_connected_chats`, RLS is enabled and `anon`/`authenticated` are revoked; the migration does not explicitly revoke `PUBLIC`. Verify effective ACLs in production rather than assuming defaults.
+- The tracked migration set does not provide enough information to certify RLS/ACLs for the assumed pre-existing tables `promotions`, `community_reports`, and `api_rate_limits`.
+
+### 19.3 SECURITY DEFINER and function grants
+
+- `001_init.sql` performs a dynamic ACL pass over the `tx_*` functions that exist at that point: revoke from `PUBLIC`, `anon`, and `authenticated`; grant to `service_role`; then selectively expose `tx_categories` and `tx_catalog` to client roles. This is a one-time pass, not a default-privilege rule for future functions.
+- Most later server-only RPCs explicitly revoke client execution and grant `service_role`. Public catalog/category and leaderboard reads are explicitly granted to `anon`/`authenticated`.
+- **High-priority ACL gap:** `20261204082900_add_telegram_bot_kind.sql` creates `public.tx_submit_multi_complete(...)` as `SECURITY DEFINER` but contains no corresponding `REVOKE ALL ... FROM PUBLIC, anon, authenticated` and no explicit service-role-only grant. PostgreSQL normally grants function EXECUTE to `PUBLIC` by default unless database default privileges override that behavior. The function accepts caller-supplied `p_tid` and `p_owner_verified`; if client execution is actually available, a caller could attempt to submit on behalf of another Telegram ID and set owner verification. The current Edge API's `submit` action calls `tx_submit_multi`, not `tx_submit_multi_complete`, so this function appears unused by the current application path, but its effective production ACL must be checked and restricted.
+- Several admin/report functions are initially created before the later service-role-only ACL migration `20261130055539_restrict_admin_community_rpc_to_service_role.sql`. Final effective grants depend on that migration having been applied successfully.
+- Security-definer functions generally set an explicit `search_path`; many use an empty path and schema-qualify objects. Exceptions include legacy functions with `public, pg_temp` or trigger functions with an explicit `public, pg_temp` path. Review any future function for safe path and schema-qualified object references.
+
+### 19.4 Confirmed cross-layer mismatch: editing Telegram bots
+
+- Current Edge API `submit_edit` calls `tx_submit_community_edit` and allows `kind = 'bot'` after its own validation.
+- The latest tracked definition of `tx_submit_community_edit` is in `20261201034240_add_community_external_website_links.sql`; its SQL validation still permits only `channel`, `group`, and `supergroup`.
+- The intended follow-up migration `20261204084500_allow_bot_type_in_community_edits.sql` modifies a differently named function, `tx_submit_community_edit_with_changes`, which is not present in the tracked migration chain. Therefore the repository source currently indicates that bot profile edits can pass Edge validation but be rejected by the database RPC. Verify whether production has a separately-created function or manual patch before changing anything.
+- The creation flow is different: current Edge API calls `tx_submit_multi`, then updates the saved community kind and card fields through the service-role client. The newer `tx_submit_multi_complete` RPC is not called by the current Edge API.
+
+### 19.5 Promotion-slot trigger regression in migration history
+
+- `20261130154900_add_temporary_admin_banner_replacement.sql` introduces paid replacement/preemption of eligible admin banner slots and a `restore_preempted_promotion()` trigger function.
+- `20261130160101_order_promotion_slots_for_admin_banner.sql` further changes `assign_promotion_slot()` so the manual admin banner is pinned to slot 4 and paid placements prefer slots 1, 2, 3, and 5.
+- **Later overwrite:** `20261130180000_create_five_slot_promotion_carousel.sql` replaces `assign_promotion_slot()` with a simpler first-free-slot allocator. This later definition removes the slot-4 admin-banner special case and the paid-replacement/preemption branch from the earlier implementation. `20261130180500_secure_promotion_slot_trigger_search_path.sql` only changes its search path; it does not restore the earlier logic. The restore trigger function remains, but the current final allocator no longer initiates the preemption path.
+- This is a confirmed migration-history regression from the checked-in SQL. Whether it affects the live carousel depends on which migrations were actually applied and whether the function was manually patched afterward.
+
+### 19.6 Rate limiting and adaptive search
+
+- `20261204165147_master_admin_rate_limit_exemption.sql` defines `tx_rate_limit_consume()` and reads/writes `public.api_rate_limits`; the checked-in migrations contain no creation of that table. The Edge API calls this RPC for promotion invoice creation, click tracking, Telegram preview, upload, and other throttled actions. The table's existence, unique key on `(action_key, actor_tid)`, indexes, RLS, and ACL are live-schema questions.
+- The same rate-limit RPC is called by the vote-restoration branch in `002_repair.sql`.
+- Adaptive search is enabled by `pg_trgm` in schema `extensions`; the final `tx_catalog` uses `extensions.word_similarity()` for title/username fuzzy matching. No trigram GIN/GiST index for title or username was found in the checked-in migrations. Since the function compares the similarity result directly rather than using an indexable trigram operator, fuzzy matching may require scanning candidate approved communities. This is a performance concern to measure against real catalogue size, not a correctness failure.
+- `20261204101500_leaderboard_separate_bots_communities.sql` changes `tx_leaderboard` from three to four arguments by dropping and recreating it with `p_kind`; current `src/App.jsx` passes `p_kind`, so the frontend call matches the latest tracked signature.
+
+### 19.7 Key SQL workflows mapped
+
+- Vote/unvote: `tx_vote` / `tx_unvote`; vote history is preserved using `votes.valid`, and reactivation updates the vote timestamp. Rate-limit dependency applies to reactivation.
+- Community submission: Edge API `submit` → `tx_submit_multi` → service-role updates for private link, owner verification, and card/site fields. The final `tx_submit_multi` implementation is replaced several times; the latest tracked version in `20261130055714_keep_archived_community_usernames_reserved.sql` reserves usernames even for archived rows and gives master admins/admins immediate approval.
+- Community profile edit: Edge API `submit_edit` → `tx_owner_community_edit_detail` → `tx_submit_community_edit` → `community_edit_revisions` → `tx_review_community_edit`; approvals update the original community row, preserving its ID and vote relations.
+- Moderation and reports: `tx_moderate`, `tx_admin_freeze_with_reason`, `tx_admin_restore_with_reason`, `tx_admin_delete_with_reason`, `tx_admin_purge_with_reason`, and `tx_resolve_report`. Archive uses `deleted_at/status='deleted'`; permanent purge physically deletes and relies on FK cascade behavior.
+- Promotions: `assign_promotion_slot` and `restore_preempted_promotion` triggers serialize slot allocation with advisory lock `72931042`; inspect both trigger definitions and final function body together before any promotion change.
+- Category notifications: `tx_save_category_subscriptions` validates active community vs bot category namespaces, replaces a user's subscription set, and writes through service-role-only RPC.
+
+### 19.8 Follow-up checks before any SQL change
+
+1. Read live `supabase_migrations.schema_migrations` (or the project's migration history source) and compare applied versions with all 53 filenames.
+2. Read live definitions and ACLs for `tx_submit_multi_complete`, `tx_submit_community_edit`, `tx_submit_community_edit_with_changes`, `tx_rate_limit_consume`, `assign_promotion_slot`, and `restore_preempted_promotion`.
+3. Confirm existence, schema, indexes, RLS, policies, and grants for `api_rate_limits`, `promotions`, and `community_reports`.
+4. Confirm whether the malformed edit migrations were applied from modified copies or manually repaired SQL.
+5. Only after reconciling repository and production state, prepare a corrective migration. Do not edit production or rewrite migration history during this audit.
