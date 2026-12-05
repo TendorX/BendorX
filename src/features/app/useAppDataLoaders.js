@@ -24,13 +24,17 @@ export default function useAppDataLoaders({
     }
 
     const requestId = ++loadMeRequestIdRef.current;
+    let hasResolvedEdits = false;
+    let resolvedEdits = [];
 
     // Дополнительные данные запрашиваются параллельно, но не блокируют профиль.
     const editsRequest = api('my_edits')
       .then((edits) => {
+        resolvedEdits = edits || [];
+        hasResolvedEdits = true;
         setMe((current) => {
           if (requestId !== loadMeRequestIdRef.current || !current) return current;
-          return { ...current, community_edits: edits || [] };
+          return { ...current, community_edits: resolvedEdits };
         });
       })
       .catch(() => {
@@ -61,7 +65,12 @@ export default function useAppDataLoaders({
     setMe((current) => {
       if (requestId !== loadMeRequestIdRef.current) return current;
       if (!profile) return null;
-      return { ...profile, community_edits: current?.community_edits || [] };
+      return {
+        ...profile,
+        community_edits: hasResolvedEdits
+          ? resolvedEdits
+          : current?.community_edits || [],
+      };
     });
 
     // Не ждём необязательные запросы, но обрабатываем их ошибки внутри цепочек.
