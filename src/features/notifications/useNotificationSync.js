@@ -14,20 +14,25 @@ export default function useNotificationSync({
         ...current,
         notes: (current.notes || []).map((note) => note.read_at ? note : { ...note, read_at: readAt })
       } : current);
-    }).catch((err) => notify(err.message || 'Не удалось отметить уведомления прочитанными.'));
+    }).catch((err) => {
+      if (active) notify(err.message || 'Не удалось отметить уведомления прочитанными.');
+    });
     return () => { active = false; };
   }, [tab, initData, unreadNoteCount, api, notify]);
 
   // В фоне запросы не выполняются; при возвращении в приложение проверяем сразу.
   useEffect(() => {
     if (!initData || !subscription?.subscribed || !me) return undefined;
+    let active = true;
     let busy = false;
     const syncNotes = async () => {
-      if (busy || document.visibilityState !== 'visible') return;
+      if (!active || busy || document.visibilityState !== 'visible') return;
       busy = true;
       try {
         const notes = await api('notes_latest');
-        setMe((current) => current ? { ...current, notes: notes || [] } : current);
+        if (active) {
+          setMe((current) => current ? { ...current, notes: notes || [] } : current);
+        }
       } catch {}
       finally { busy = false; }
     };
@@ -37,6 +42,7 @@ export default function useNotificationSync({
     window.addEventListener('focus', onVisible);
     document.addEventListener('visibilitychange', onVisible);
     return () => {
+      active = false;
       window.clearInterval(interval);
       window.removeEventListener('focus', onVisible);
       document.removeEventListener('visibilitychange', onVisible);
