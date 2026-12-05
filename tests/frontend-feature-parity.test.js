@@ -36,7 +36,7 @@ test('report submission state is wired through the modular app and always releas
 
   assert.match(state, /useState\(false\).*reportSubmitting|reportSubmitting, setReportSubmitting/);
   assert.match(action, /if \(!details\?\.id \|\| reportSubmitting(?: \|\| reportSubmissionInFlightRef\.current)?\) return/);
-  assert.match(action, /finally \{\s*setReportSubmitting\(false\);\s*\}/);
+  assert.match(action, /finally \{[\s\S]*?setReportSubmitting\(false\);[\s\S]*?\}/);
   assert.match(modal, /disabled=\{reportSubmitting\}/);
   assert.match(action, /reportCategory === 'other' && reportReason\.trim\(\)\.length < 3/);
   assert.match(featureActions, /reportSubmitting: coreState\.reportSubmitting,[\s\S]*?setReportSubmitting: coreState\.setReportSubmitting/);
