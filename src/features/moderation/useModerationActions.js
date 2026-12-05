@@ -1,8 +1,8 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 
 /** Обработка заявок, жалоб и административных действий над сообществами. */
 export default function useModerationActions({
-  api, notify, reloadEverything, setRejecting, setRejectReason, setSelectedQueueItem,
+  api, notify, reloadEverything, setRejecting, setRejectReason, setSelectedQueueItem, reportOpen,
   details, setDetails, setReportCategory, setReportReason, setReportMode, setReportOpen,
   setSupportSelectedTicketId, setSupportCategory, setSupportSubject, setSupportMessage,
   setSupportCreateOpen, setTab, reportSubmitting, setReportSubmitting, reportCategory,
@@ -16,6 +16,11 @@ export default function useModerationActions({
   const reportOwnerCheckRequestRef = useRef(0);
   const detailsRef = useRef(details);
   detailsRef.current = details;
+
+  // Closing the report modal cancels any pending owner-status check.
+  useEffect(() => {
+    if (!reportOpen) reportOwnerCheckRequestRef.current += 1;
+  }, [reportOpen]);
 
   const moderate = async (item, status, reason = '') => {
     const requestKey = `moderate:${item.id}:${status}`;
