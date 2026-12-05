@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+
 /** Обработка заявок, жалоб и административных действий над сообществами. */
 export default function useModerationActions({
   api, notify, reloadEverything, setRejecting, setRejectReason, setSelectedQueueItem,
@@ -8,6 +10,9 @@ export default function useModerationActions({
   setReportActionReason, communityAction, communityActionReason, setCommunityAction,
   setCommunityActionReason, setCommunityActionSaving, setAdminDetails = () => {},
 }) {
+  const reportSubmissionInFlightRef = useRef(false);
+  const communityActionInFlightRef = useRef(false);
+
   const moderate = async (item, status, reason = '') => {
     try {
       await api('moderate', { id: item.id, status, reason });
@@ -51,7 +56,8 @@ export default function useModerationActions({
 
   const submitCommunityReport = async (event) => {
     event?.preventDefault?.();
-    if (!details?.id || reportSubmitting) return;
+    if (!details?.id || reportSubmitting || reportSubmissionInFlightRef.current) return;
+    reportSubmissionInFlightRef.current = true;
     if (reportCategory === 'other' && reportReason.trim().length < 3) {
       return notify('Опиши причину жалобы минимум тремя символами.');
     }
@@ -68,6 +74,7 @@ export default function useModerationActions({
     } catch (err) {
       notify(err.message || 'Не удалось отправить жалобу.');
     } finally {
+      reportSubmissionInFlightRef.current = false;
       setReportSubmitting(false);
     }
   };
@@ -112,9 +119,10 @@ export default function useModerationActions({
   const adminPurge = (item) => openCommunityAction(item, 'purge');
 
   const submitCommunityAction = async () => {
-    if (!communityAction || communityActionReason.trim().length < 3) return;
+    if (!communityAction || communityActionReason.trim().length < 3 || communityActionInFlightRef.current) return;
     const { item, type } = communityAction;
     if (type === 'purge' && !window.confirm(`Окончательно удалить «${item.title}»? Будут удалены связанные голоса, избранное и история сообщества. Это действие нельзя отменить.`)) return;
+    communityActionInFlightRef.current = true;
     setCommunityActionSaving(true);
     try {
       await api(type === 'freeze' ? 'admin_freeze' : type === 'restore' ? 'admin_restore' : type === 'purge' ? 'admin_purge' : 'admin_delete', {
@@ -128,6 +136,7 @@ export default function useModerationActions({
     } catch (err) {
       notify(err.message || 'Не удалось выполнить действие.');
     } finally {
+      communityActionInFlightRef.current = false;
       setCommunityActionSaving(false);
     }
   };
