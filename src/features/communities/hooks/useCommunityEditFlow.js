@@ -8,6 +8,7 @@ export default function useCommunityEditFlow({
   setSelectedPublication, reloadEverything,
 }) {
   const editDetailRequestIdRef = useRef(0);
+  const submitCommunityEditInFlightRef = useRef(false);
 
   const openAdminEdit = (item) => {
     editDetailRequestIdRef.current += 1;
@@ -78,15 +79,16 @@ export default function useCommunityEditFlow({
 
   const submitCommunityEdit = async (event) => {
     event.preventDefault();
-    if (!editingPublication || !editDraft) return;
+    if (!editingPublication || !editDraft || submitCommunityEditInFlightRef.current) return;
     if (editDraft.title.trim().length < 2) return notify('Название должно содержать минимум 2 символа.');
     if (editDraft.description.trim().length > 500) return notify('Описание слишком длинное.');
     if (!editDraft.category_ids.length || editDraft.category_ids.length > 3) return notify('Выбери от 1 до 3 категорий.');
+    if (editingPublication.is_admin_edit && adminEditReason.trim().length < 3) return notify('Укажи причину административного изменения (минимум 3 символа).');
+    submitCommunityEditInFlightRef.current = true;
     setEditSubmitting(true);
     try {
       const avatarPath = await uploadEditAvatar();
       if (editingPublication.is_admin_edit) {
-        if (adminEditReason.trim().length < 3) return notify('Укажи причину административного изменения (минимум 3 символа).');
         await api('admin_edit_community', {
           id: editingPublication.id,
           title: editDraft.title.trim(),
@@ -126,6 +128,7 @@ export default function useCommunityEditFlow({
     } catch (err) {
       notify(err.message || 'Не удалось отправить изменения');
     } finally {
+      submitCommunityEditInFlightRef.current = false;
       setEditSubmitting(false);
     }
   };
