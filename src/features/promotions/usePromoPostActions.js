@@ -11,6 +11,8 @@ export default function usePromoPostActions({
   const openPromoPostForCommunity = (community) => {
     if (!community?.id) return;
     promoPostRequestIdRef.current += 1;
+    setPromoPostLoading(false);
+    setPromoPostPublishing(false);
     setPromoPostOpen(true);
     setPromoPostCommunity({ id: community.id, title: community.title || 'наше сообщество' });
     setPromoPostChats([]);
