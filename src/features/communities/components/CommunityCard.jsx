@@ -15,7 +15,7 @@ export default function CommunityCard({
             <span className="community-copy">
               <strong>{item.title}</strong>
               {badge && <span className="community-card-badge">{badge}</span>}
-              {!featured && <small>{item.username && !String(item.username).startsWith('priv_') ? `@${item.username}` : 'Закрытое сообщество'} <i>·</i> {categoryNames(item)}</small>}
+              {!featured && <small>{item.username && !String(item.username).startsWith('priv_') ? `@${item.username}` : 'Закрытое сообщество'} <i>·</i> {item.kind === 'bot' ? 'Бот' : item.kind === 'channel' ? 'Канал' : 'Группа / чат'} <i>·</i> {categoryNames(item)}</small>}
               {!compact && <span className="community-description">{item.description || 'Описание пока не добавлено.'}</span>}
               {!featured && !item.is_external_promotion && <span className="community-meta"><span><ThumbsUp size={13}/>{fmt(item.votes)}</span><span><Flame size={13}/>{fmt(item.growth)} за 7 дней</span></span>}
             </span>
