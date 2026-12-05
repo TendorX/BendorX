@@ -35,7 +35,7 @@ test('report submission state is wired through the modular app and always releas
   const modalProps = await read('src/features/app/appModalProps.js');
 
   assert.match(state, /useState\(false\).*reportSubmitting|reportSubmitting, setReportSubmitting/);
-  assert.match(action, /if \(!details\?\.id \|\| reportSubmitting\) return/);
+  assert.match(action, /if \(!details\?\.id \|\| reportSubmitting(?: \|\| reportSubmissionInFlightRef\.current)?\) return/);
   assert.match(action, /finally \{\s*setReportSubmitting\(false\);\s*\}/);
   assert.match(modal, /disabled=\{reportSubmitting\}/);
   assert.match(action, /reportCategory === 'other' && reportReason\.trim\(\)\.length < 3/);
