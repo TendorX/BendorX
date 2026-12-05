@@ -13,6 +13,9 @@ export default function useModerationActions({
   const actionRequestsInFlightRef = useRef(new Set());
   const reportSubmissionInFlightRef = useRef(false);
   const communityActionInFlightRef = useRef(false);
+  const reportOwnerCheckRequestRef = useRef(0);
+  const detailsRef = useRef(details);
+  detailsRef.current = details;
 
   const moderate = async (item, status, reason = '') => {
     const requestKey = `moderate:${item.id}:${status}`;
@@ -29,16 +32,23 @@ export default function useModerationActions({
 
   const openCommunityReport = async () => {
     if (!details?.id) return;
+    const communityId = Number(details.id);
+    const requestId = ++reportOwnerCheckRequestRef.current;
     try {
-      const ownerStatus = await api('community_owner_status', { id: details.id });
-      const currentDetails = { ...details, owner_verified: Boolean(ownerStatus?.owner_verified) };
+      const ownerStatus = await api('community_owner_status', { id: communityId });
+      if (requestId !== reportOwnerCheckRequestRef.current
+        || Number(detailsRef.current?.id) !== communityId) return;
+      const currentDetails = { ...detailsRef.current, owner_verified: Boolean(ownerStatus?.owner_verified) };
       setDetails(currentDetails);
       setReportCategory('spam');
       setReportReason('');
       setReportMode(currentDetails.owner_verified ? 'report' : 'choose');
       setReportOpen(true);
     } catch (err) {
-      notify(err.message || 'Не удалось проверить статус владельца сообщества.');
+      if (requestId === reportOwnerCheckRequestRef.current
+        && Number(detailsRef.current?.id) === communityId) {
+        notify(err.message || 'Не удалось проверить статус владельца сообщества.');
+      }
     }
   };
 
