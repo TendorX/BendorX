@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+
 /** Редактирование опубликованного сообщества и административное изменение профиля. */
 export default function useCommunityEditFlow({
   api, notify, supabase, editingPublication, editDraft, editImageFile, adminEditReason,
@@ -5,7 +7,10 @@ export default function useCommunityEditFlow({
   setEditImagePreview, setEditSubmitting, setAdminEditReason, setDetails,
   setSelectedPublication, reloadEverything,
 }) {
+  const editDetailRequestIdRef = useRef(0);
+
   const openAdminEdit = (item) => {
+    editDetailRequestIdRef.current += 1;
     setDetails(null);
     setAdminEditReason('');
     setEditingPublication({ ...item, is_admin_edit: true });
@@ -22,8 +27,10 @@ export default function useCommunityEditFlow({
   };
 
   const openEditPublication = async (item) => {
+    const requestId = ++editDetailRequestIdRef.current;
     try {
       const detail = await api('community_edit_detail', { id: item.id });
+      if (requestId !== editDetailRequestIdRef.current) return;
       setEditingPublication(detail);
       setEditDraft({
         title: detail.title || '',
@@ -36,7 +43,9 @@ export default function useCommunityEditFlow({
       setEditImageFile(null);
       setEditImagePreview('');
     } catch (err) {
-      notify(err.message || 'Не удалось открыть редактор профиля');
+      if (requestId === editDetailRequestIdRef.current) {
+        notify(err.message || 'Не удалось открыть редактор профиля');
+      }
     }
   };
 
