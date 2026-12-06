@@ -28,6 +28,8 @@ test('channels and chats accept only regular categories', () => {
 test('missing or incomplete category rows are rejected', () => {
   assert.equal(categoriesMatchKind([{ id: 20, slug: 'games' }], [20, 21], 'channel'), false);
   assert.equal(categoriesMatchKind([], [20], 'channel'), false);
+  assert.equal(categoriesMatchKind([{ id: 20, slug: 'bot-games' }], [20], 'BOT'), false);
+  assert.equal(categoriesMatchKind([{ id: 20, slug: 'games' }], [20], 'unknown'), false);
 });
 
 test('database validation checks only active category rows', async () => {
