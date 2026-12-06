@@ -9,16 +9,24 @@
 
 - Репозиторий: `TendorX/BendorX`.
 - Рабочая ветка: `fix/refactor-stability`.
-- Последний проверенный branch HEAD: `814514ddb4a80a3e8d44ff63e7847c9fd4839f79` (сверен через GitHub 6 декабря 2026); code commit AUDIT-027 — `df99a47f1d6dc6f6c755e4de17683509a18af865`.
-- Последний записанный этап аудита: **AUDIT-030 — статическая проверка Telegram Stars**. Его файлы и сценарии перечислены ниже в историческом журнале. Не повторять эту проверку без изменения файлов, нового CI-сбоя, конкретной жалобы или отдельного разрешения на E2E/concurrency.
-- Последний полный CI: run `47665707369`, success на branch commit `814514ddb4a80a3e8d44ff63e7847c9fd4839f79`; build, unit, Deno checks, local Supabase start, clean reset, 14 pgTAP files / 131 assertions и build output verification прошли. Это не ручной Telegram E2E.
-- **AUDIT-027 — ПРОВЕРЕНО.** В `tx_report_queue_page` добавлен `c.deleted_at is null` до сортировки/лимита; pending-жалоба сохраняется при архивировании и снова появляется после восстановления. Regression `report_queue_archived_community.test.sql` прошёл в CI. История и детали ниже.
-- AUDIT-027: блокер локальной среды снят через изолированный GitHub Actions runner. Baseline run `47665128529` прошёл полностью; временный generator run `47665585961` также завершился `success` и создал migration skeleton штатной командой Supabase CLI 3.5.0. CLI-generated filename: `20261206151335_audit_027_hide_archived_reports_from_queue.sql`; timestamp подтверждён артефактом, не придуман вручную. Он идёт после источника функции `20261206130000` и перед независимыми edit-queue migrations `20261206160000`/`170000`/`171000`. В текущем итоговом изменении добавляются только фильтр `c.deleted_at is null` в report queue и pgTAP archive → hidden → pending preserved → restore → visible. Временный workflow generator удаляется в этом же commit.
-- **AUDIT-029** — отдельный потенциальный deadlock между resolve report и permanent purge из-за обратного порядка блокировок. Инцидент не воспроизведён; нужен двухсессионный concurrency test. Не менять порядок блокировок без такого теста.
-- Не менять `main`, production DB, Telegram webhook; не деплоить и не мержить без прямого разрешения пользователя.
-- Не начинать новый случайный аудит, пока не продвинут AUDIT-027 или пока не выяснено, что его блокер снят.
-- AUDIT-027 закрыт после полного успешного CI.
-- AUDIT-029: **ПОДТВЕРЖДЁННЫЙ DEADLOCK**. Production-order двухсессионный тест воспроизвёл `40P01` при разных staff actors. Предлагаемое исправление и тестовый план зафиксированы ниже; изменения SQL/CI ожидают согласования владельца согласно протоколу.
+- Последний проверенный branch HEAD перед этой записью: `f51d00b8597f361ea06a9d30a22a1910475547b0`.
+- Последний кодовый commit AUDIT-029: `f51d00b8597f361ea06a9d30a22a1910475547b0`.
+- Последний полный CI: run `47668281543`, **success** на кодовом commit `f51d00b8597f361ea06a9d30a22a1910475547b0`.
+  - Frontend build — success.
+  - Unit tests — **179/179 passed**.
+  - Deno Edge Function checks — success.
+  - Supabase CLI 3.5.0 local stack — started successfully.
+  - Clean `supabase db reset --local`, включая новую migration — success.
+  - Постоянный concurrency regression `supabase/tests/report_purge_concurrency.sh` — success: `no 40P01; purge committed; concurrent resolve returned TX006`.
+  - pgTAP — **14 files / 131 assertions, Result: PASS**.
+  - Build output verification — success.
+- **AUDIT-027 — ПРОВЕРЕНО.** Архивированные communities скрыты из report queue; pending reports сохраняются и возвращаются после restore. Проверка в CI run `47665707369`.
+- **AUDIT-029 — ПРОВЕРЕНО И ИСПРАВЛЕНО.** Подтверждённый production-order deadlock между `tx_resolve_report` и `tx_admin_purge_with_reason` устранён общим lock order community → report. Новый regression test воспроизводит конкурентный сценарий с разными staff actors и проверяет отсутствие `40P01`.
+- Migration `supabase/migrations/20261206153846_audit_029_report_purge_lock_order.sql` создана с официальным timestamp через `supabase migration new` на Supabase CLI 3.5.0 runner. Временный workflow генерации удалён.
+- Изменения ограничены migration, concurrency test, CI workflow и этим журналом. API/RPC signature, grants, moderation actions, audit log, atomic notification и JSON response сохранены.
+- **Не изменялись:** `main`, production DB, Telegram webhook и deployment. Никакого merge или deploy не выполнялось.
+- Следующая открытая задача: **AUDIT-016 — rate-limit migration drift**. Перед изменениями сверить текущую ветку на наличие новых migrations/objects, затем проверить tracked definitions для `api_rate_limits`, `tx_rate_limit_consume` и triggers. Исторический аудит указывал, что production использует эти объекты, а clean migration chain может не создавать их; проверить, не закрыт ли дефект последующими изменениями. При подтверждении — штатная CLI migration, runtime SQL tests и полный CI. Не менять действующие лимиты без подтверждения.
+- Не повторять AUDIT-027, AUDIT-029, AUDIT-030 и другие закрытые проверки без изменения файлов, CI regression или конкретного сообщения о проблеме.
 
 ## Как пользоваться документацией — без повторного чтения всего репозитория
 
@@ -1042,3 +1050,13 @@ AUDIT-027 остаётся единственной активной задач�
 - Временный workflow генерации имени миграции удалён в этом же коммите.
 - Статус: `ИСПРАВЛЕНО, НУЖНА ПРОВЕРКА`. Следующий шаг — review diff, затем полный CI на commit и разбор фактического результата (включая pgTAP и concurrency script).
 - Ветка: `fix/refactor-stability`; родитель перед code change: `bc8db619bb1718d1f35524c4a9dba3527bcb309b`.
+
+
+### AUDIT-029 — итог проверки CI (6 декабря 2026)
+
+- CI run `47668281543` завершился `completed / success` на commit `f51d00b8597f361ea06a9d30a22a1910475547b0`.
+- Вывод concurrency script: `AUDIT-029 regression passed: no 40P01; purge committed; concurrent resolve returned TX006.`
+- Unit tests: `179 passed, 0 failed`.
+- Database regression: `Files=14, Tests=131, Result: PASS`.
+- Чистый migration reset, Deno checks, production build и build output verification прошли.
+- После этого результата AUDIT-029 закрыт в пределах проверенного lock-order сценария. Ручной Telegram E2E и live production concurrency не выполнялись; production не затрагивался.
