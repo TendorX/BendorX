@@ -49,3 +49,13 @@ test('staff support list loads only ticket summaries; full history is fetched fo
   assert.match(source, /messages: \[\]/);
   assert.match(source, /if \(!requestedTicketId\) \{[\s\S]*?break;[\s\S]*?\.range\(offset, offset \+ 999\)/);
 });
+
+test('user support ticket list uses the same stable ordering as unread summaries', async () => {
+  const source = await readFile(path.join(root, 'supabase/functions/api/handlers/support-user.ts'), 'utf8');
+  assert.match(source, /\\.order\\("updated_at", \\{ ascending: false \\}\\)\\s*\\.order\\("id", \\{ ascending: false \\}\\)\\.limit\\(requestedTicketId \\? 1 : 50\\)/);
+});
+
+test('staff support ticket list uses the same stable ordering as unread summaries', async () => {
+  const source = await readFile(path.join(root, 'supabase/functions/api/handlers/support-admin.ts'), 'utf8');
+  assert.match(source, /\\.order\\("updated_at", \\{ ascending: false \\}\\)\\s*\\.order\\("id", \\{ ascending: false \\}\\)\\.limit\\(requestedTicketId \\? 1 : 100\\)/);
+});

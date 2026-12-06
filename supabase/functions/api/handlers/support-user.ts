@@ -24,7 +24,7 @@ export async function handleSupportUserAction(
           .eq("user_tid", tid);
         if (requestedTicketId) ticketQuery = ticketQuery.eq("id", requestedTicketId);
         const { data: tickets, error: ticketsError } = await ticketQuery
-          .order("updated_at", { ascending: false }).limit(requestedTicketId ? 1 : 50);
+          .order("updated_at", { ascending: false }).order("id", { ascending: false }).limit(requestedTicketId ? 1 : 50);
         if (ticketsError) {
           console.error("Support ticket list failed", ticketsError.code);
           throw new ApiError(500, "Не удалось загрузить обращения.");
