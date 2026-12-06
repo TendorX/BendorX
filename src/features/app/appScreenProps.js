@@ -33,7 +33,7 @@ export function buildAppScreenProps({
     imagePreview, setImageFile, setImagePreview, submitting, notesDeleting,
     stats, promotionAdminCommunityQuery, setPromotionAdminCommunityQuery,
     adminItems, staffQuery, setStaffQuery, staffLoading, staffResult, staffSaving,
-    staffMembers, queue, setReportReviewComment, setSelectedQueueItem,
+    staffMembers, queue, queueHasMore, queueLoadingMore, setReportReviewComment, setSelectedQueueItem,
     adminCommunityTab, setAdminCommunityTab, adminCommunityQuery, setAdminCommunityQuery,
     suggestionDraft, setSuggestionDraft, suggestionSending,
   } = workflowState;
@@ -97,6 +97,9 @@ export function buildAppScreenProps({
     staffMembers,
     loadStaff: actions.loadStaff,
     queue,
+    queueHasMore,
+    queueLoadingMore,
+    loadMoreQueue: actions.loadMoreQueue,
     setReportReviewComment,
     setSelectedQueueItem,
     canModerate: config.canModerate,

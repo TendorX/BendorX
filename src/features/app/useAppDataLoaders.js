@@ -11,8 +11,8 @@ import { STAFF } from '../../config/appConfig.js';
 export default function useAppDataLoaders({
   api, initData, me, canManage, loadPromotionAdmin,
   setMe, setSupportTickets, setSupportUnread,
-  setQueue, setStats, setAdminItems, setSupportAdminTickets,
-  setSupportAdminUnread, setSupportLoading,
+  setQueue, setQueueCursors, setQueueHasMore, setQueueLoadingMore,
+  setStats, setAdminItems, setSupportAdminTickets, setSupportAdminUnread, setSupportLoading,
 }) {
   const loadMeRequestIdRef = useRef(0);
   const supportTicketsRequestIdRef = useRef(0);
@@ -78,14 +78,23 @@ export default function useAppDataLoaders({
   }, [api, initData, setMe, setSupportTickets, setSupportUnread]);
 
   const loadAdminRequestIdRef = useRef(0);
+  const queueGenerationRef = useRef(0);
+  const queueCursorRef = useRef({ reports: null, submissions: null, edits: null });
+  const queueLoadingMoreRef = useRef(false);
 
   const loadAdmin = useCallback(async () => {
     if (!initData || !STAFF.includes(me?.role)) {
       loadAdminRequestIdRef.current += 1;
+      queueGenerationRef.current += 1;
+      queueLoadingMoreRef.current = false;
+      setQueueLoadingMore(false);
       return;
     }
 
     const requestId = ++loadAdminRequestIdRef.current;
+    queueGenerationRef.current += 1;
+    queueLoadingMoreRef.current = false;
+    setQueueLoadingMore(false);
     const isCurrentRequest = () => requestId === loadAdminRequestIdRef.current;
 
     const [queueResult, statsResult, supportResult] = await Promise.allSettled([
@@ -98,7 +107,14 @@ export default function useAppDataLoaders({
     if (!isCurrentRequest()) return;
 
     if (queueResult.status === 'fulfilled') {
-      setQueue(queueResult.value || []);
+      const page = queueResult.value || {};
+      const items = Array.isArray(page) ? page : (page.items || []);
+      const cursors = page.cursors || { reports: { done: true }, submissions: { done: true }, edits: { done: true } };
+      const hasMore = Object.values(page.has_more || {}).some(Boolean);
+      queueCursorRef.current = cursors;
+      setQueue(items);
+      setQueueCursors(cursors);
+      setQueueHasMore(hasMore);
     } else {
       console.warn('[APP DATA] Moderation queue is temporarily unavailable');
     }
@@ -133,8 +149,38 @@ export default function useAppDataLoaders({
     }
   }, [
     api, initData, me?.role, canManage, loadPromotionAdmin,
-    setQueue, setStats, setAdminItems, setSupportAdminTickets, setSupportAdminUnread,
+    setQueue, setQueueCursors, setQueueHasMore, setQueueLoadingMore,
+    setStats, setAdminItems, setSupportAdminTickets, setSupportAdminUnread,
   ]);
+
+  const loadMoreQueue = useCallback(async () => {
+    if (!initData || !STAFF.includes(me?.role) || queueLoadingMoreRef.current) return;
+    const cursors = queueCursorRef.current;
+    if (!Object.values(cursors).some((cursor) => cursor && cursor.done !== true)) return;
+
+    const generation = queueGenerationRef.current;
+    queueLoadingMoreRef.current = true;
+    setQueueLoadingMore(true);
+    try {
+      const page = await api('queue', { cursors });
+      if (generation !== queueGenerationRef.current) return;
+      const items = page?.items || [];
+      setQueue((current) => {
+        const merged = new Map(current.map((item) => [String(item.type) + '-' + String(item.id), item]));
+        for (const item of items) merged.set(String(item.type) + '-' + String(item.id), item);
+        const streamOrder = { report: 0, submission: 1, edit: 2 };
+        return [...merged.values()].sort((a, b) => (streamOrder[a.type] ?? 3) - (streamOrder[b.type] ?? 3));
+      });
+      queueCursorRef.current = page?.cursors || cursors;
+      setQueueCursors(queueCursorRef.current);
+      setQueueHasMore(Object.values(page?.has_more || {}).some(Boolean));
+    } finally {
+      if (generation === queueGenerationRef.current) {
+        queueLoadingMoreRef.current = false;
+        setQueueLoadingMore(false);
+      }
+    }
+  }, [api, initData, me?.role, setQueue, setQueueCursors, setQueueHasMore, setQueueLoadingMore]);
 
   const loadSupportTickets = useCallback(async () => {
     if (!initData) return;
@@ -153,5 +199,5 @@ export default function useAppDataLoaders({
     }
   }, [api, initData, setSupportLoading, setSupportTickets, setSupportUnread]);
 
-  return { loadMe, loadAdmin, loadSupportTickets };
+  return { loadMe, loadAdmin, loadMoreQueue, loadSupportTickets };
 }

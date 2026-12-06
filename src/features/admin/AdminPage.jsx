@@ -60,6 +60,9 @@ export default function AdminPage({
   staffMembers,
   loadStaff,
   queue,
+  queueHasMore,
+  queueLoadingMore,
+  loadMoreQueue,
   setReportReviewComment,
   setSelectedQueueItem,
   canModerate,
@@ -87,7 +90,7 @@ export default function AdminPage({
         <AdminDashboardSummary {...{ stats, fmt, setSupportAdminOpen, loadAdmin, notify, supportAdminUnread, me, promotionAdminRows, setPromotionAdminOpen, setPromotionAdminAddOpen, loadPromotionAdmin }} />
         <AdminPromotionsSection {...{ me, promotionAdminRows, setPromotionAdminOpen, setPromotionAdminAddOpen, loadPromotionAdmin, promotionAdminOpen, promotionAdminAddOpen, promotionAdminCommunityQuery, setPromotionAdminCommunityQuery, adminItems, promotionAdminCommunityId, setPromotionAdminCommunityId, promotionAdminDuration, setPromotionAdminDuration, promotionAdminAllowReplacement, setPromotionAdminAllowReplacement, promotionAdminSaving, createAdminPromotion, promotionAdminSelected, openPromotionAdminDetail, avatarUrl, categoryNames, fmt, promotionAdminConfirm, promotionAdminConfirming, setPromotionAdminConfirm, confirmPromotionAdminAction, promotionAdminDayDelta, setPromotionAdminDayDelta, promotionAdminForeverDraft, setPromotionAdminForeverDraft, promotionAdminFiniteDays, setPromotionAdminFiniteDays }} />
                 <AdminStaffSection {...{ me, loadStaff, notify, staffQuery, setStaffQuery, staffLoading, searchStaff, staffResult, staffSaving, changeStaffRole, staffMembers }} />
-        <AdminModerationQueue {...{ loadAdmin, queue, setReportReviewComment, setSelectedQueueItem, canModerate, moderateEdit, moderate, setRejecting, setRejectReason }} />
+        <AdminModerationQueue {...{ loadAdmin, loadMoreQueue, queue, queueHasMore, queueLoadingMore, notify, setReportReviewComment, setSelectedQueueItem, canModerate, moderateEdit, moderate, setRejecting, setRejectReason }} />
         <AdminCommunitiesSection {...{ canManage, loadAdmin, notify, adminCommunityCounts, adminCommunityTab, setAdminCommunityTab, adminCommunityQuery, setAdminCommunityQuery, filteredAdminItems, openAdminCommunity, avatarUrl, adminFreeze, adminRestore, adminDelete, adminPurge }} />
       </div>}
     </>

@@ -8,12 +8,15 @@ export default function useAppDataRuntime({
   canManage, isStaff, loadPromotionAdmin, loadPublic, loadPromotions,
 }) {
   const { me } = coreState;
-  const { loadMe, loadAdmin, loadSupportTickets } = useAppDataLoaders({
+  const { loadMe, loadAdmin, loadMoreQueue, loadSupportTickets } = useAppDataLoaders({
     api, initData, me, canManage, loadPromotionAdmin,
     setMe: coreState.setMe,
     setSupportTickets: supportState.setSupportTickets,
     setSupportUnread: supportState.setSupportUnread,
     setQueue: workflowState.setQueue,
+    setQueueCursors: workflowState.setQueueCursors,
+    setQueueHasMore: workflowState.setQueueHasMore,
+    setQueueLoadingMore: workflowState.setQueueLoadingMore,
     setStats: workflowState.setStats,
     setAdminItems: workflowState.setAdminItems,
     setSupportAdminTickets: supportState.setSupportAdminTickets,
@@ -34,5 +37,5 @@ export default function useAppDataRuntime({
     loadPublic, initData, loadMe, isStaff, loadAdmin,
   });
 
-  return { loadMe, loadAdmin, loadSupportTickets, refresh, reloadEverything };
+  return { loadMe, loadAdmin, loadMoreQueue, loadSupportTickets, refresh, reloadEverything };
 }

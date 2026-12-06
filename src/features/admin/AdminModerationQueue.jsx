@@ -2,7 +2,7 @@ import { Check, ChevronRight, X } from 'lucide-react';
 import { EmptyState } from '../../components/common/AppOverlays.jsx';
 
 export default function AdminModerationQueue({
-  loadAdmin, queue, setReportReviewComment, setSelectedQueueItem,
+  loadAdmin, loadMoreQueue, queue, queueHasMore, queueLoadingMore, notify, setReportReviewComment, setSelectedQueueItem,
   canModerate, moderateEdit, moderate, setRejecting, setRejectReason,
 }) {
   return (
@@ -17,6 +17,11 @@ export default function AdminModerationQueue({
         </button>
         {item.type !== 'report' && <div className="queue-actions">{canModerate && <><button className="approve-button" onClick={()=>item.type === 'edit' ? moderateEdit(item,'approved') : moderate(item,'approved')}><Check size={15}/> Одобрить</button><button className="reject-button" onClick={()=>{setSelectedQueueItem(null);setRejecting(item);setRejectReason('');}}><X size={15}/> Отклонить</button></>}</div>}
       </article>) : <EmptyState text="Очередь модерации пуста."/>}
+      {queueHasMore && <div className="queue-load-more">
+        <button className="text-action" disabled={queueLoadingMore} onClick={() => loadMoreQueue().catch((error) => notify(error.message || 'Не удалось загрузить следующую страницу очереди.'))}>
+          {queueLoadingMore ? 'Загружаем…' : 'Загрузить ещё'}
+        </button>
+      </div>}
     </>
   );
 }

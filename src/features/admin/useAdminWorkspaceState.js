@@ -3,6 +3,9 @@ import { useState } from 'react';
 /** Локальное состояние очереди модерации, управления сообществами и персоналом. */
 export default function useAdminWorkspaceState() {
   const [queue, setQueue] = useState([]);
+  const [queueCursors, setQueueCursors] = useState({ reports: null, submissions: null, edits: null });
+  const [queueHasMore, setQueueHasMore] = useState(false);
+  const [queueLoadingMore, setQueueLoadingMore] = useState(false);
   const [selectedQueueItem, setSelectedQueueItem] = useState(null);
   const [stats, setStats] = useState(null);
   const [adminItems, setAdminItems] = useState([]);
@@ -29,6 +32,9 @@ export default function useAdminWorkspaceState() {
 
   return {
     queue, setQueue,
+    queueCursors, setQueueCursors,
+    queueHasMore, setQueueHasMore,
+    queueLoadingMore, setQueueLoadingMore,
     selectedQueueItem, setSelectedQueueItem,
     stats, setStats,
     adminItems, setAdminItems,
