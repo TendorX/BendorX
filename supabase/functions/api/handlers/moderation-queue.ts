@@ -32,6 +32,7 @@ function readQueueCursor(body: Record<string, unknown>, stream: QueueStream): Qu
     || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(createdAt)
     || !Number.isFinite(Date.parse(createdAt))
     || !/^[1-9]\d{0,18}$/.test(id)
+    || BigInt(id) > 9223372036854775807n
   ) {
     throw new ApiError(400, "Некорректный курсор очереди");
   }
