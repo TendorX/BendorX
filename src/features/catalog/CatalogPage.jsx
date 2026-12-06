@@ -5,7 +5,7 @@ import { EmptyState } from '../../components/common/AppOverlays.jsx';
 import { fmt } from '../../utils/telegram.js';
 
 export default function CatalogPage({
-  PageHeader, categories, categoryCountLabel, category, onSelectCategory,
+  PageHeader, categories, catalogTotals, categoryCountLabel, category, onSelectCategory,
   filteredCategories, categoryLabel, query, onQueryChange, onSearchSubmit,
   onSearchClick, filtered, communityCardProps,
 }) {
@@ -21,7 +21,7 @@ export default function CatalogPage({
     setCatalogType(nextType);
     onSelectCategory('all');
   };
-  const totalCount = activeCategories.reduce((sum, item) => sum + Number(item.groups || 0), 0);
+  const totalCount = Number(catalogTotals?.[catalogType] || 0);
   const isAll = category === 'all';
   const activeTitle = isAll
     ? (catalogType === 'bots' ? 'Все боты' : 'Все каналы и чаты')
