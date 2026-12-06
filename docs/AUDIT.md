@@ -808,3 +808,9 @@ GitHub Actions run `47654578156` завершился success: 177/177 unit test
 Предлагаемое исправление — фильтр `c.deleted_at is null` в report queue без изменения report status. После восстановления сообщества жалоба снова появится. Нужен pgTAP тест на archive → hidden from queue → restore → visible again.
 
 Исправление пока не внесено: требуется создать forward migration через `supabase migration new` и проверить её на локальном Supabase. В текущем окружении нет Supabase CLI, Docker и сетевого доступа для checkout; старые migrations не редактировались. Production и `main` не затрагивались.
+
+## AUDIT-028 — диапазон ID курсора очереди
+
+Исправлена валидация курсора в `supabase/functions/api/handlers/moderation-queue.ts`: кроме проверки десятичного формата ID теперь проверяется верхняя граница PostgreSQL `bigint` (`9223372036854775807`). Это предотвращает передачу заведомо выходящего за диапазон ID в SQL RPC. Добавлена проверка в `tests/moderation-report-queue-pagination.test.js`.
+
+Первый CI запуск выявил только ошибку в regex нового теста; она исправлена. Повторный run `47657951811` на момент записи прошёл build, unit tests и Deno type-check, но ещё выполнял запуск локального Supabase. Полный CI пока не объявлен успешным.
