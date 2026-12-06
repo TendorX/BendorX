@@ -41,7 +41,7 @@ test('openCategories keeps its explicit catalog load', async () => {
 
   assert.ok(openCategories, 'Catalog navigation action must exist');
   assert.match(openCategories[1], /setTab\('catalog'\)/);
-  assert.match(openCategories[1], /loadPublic\(\{ query: '', category: 'all', sort: 'top' \}\)/);
+  assert.match(openCategories[1], /loadPublic\(\{ query: '', category: 'all', sort: 'top', kind: 'community' \}\)/);
 });
 
 
