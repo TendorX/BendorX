@@ -52,10 +52,10 @@ test('staff support list loads only ticket summaries; full history is fetched fo
 
 test('user support ticket list uses the same stable ordering as unread summaries', async () => {
   const source = await readFile(path.join(root, 'supabase/functions/api/handlers/support-user.ts'), 'utf8');
-  assert.match(source, /\\.order\\("updated_at", \\{ ascending: false \\}\\)\\s*\\.order\\("id", \\{ ascending: false \\}\\)\\.limit\\(requestedTicketId \\? 1 : 50\\)/);
+  assert.ok(source.includes('.order("updated_at", { ascending: false }).order("id", { ascending: false }).limit(requestedTicketId ? 1 : 50)'));
 });
 
 test('staff support ticket list uses the same stable ordering as unread summaries', async () => {
   const source = await readFile(path.join(root, 'supabase/functions/api/handlers/support-admin.ts'), 'utf8');
-  assert.match(source, /\\.order\\("updated_at", \\{ ascending: false \\}\\)\\s*\\.order\\("id", \\{ ascending: false \\}\\)\\.limit\\(requestedTicketId \\? 1 : 100\\)/);
+  assert.ok(source.includes('.order("updated_at", { ascending: false }).order("id", { ascending: false }).limit(requestedTicketId ? 1 : 100)'));
 });
