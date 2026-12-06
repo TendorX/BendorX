@@ -612,3 +612,13 @@ Bendor-X уже работает. Цель — не переписывать в�
 - В `tests/moderation-report-queue-pagination.test.js` добавлена проверка наличия верхней границы.
 - Первый CI run `47657878376` выявил ошибку в самом новом тестовом regex (проверка искала лишние обратные слеши); production build прошёл, unit tests остановили pipeline. Regex исправлен отдельным коммитом `5504bb8c8bfff8214ce70614a4256c9ffe8947b6`.
 - Повторный CI run `47657951811` был отменён во время запуска локального Supabase после следующего push. Полный CI run `47658092709` для HEAD `f077dc2335c493b4f11006ab8ea2f5641c885719` завершился `success`: build, unit tests, Deno type-check, запуск локального Supabase, применение всех migrations к чистой БД, database regression tests и проверка build output прошли. Это подтверждает CI для указанного HEAD; ручной Telegram E2E и реальный concurrency stress test не выполнялись.
+
+
+## AUDIT-029 — возможный deadlock resolve report ↔ permanent purge
+
+- Read-only запрос к production PostgreSQL подтвердил FK `community_reports.community_id → communities.id ON DELETE CASCADE`; `reporter_tid` также использует CASCADE, а `resolved_by` — SET NULL. Никакие production данные или настройки не менялись.
+- В текущих production/branch определениях `tx_admin_purge_with_reason` блокирует community, затем физически удаляет её; cascade затрагивает reports. `tx_resolve_report` блокирует report, затем community.
+- При одновременном resolve и permanent purge одного archived community возможен deadlock: resolve держит report и ждёт community, purge держит community и ждёт report через cascade. PostgreSQL отменит одну транзакцию. Это потенциальный риск по доказанному порядку блокировок, но не наблюдавшийся инцидент; двухсессионный concurrency test не запускался.
+- Permanent purge закономерно удаляет связанные reports через FK cascade; пока считаем это следствием физического окончательного удаления, не меняем retention semantics без отдельного продуктового решения.
+- Предлагаемое направление: унифицировать порядок блокировок в `tx_resolve_report` как community → report с повторной проверкой статуса жалобы после получения блокировок; добавить локальный concurrency regression test против purge. Не реализовывать без штатного локального Supabase CLI/DB среды.
+- `main`, production database, deployment и Telegram webhook не изменялись.
