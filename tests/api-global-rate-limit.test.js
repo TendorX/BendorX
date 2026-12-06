@@ -26,3 +26,22 @@ test('global request throttling does not reintroduce a community submission quot
   const source = await readFile(path.join(root, 'supabase/functions/api/index.ts'), 'utf8');
   assert.doesNotMatch(source, /p_action:\s*["'](?:submit|submit_edit)["'][\s\S]{0,160}p_limit/);
 });
+
+
+test('API limits request bodies while streaming instead of buffering an unbounded body', async () => {
+  const source = await readFile(path.join(root, 'supabase/functions/api/index.ts'), 'utf8');
+
+  const reader = source.indexOf('async function readLimitedRequestBody');
+  const contentLengthGuard = source.indexOf('Number(contentLength) > MAX_REQUEST_BODY_BYTES');
+  const streamRead = source.indexOf('await reader.read()', reader);
+  const byteGuard = source.indexOf('totalBytes > MAX_REQUEST_BODY_BYTES', streamRead);
+  const parser = source.indexOf('JSON.parse(rawBody)');
+  const bodyRead = source.indexOf('readLimitedRequestBody(req)');
+
+  assert.ok(reader >= 0, 'bounded request-body reader must exist');
+  assert.ok(contentLengthGuard > reader, 'declared oversized bodies must be rejected before reading');
+  assert.ok(streamRead > contentLengthGuard, 'body must be consumed as a stream');
+  assert.ok(byteGuard > streamRead && byteGuard < parser, 'actual streamed bytes must be capped before JSON parsing');
+  assert.ok(bodyRead > 0 && bodyRead < parser, 'API must use the bounded reader before parsing JSON');
+  assert.doesNotMatch(source, /const rawBody = await req\.text\(\)/, 'unbounded req.text() must not be used');
+});

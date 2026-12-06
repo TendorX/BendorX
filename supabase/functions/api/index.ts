@@ -29,6 +29,50 @@ import { splitTelegramAdminReport } from "../_shared/telegram-message.js";
 // Кэш публичных превью Telegram на время жизни Edge Function instance.
 // Это снижает повторные обращения к Telegram; TTL ограничен 10 минутами.
 
+const MAX_REQUEST_BODY_BYTES = 20_000;
+
+// Ограничиваем тело во время чтения потока, а не после req.text(),
+// чтобы большой запрос не занимал память Edge Function целиком.
+async function readLimitedRequestBody(req: Request): Promise<string> {
+  const contentLength = req.headers.get("content-length");
+  if (contentLength && /^\d+$/.test(contentLength) && Number(contentLength) > MAX_REQUEST_BODY_BYTES) {
+    throw new ApiError(413, "Слишком большой запрос");
+  }
+
+  const reader = req.body?.getReader();
+  if (!reader) return "";
+
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (!value) continue;
+
+    totalBytes += value.byteLength;
+    if (totalBytes > MAX_REQUEST_BODY_BYTES) {
+      try {
+        await reader.cancel();
+      } catch {
+        // Ошибка отмены потока не должна менять ответ 413.
+      }
+      throw new ApiError(413, "Слишком большой запрос");
+    }
+
+    chunks.push(value);
+  }
+
+  const bodyBytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bodyBytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  return new TextDecoder().decode(bodyBytes);
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: HEADERS });
@@ -58,11 +102,7 @@ Deno.serve(async (req: Request) => {
       throw new ApiError(500, "Ошибка конфигурации сервера");
     }
 
-    const rawBody = await req.text();
-
-    if (rawBody.length > 20000) {
-      throw new ApiError(413, "Слишком большой запрос");
-    }
+    const rawBody = await readLimitedRequestBody(req);
 
     let body: any;
 
