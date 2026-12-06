@@ -15,7 +15,7 @@ test('surprise roulette automatically opens the selected Telegram community afte
   assert.match(hook, /winnerIndex = 35/);
   assert.match(hook, /setTimeout\(\(\) => \{[\s\S]*?phase: 'revealed'/);
   assert.match(hook, /surpriseState\.phase !== 'revealed'/);
-  assert.match(hook, /tg\?\.openTelegramLink\(link\)/);
+  assert.match(hook, /tg\.openTelegramLink\(link\)/);
   assert.match(hook, /surprisePopupRef\.current\.location\.replace\(link\)/);
   assert.match(hook, /setSurpriseState\(\{ phase: 'idle', item: null, preview: null \}\)/);
   assert.match(home, /onClick=\{startSurprise\}/);
