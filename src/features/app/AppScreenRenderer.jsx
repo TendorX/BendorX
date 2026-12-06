@@ -64,6 +64,7 @@ export default function AppScreenRenderer({ tab, state, data, actions }) {
     <CatalogPage
       PageHeader={PageHeader}
       categories={state.categories}
+      catalogTotals={state.catalogTotals}
       categoryCountLabel={data.categoryCountLabel}
       category={state.category}
       onSelectCategory={selectCatalogCategory}
