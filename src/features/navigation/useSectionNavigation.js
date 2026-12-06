@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 /** Переходы между главной и каталогом с единым сбросом фильтров. */
-export default function useSectionNavigation({ tab, query, catalogType, loadPublic, notify, setTab, setQuery, setCategory, setSort, setCatalogType }) {
+export default function useSectionNavigation({ tab, query, loadPublic, notify, setTab, setQuery, setCategory, setSort, setCatalogType }) {
   const previousTabRef = useRef(tab);
 
   const openHome = () => {
