@@ -156,10 +156,7 @@ export default function AppScreenRenderer({ tab, state, data, actions }) {
         actions.setTab('support');
       }}
       onOpenNotifications={() => actions.setTab('notifications')}
-      onOpenAdmin={() => {
-        actions.setTab('admin');
-        actions.loadAdmin().catch((error) => actions.notify(error.message));
-      }}
+      onOpenAdmin={() => actions.setTab('admin')}
       onOpenPublication={actions.openPublication}
       communityCardProps={communityCardProps}
     />

@@ -1,17 +1,17 @@
 # Bendor-X — журнал полного аудита и рефакторинга
 
-Обновлено: 1 декабря 2026
+Обновлено: 6 декабря 2026
 
 ## Рабочая база
 
 - Репозиторий: `TendorX/BendorX`
-- Production-ветка: `main`
-- Проверяемая ветка: `refactor/project-structure`
-- Pull request: [#3 — Рефакторинг архитектуры Bendor-X](https://github.com/TendorX/BendorX/pull/3)
-- Проверяемый commit: `47ee3e15c1c413d1d882a77a6a7980435045e3c3`
-- База `main` на момент сверки: ``86f78ddfa766448fd4675824e3e6960be007ef08`
+- Production-ветка: `main`; HEAD на контрольной точке: `a6438bf3d46091d5ffebdbf5b79c8ca988db5434`
+- Текущая проверяемая ветка: `fix/refactor-stability`; HEAD на контрольной точке: `09f6b0424c2aed0a9094b8aaaaa02bf20bfdda2e`
+- PR #6 — отдельный draft из `refactor/project-structure` в `main`; это не текущая рабочая ветка и не основание для автоматического переноса.
+- Сравнение `main...fix/refactor-stability` на 6 декабря 2026: diverged, 1201 commit ahead и 198 behind. Массовое объединение запрещено без отдельного плана и разрешения.
+- Последний CI для текущего HEAD: run `47642742032`, success по всем шагам.
 
-Изменения в этой ветке не опубликованы. `main`, production deployment и production database не изменялись.
+Работа продолжается только в `fix/refactor-stability`. `main`, production deployment, production database и Telegram webhook не изменяются без отдельного разрешения.
 
 ## Общий статус
 
@@ -77,20 +77,13 @@ GitHub Actions run `46715130069` для commit `47ee3e15c1c413d1d882a77a6a798043
 
 ## Текущая точка остановки и следующий конкретный шаг
 
-- Последний подтверждённый участок: AUDIT-012 атомарное уведомление о решении по жалобе — runtime pgTAP прошёл на чистой локальной БД, CI run `46836565313` для commit `0850d70f5c9849c684beb863371f25fd0613afde` завершился success.
-- Следующий SQL участок — support lifecycle. Добавлен `supabase/tests/support_workflows.test.sql` с 16 pgTAP assertions: создание обращения/первого сообщения, ответ сотрудника, resolved notification exactly-once, idempotency, reopen владельцем, ownership guard, пять активных обращений и отказ шестому. После двух итераций исправления quoting тест прошёл в CI run `46838073393` для commit `7f835a2162d918a2091f6e027fe6a3174ac423b6`; clean migrations и pgTAP step успешны.
-- Выполнена реальная замена двух основных frontend data-flow файлов:
-  - `src/features/app/useAppDataLoaders.js`: profile теперь загружается отдельно от optional edit history/support data через `Promise.allSettled`; сбой дополнительных данных не отменяет профиль. Данные moderation queue, stats и support admin также загружаются независимо.
-  - `src/features/app/useAppRefresh.js`: проверка Telegram subscription отделена от загрузки каталога/профиля; ошибка optional promotions больше не должна блокировать приложение, а ошибка данных после подтверждённого доступа не превращает пользователя в «не подписан».
-- Добавлены `tests/app-data-loader-isolation.test.js` и `tests/app-refresh-access-resilience.test.js`. Старый тест `app-refresh-access-reset.test.js` обновлён под формат многострочного dependency array. CI для промежуточного commit `96b64232fd310e62e1e87a807c4947fdfb4433ba` поймал только устаревшее regex-ожидание старого форматирования; тест обновлён в commit `8ba878af9bb3defa1a300ce518350881cc08ce1e`.
-- Актуальный PR #3: open/draft/not merged; head `8ba878af9bb3defa1a300ce518350881cc08ce1e`; base `main` `86f78ddfa766448fd4675824e3e6960be007ef08`. CI runs `46838269628` и `46838277861` для актуального head на момент этой записи ещё in_progress. Для head `97c0658` предыдущий unit test failure связан с прежним regex в `app-refresh-access-reset.test.js`, не с runtime-кодом; исправление теста уже в head `8ba878a`. Не считать актуальный CI зелёным до финального результата обоих jobs.
-- CI для code head `0057a6920b0ab6c5f51334512155b0e620889f23` завершился полностью успешно: run `46838472941` (push event) — production build, unit tests, Edge Functions type-check, local Supabase startup, clean migration reset, все pgTAP database regression tests и build output verification. Это включает новые frontend regression tests и 16 support SQL assertions. Дублирующий PR event для того же SHA ещё выполнялся, но успешный push run уже подтвердил полный pipeline.
-- При запуске двух событий push + pull_request одновременно выявлена инфраструктурная гонка: оба запуска пытались поднять Supabase на `54322`, один завершился `address already in use`. В `.github/workflows/refactor-check.yml` добавлен concurrency group по ветке с отменой устаревшего запуска. Commit `67197feceaaa8f3bd9be2722d926ea9a71c1d380`; push run отменён ожидаемо, PR run `46838753469` выполняется один. Текущий PR head `67197feceaaa8f3bd9be2722d926ea9a71c1d380`; base `86f78ddfa766448fd4675824e3e6960be007ef08`.
-- Следующий конкретный шаг: получить финальные результаты CI для `8ba878a`. Если unit и database regression tests зелёные, продолжить замену основного frontend lifecycle: открыть `src/features/app/useAppLifecycle.js`, сверить историю и эффекты с реальными callback dependencies, исправить подтверждённые stale-closure/повторные загрузки и добавить тесты. Затем проверить `src/app/App.jsx` как root coordinator и убрать оставшиеся чрезмерные prop bundles только там, где это не меняет порядок hooks и пользовательские сценарии.
-- Отдельная SQL задача AUDIT-016: migration drift rate-limit объектов. Не менять продуктовые лимиты и не вводить глобальный потолок голосов; один пользователь — один голос на сообщество, разные пользователи могут голосовать без глобального cap. До создания migration filename использовать штатную команду Supabase CLI в доступном локальном checkout; production migrations не запускать.
-- После frontend lifecycle продолжить полный SQL/RLS/ACL/SECURITY DEFINER, платежи/refunds/promotions, Storage и Telegram lifecycle. Платежи Telegram Stars и существующие бизнес-механики сохранять.
-- Не выполнено: ручной Telegram E2E, полный frontend/API/SQL/payment/storage audit, merge в `main` и production deploy. Merge/deploy требуют отдельного прямого разрешения пользователя.
-
+- Последняя контрольная точка: 6 декабря 2026, frontend lifecycle — устранение повторной загрузки административных данных.
+- Последний завершённый до изменений HEAD: `09f6b0424c2aed0a9094b8aaaaa02bf20bfdda2e`; его полный CI run `47642742032` завершился success.
+- Текущие изменения: `useAppLifecycle.js`, `useStaffManagement.js`, `AppScreenRenderer.jsx`, regression test и этот журнал аудита.
+- Ожидаемый следующий шаг: проверить unit suite и полный CI на новом commit SHA. Если CI зелёный — продолжить проверку остальных lifecycle effects и callback dependencies.
+- Ветка diverged относительно `main` (1201 ahead / 198 behind на момент сверки); не выполнять merge/rebase автоматически. PR #6 относится к другой ветке.
+- Не выполнено: ручной Telegram E2E, полный frontend/API/SQL/payment/storage audit, merge в `main` и production deploy.
+ 
 ## Следующие участки
 
 1. Завершить проверку frontend-декомпозиции: состояния, hooks, зависимости эффектов, обработка ошибок и все основные пользовательские сценарии.
@@ -403,3 +396,34 @@ Bendor-X уже работает. Цель — не переписывать в�
 - Последний известный успешный CI для HEAD `17c32854f0c850310562ddddeaf2a292fdc9bf97`: run `47639007459`. Состав проверок и ограничение (без подтверждённого ручного Telegram E2E) описаны в предыдущих записях и должны перепроверяться по GitHub при возобновлении.
 - Следующие действия после этого checkpoint: проверить актуальный HEAD и CI; затем составить/обновить карту функциональных модулей и выбрать один механизм для предметного аудита. Не продолжать случайные оптимизации, не связанные с выбранным механизмом.
 - Реальное ручное тестирование deployed app/Telegram не считать выполненным, пока нет отдельного подтверждения.
+
+
+## Контрольная точка — 6 декабря 2026: проверка и исправление повторной загрузки панели управления
+
+### Восстановление GitHub и CI
+- Проверена рабочая ветка `fix/refactor-stability`: HEAD до этого изменения — `09f6b0424c2aed0a9094b8aaaaa02bf20bfdda2e`.
+- Проверена `main`: HEAD — `a6438bf3d46091d5ffebdbf5b79c8ca988db5434`; изменений в `main` не выполнялось.
+- Сравнение `main...fix/refactor-stability` на момент проверки: ветка diverged, 1201 commit ahead и 198 behind. Не делать автоматический merge/rebase.
+- PR #6 открыт как draft, но его head — `refactor/project-structure`, а base — `main`. Это не текущая рабочая ветка.
+- GitHub Actions run `47642742032` для HEAD `09f6b0424c2aed0a9094b8aaaaa02bf20bfdda2e` завершился success: production build, unit tests, Deno Edge Function type-check, запуск локального Supabase, clean migration reset, pgTAP database tests и build output verification. Это не ручной Telegram E2E.
+
+### Проверенный путь загрузки панели
+- `src/features/app/useAppLifecycle.js` запускал `loadAdmin()` при каждом изменении `tab`, включая переходы на главную, каталог, рейтинг и профиль.
+- Для staff-аккаунта `loadAdmin()` запускает три базовых API-запроса (`queue`, `stats`, `support_admin_list`), а для ролей с управлением сообществами и продвижением — дополнительные `admin_list` и `loadPromotionAdmin()`.
+- Одновременно `src/features/app/AppScreenRenderer.jsx` при нажатии «Панель управления» из профиля вызывал `loadAdmin()` напрямую, а смена вкладки на `admin` запускала тот же loader в lifecycle effect. Это подтверждённый путь двойного запуска.
+- История Git подтверждает, что lifecycle effect уже корректировался для transition-scoped поведения; исправление сохраняет вызов loader при потере staff-доступа (инвалидация незавершённых запросов), но ограничивает обычную загрузку экраном `admin`.
+- `loadStaff` ранее был обычной функцией, созданной заново при каждом render. Он использовался в lifecycle effect без callback dependency. Переведён на `useCallback`, чтобы effect мог перечислять реальные зависимости без повторного запуска на каждом render.
+
+### Изменения в этом этапе
+- `useAppLifecycle.js`: обычная загрузка admin data выполняется при входе в `admin`; для не-staff аккаунта loader по-прежнему вызывается для инвалидирования старых запросов.
+- `useStaffManagement.js`: `loadStaff` стабилизирован через `useCallback`.
+- `AppScreenRenderer.jsx`: обработчик перехода из профиля теперь только меняет вкладку; загрузка централизована в lifecycle, устраняя второй параллельный вызов.
+- Добавлен regression test `tests/app-lifecycle-admin-loading.test.js` на lifecycle gating, единый источник загрузки при навигации и стабильность callback.
+- `docs/AUDIT.md`: добавлен AUDIT-019 с подтверждённой причиной и исправлением.
+
+### Проверки и ограничения
+- До изменений полный CI прошёл на `09f6b0424c2aed0a9094b8aaaaa02bf20bfdda2e`.
+- После изменений обязательны новый unit run и полный CI на новом commit SHA; до их завершения этот этап имеет статус `ИСПРАВЛЕНО В РАБОЧЕЙ ВЕТКЕ, НУЖНА ПРОВЕРКА`.
+- Ручная проверка в Telegram Mini App не выполнялась.
+- `main`, production database, production deployment, Telegram webhook и продуктовые правила не изменялись.
+- Следующий конкретный шаг: проверить результат CI нового HEAD; затем продолжить аудит остальных lifecycle effects и их callback dependencies, не меняя пользовательские сценарии.

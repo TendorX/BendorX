@@ -565,3 +565,18 @@ Read-only каталог production функций показал:
 Так один branch не запускает два конкурирующих локальных Supabase stack; при новом commit старый запуск отменяется, а проверяется актуальный head. Commit: `67197feceaaa8f3bd9be2722d926ea9a71c1d380`. Push event был отменён concurrency policy, PR run `46838753469` на момент записи выполнялся.
 
 Последний полный успешный pipeline до изменения workflow — run `46838472941` для commit `0057a6920b0ab6c5f51334512155b0e620889f23`: все этапы success, включая unit tests, Edge Functions type-check, clean local migration reset, pgTAP tests и build output verification. Этот commit включает замену `useAppDataLoaders.js` / `useAppRefresh.js` и новые regression tests.
+
+
+### AUDIT-019 — повторная загрузка административных данных при навигации (6 декабря 2026)
+
+**Статус: исправлено в рабочей ветке, требуется CI-проверка.**
+
+В `src/features/app/useAppLifecycle.js` эффект зависел от `tab` и безусловно запускал `loadAdmin()`. Для staff-аккаунта это приводило к повторной загрузке очереди, статистики и административных обращений при переходах между обычными вкладками. При входе в панель из профиля возникал дополнительный дубль: `AppScreenRenderer.jsx` запускал `loadAdmin()` напрямую, а lifecycle effect запускал его после смены вкладки на `admin`.
+
+Исправление:
+- штатная загрузка административных данных выполняется только при активной вкладке `admin`;
+- для аккаунтов без staff-доступа вызов loader сохранён, чтобы он инвалидировал незавершённые административные запросы после смены роли;
+- обработчик входа в админ-панель только меняет вкладку; загрузка централизована в lifecycle;
+- `loadStaff` стабилизирован через `useCallback`, чтобы lifecycle effect мог явно перечислять callback dependencies.
+
+Добавлен `tests/app-lifecycle-admin-loading.test.js`. После commit необходимо проверить весь CI. Этот regression test проверяет wiring и условия вызова по исходному коду; он не заменяет ручной Telegram E2E.

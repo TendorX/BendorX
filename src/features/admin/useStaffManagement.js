@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useCallback, useRef } from 'react';
 
 /** Поиск сотрудников, загрузка списка и изменение ролей персонала. */
 export default function useStaffManagement({
@@ -10,7 +10,7 @@ export default function useStaffManagement({
   const staffLoadingRequestIdRef = useRef(0);
   const staffRoleChangeInFlightRef = useRef(false);
 
-  const loadStaff = async () => {
+  const loadStaff = useCallback(async () => {
     const requestId = ++staffListRequestIdRef.current;
     if (!initData || me?.role !== 'master_admin') {
       staffSearchRequestIdRef.current += 1;
@@ -26,7 +26,7 @@ export default function useStaffManagement({
     } finally {
       if (loadingRequestId === staffLoadingRequestIdRef.current) setStaffLoading(false);
     }
-  };
+  }, [api, initData, me?.role, setStaffLoading, setStaffMembers]);
 
   const searchStaff = async () => {
     if (!initData || me?.role !== 'master_admin') {

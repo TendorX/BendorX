@@ -47,7 +47,11 @@ export default function useAppLifecycle({
   useEffect(() => {
     // Always notify the loader about role changes: it invalidates pending admin
     // requests when the current account no longer has staff permissions.
-    loadAdmin().catch((err) => notify(err.message));
+    // Staff data is only needed on the admin screen. Still call the loader for
+    // non-staff accounts so it invalidates any request started before a role change.
+    if (!isStaff || tab === 'admin') {
+      loadAdmin().catch((err) => notify(err.message));
+    }
     // Calling loadStaff for non-master accounts invalidates pending staff list/search
     // responses without issuing a privileged request.
     if (me?.role === 'master_admin' && tab === 'admin') {
@@ -55,7 +59,7 @@ export default function useAppLifecycle({
     } else if (me?.role !== 'master_admin') {
       loadStaff().catch((err) => notify(err.message));
     }
-  }, [me?.role, tab]);
+  }, [isStaff, me?.role, tab, loadAdmin, loadStaff, notify]);
 
   useEffect(() => {
     if (tab === 'rating') loadLeaderboard().catch((err) => notify(err.message));
