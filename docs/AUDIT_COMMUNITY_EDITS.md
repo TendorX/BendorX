@@ -1,6 +1,6 @@
 # Аудит редакций профиля сообщества
 
-**Дата проверки:** 1 декабря 2026  
+**Первоначальная production read-only проверка:** 1 декабря 2026  
 **Среда:** production Supabase, только read-only запросы; код обработчика проверен в ветке `refactor/project-structure`.
 
 ## Отправка редакции
@@ -43,3 +43,31 @@ Production-функция `tx_review_community_edit`:
 В проверенной реализации не обнаружено аналогичной гонки повторного решения для редакций профиля: SQL-функция блокирует целевые строки и проверяет ожидающий статус. Это отличается от отдельно описанной проблемы `tx_moderate` для новых заявок, где проверка актуального статуса и блокировка перед решением отсутствуют.
 
 Проверка production была только читающей. Данные, схема, привилегии и миграции не изменялись.
+
+## Повторная проверка рабочего workflow — 6 декабря 2026
+
+**Среда:** исходники и миграции в `fix/refactor-stability`; SQL regression suite запускается CI только на локальной чистой Supabase DB. Production не использовался для этих проверок.
+
+### Отправка владельцем
+
+- `useCommunityEditFlow` загружает актуальную карточку через `community_edit_detail` и заполняет форму полями title, description, website_url, kind, category_ids и avatar_path.
+- `submit_edit` отправляет эти поля на сервер. Handler проверяет 1–3 категории, соответствие kind, принадлежность нового avatar storage-пути владельцу и наличие загруженного файла.
+- `tx_submit_community_edit_with_changes` блокирует профиль и community row, проверяет статус/владельца/отсутствие другой pending revision, валидирует данные и атомарно сохраняет payload и audit_log. Возвращает точный `changed_fields` для отчёта модераторам.
+- Частичный уникальный индекс `community_edit_revisions_one_pending` остаётся дополнительной защитой от двух одновременных заявок на одно сообщество.
+
+### Очередь и решение
+
+- `tx_edit_queue_page` возвращает current и proposed snapshot, включая website_url; очередь скрывает архивированные сообщества.
+- Handler `moderate_edit` перед approval проверяет существование revision, поддерживаемый kind и категории; SQL `tx_review_community_edit` повторяет окончательную проверку внутри транзакции после блокировки revision/community/category rows.
+- Approval обновляет существующую строку community, поэтому ID и связанные голоса/избранное не теряются из-за пересоздания записи. Rejection не применяет payload и сохраняет опубликованный профиль.
+- SQL в той же транзакции меняет статус revision, пишет audit_log и создаёт внутреннее уведомление владельцу. Отдельные Telegram-сообщения владельцу и админской группе отправляются best-effort после RPC; ошибка Telegram-доставки логируется и не откатывает решение.
+- Административное редактирование блокируется с `TX409`, пока есть pending owner revision; повторное решение по уже обработанной revision блокируется с `TX006`.
+- Legacy payload: отсутствие ключа `avatar_path` или `website_url` сохраняет текущее значение; явный null остаётся командой очистить поле. Это закреплено миграциями и регрессионными тестами.
+
+### Проверки и ограничения
+
+- Unit test `tests/moderation-edit-legacy-diff.test.js` проверяет отчёт changed fields для legacy payload и различие между отсутствующим ключом и явным null.
+- pgTAP `community_edit_queue_website_url.test.sql` проверяет current/proposed website_url; `community_edit_legacy_avatar.test.sql` проверяет сохранение legacy avatar, явное удаление, блокировку admin edit и повторный approval.
+- Полный CI run `47656495997` завершился success: build, unit tests, Deno type-check, clean local migration reset, database regression suite и build output verification.
+- Не выполнялись ручной Telegram E2E и реальный двухсессионный DB concurrency stress test. `FOR UPDATE`/`FOR SHARE` и проверки повторного решения подтверждены кодом и транзакционными regression tests, но не выдаются за нагрузочный тест.
+- `main`, production database, Telegram webhook и deployment не изменялись.
