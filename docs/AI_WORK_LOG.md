@@ -9,15 +9,15 @@
 
 - Репозиторий: `TendorX/BendorX`.
 - Рабочая ветка: `fix/refactor-stability`.
-- Актуальный HEAD ветки перед продолжением AUDIT-027: `b30ea6078ad7aee7c3ca89f0e5735be798550599` (сверен через GitHub 6 декабря 2026). Предыдущий SHA `fa02e...` был промежуточным до записи ENV-001; при каждом возобновлении сверяй HEAD заново.
+- Актуальный HEAD ветки перед следующим этапом AUDIT-027: `286c20979a43e8645d694be6ba19f7917dbad3d3` (сверен через GitHub 6 декабря 2026).
 - Последний записанный этап аудита: **AUDIT-030 — статическая проверка Telegram Stars**. Его файлы и сценарии перечислены ниже в историческом журнале. Не повторять эту проверку без изменения файлов, нового CI-сбоя, конкретной жалобы или отдельного разрешения на E2E/concurrency.
 - Последний полный CI, подтверждённый журналом: run `47660199608`, success для code state до последующих документационных коммитов. Это не ручной Telegram E2E.
 - **Главная незакрытая задача: AUDIT-027.** Подтверждено: pending-жалоба на архивированное сообщество остаётся видна в `tx_report_queue_page`, но `tx_resolve_report` отклоняет её с `TX006`. Предложенное минимальное исправление: фильтровать `c.deleted_at is null` в report queue, сохранив саму жалобу; добавить pgTAP тест archive → hidden → restore → visible.
-- AUDIT-027 пока **заблокирован подготовкой корректной миграции**: в текущем контейнере повторно проверено отсутствие локального checkout Bendor-X, Supabase CLI и Docker (дополнительно: `git 2.47.3` доступен). Ранее попытка `git clone` завершилась DNS-ошибкой (`Could not resolve host: github.com`). Не придумывать timestamp миграции и не редактировать старые миграции через GitHub API. Для продолжения нужен доступный локальный checkout с Supabase CLI и Docker; затем `supabase migration new`, clean reset, pgTAP и полный CI.
+- AUDIT-027: локальный контейнер не имеет checkout/CLI/Docker, но найден безопасный альтернативный путь — существующий `.github/workflows/refactor-check.yml` запускается на `ubuntu-latest`, устанавливает Supabase CLI, поднимает локальный Supabase и выполняет `supabase db reset --local` и `supabase test db`. Run `47665128529` для commit `286c20979a43e8645d694be6ba19f7917dbad3d3` завершился `success`: build, unit tests, Deno checks, local Supabase start, clean migrations reset, pgTAP database tests и build output verification прошли. Production не используется. Следующий технический шаг — временно добавить в этот же workflow CLI-команду `supabase migration new` и загрузку пустого сгенерированного файла как artifact; затем использовать точное имя CLI-generated migration и убрать временный workflow instrumentation из итогового commit. Не придумывать timestamp.
 - **AUDIT-029** — отдельный потенциальный deadlock между resolve report и permanent purge из-за обратного порядка блокировок. Инцидент не воспроизведён; нужен двухсессионный concurrency test. Не менять порядок блокировок без такого теста.
 - Не менять `main`, production DB, Telegram webhook; не деплоить и не мержить без прямого разрешения пользователя.
 - Не начинать новый случайный аудит, пока не продвинут AUDIT-027 или пока не выяснено, что его блокер снят.
-- Текущий участок `В РАБОТЕ`: найти безопасный доступный способ выполнить AUDIT-027 в изолированной CI/remote среде без локального Docker/Supabase CLI; проверить только существующие GitHub Actions возможности, не запускать workflow и не менять миграции до подтверждения безопасной конфигурации.
+- Текущий участок `В РАБОТЕ`: получить timestamp и skeleton migration через `supabase migration new` на изолированном GitHub Actions runner; добавить SQL-фильтр и pgTAP archive → hidden → restore → visible; вернуть workflow к исходному виду и проверить итоговый commit полным CI.
 
 ## Как пользоваться документацией — без повторного чтения всего репозитория
 
@@ -835,3 +835,14 @@ AUDIT-027 остаётся единственной активной задач�
 - Прочитаны `AGENTS.md` и текущая точка единого журнала; возобновление без повторного чтения исторических аудитов.
 - Цель текущего участка: выяснить, можно ли использовать уже существующий GitHub Actions runner как локальную по смыслу среду с Supabase CLI и Docker, не затрагивая production.
 - До подтверждения workflow, его триггеров, секретов и target project никакие workflows не запускаются и миграции не меняются.
+
+
+### RESUME-002 — результат проверки CI и выбранный способ снять блокер
+
+- Проверен `.github/workflows/refactor-check.yml`: триггер только push в рабочие ветки и PR в `main`; runner `ubuntu-latest`; права `contents: read`; шаги включают Supabase CLI 3.5.0, `supabase start`, `supabase db reset --local`, `supabase test db`. Workflow не содержит deploy, production secrets или команд обращения к удалённому Supabase.
+- Run `47665128529` (commit `286c20979a43e8645d694be6ba19f7917dbad3d3`) завершён со статусом `success`.
+- Фактические успешные шаги: frontend build; `npm test`; Deno type-check Edge Functions; setup Supabase CLI; local Supabase start; clean local migration reset; `supabase test db`; build output checks.
+- Run `47665017191` для более раннего commit был `cancelled` из-за следующего push в той же concurrency group; это не ошибка тестов.
+- Источник миграции подтверждён: `supabase/migrations/20261206130000_moderation_queue_keyset_pagination.sql`, функция `public.tx_report_queue_page`; в CTE `page` есть `join public.communities c`, но отсутствует `and c.deleted_at is null`.
+- Уже подтверждённый минимальный scope остаётся прежним: добавить только фильтр архивированных сообществ в queue query, не удалять/не менять pending report; добавить pgTAP проверку archive → hidden → pending preserved → restore → visible.
+- Следующий шаг: использовать CI runner только для CLI-generated timestamp/skeleton (временная instrumentation с artifact), затем вернуть workflow без временных изменений; финальный commit содержит только migration, regression test и этот журнал. После этого полный clean CI должен пройти.
