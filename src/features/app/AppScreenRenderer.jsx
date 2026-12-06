@@ -27,9 +27,14 @@ export default function AppScreenRenderer({ tab, state, data, actions }) {
     votedIds: state.votedIds,
   };
 
-  const selectCatalogCategory = (nextCategory) => {
+  const selectCatalogCategory = (nextCategory, catalogType = 'communities') => {
     actions.setCategory(nextCategory);
-    actions.loadPublic({ query: state.query, category: nextCategory, sort: 'top' })
+    actions.loadPublic({
+      query: state.query,
+      category: nextCategory,
+      sort: 'top',
+      kind: catalogType === 'bots' ? 'bot' : 'community',
+    })
       .catch((error) => actions.notify(error.message));
     window.requestAnimationFrame(() => {
       document.getElementById('catalog-results')
@@ -72,12 +77,18 @@ export default function AppScreenRenderer({ tab, state, data, actions }) {
       categoryLabel={data.categoryLabel}
       query={state.query}
       onQueryChange={state.setQuery}
-      onSearchSubmit={(nextQuery) => (
-        actions.loadPublic({ query: nextQuery, category: state.category, sort: 'top' })
+      onSearchSubmit={(nextQuery, catalogType = 'communities') => (
+        actions.loadPublic({
+          query: nextQuery, category: state.category, sort: 'top',
+          kind: catalogType === 'bots' ? 'bot' : 'community',
+        })
           .catch((error) => actions.notify(error.message))
       )}
-      onSearchClick={() => (
-        actions.loadPublic({ query: state.query, category: state.category, sort: 'top' })
+      onSearchClick={(catalogType = 'communities') => (
+        actions.loadPublic({
+          query: state.query, category: state.category, sort: 'top',
+          kind: catalogType === 'bots' ? 'bot' : 'community',
+        })
           .catch((error) => actions.notify(error.message))
       )}
       filtered={data.filtered}
