@@ -215,3 +215,6 @@
 @media(max-width:560px){.admin-insights-panel{padding:12px}.admin-detail-actions button{min-height:40px}}
 
 
+
+
+.queue-edit-website{display:block;margin:7px 0;color:#9fb6d7;font-size:10px;line-height:1.5;overflow-wrap:anywhere}.queue-edit-website a{color:inherit;text-decoration:underline;text-underline-offset:2px}
