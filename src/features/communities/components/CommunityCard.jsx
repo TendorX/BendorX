@@ -1,17 +1,24 @@
 import { Flame, ThumbsUp } from 'lucide-react';
 import { CARD_THEMES } from '../../../config/appConfig.js';
-import { fmt } from '../../../utils/telegram.js';
+import { fmt } from '../../../utils/format.js';
 
 export default function CommunityCard({
   item, compact = false, badge = '', featured = false,
-  avatarUrl, categoryNames, openCommunity, openTelegram,
-  changeVote, voteNoticeIds, votedIds
+  avatarUrl = () => '',
+  categoryNames = () => '',
+  openCommunity = () => {},
+  openTelegram = () => {},
+  changeVote = () => {},
+  voteNoticeIds = new Set(),
+  votedIds = new Set(),
 }) {
+  const imageUrl = avatarUrl(item);
+
   return (
-    <article className={`community-card ${compact ? 'compact' : ''} ${featured ? 'featured-promotion-card' : ''} card-theme-${CARD_THEMES.some((theme) => theme.id === item.card_theme) ? item.card_theme : 'default'} ${item.card_emoji ? 'has-card-emoji' : ''} ${avatarUrl(item) ? 'community-card-art' : ''}`} style={avatarUrl(item) ? {'--community-art': `url("${avatarUrl(item)}")`} : undefined}>
+    <article className={`community-card ${compact ? 'compact' : ''} ${featured ? 'featured-promotion-card' : ''} card-theme-${CARD_THEMES.some((theme) => theme.id === item.card_theme) ? item.card_theme : 'default'} ${item.card_emoji ? 'has-card-emoji' : ''} ${imageUrl ? 'community-card-art' : ''}`} style={imageUrl ? {'--community-art': `url("${imageUrl}")`} : undefined}>
           {item.card_emoji && <div className="community-emoji-pattern" aria-hidden="true">{Array.from({length:12},(_,i)=><span key={i} className={`emoji-mark emoji-mark-${i+1}`}>{item.card_emoji}</span>)}</div>}
           <button className="community-main" onClick={() => featured ? openCommunity(item) : item.is_external_promotion ? openTelegram(item.link || item.username) : openCommunity(item)}>
-            {avatarUrl(item) ? <img className="avatar" src={avatarUrl(item)} alt="" /> : <div className="avatar fallback">{(item.title || '?').slice(0, 1).toUpperCase()}</div>}
+            {imageUrl ? <img className="avatar" src={imageUrl} alt="" /> : <div className="avatar fallback">{(item.title || '?').slice(0, 1).toUpperCase()}</div>}
             <span className="community-copy">
               <strong>{item.title}</strong>
               {badge && <span className="community-card-badge">{badge}</span>}
