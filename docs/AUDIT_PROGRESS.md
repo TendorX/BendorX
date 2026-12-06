@@ -6,10 +6,10 @@
 
 - Репозиторий: `TendorX/BendorX`
 - Production-ветка: `main`; HEAD на 6 декабря 2026: `a6438bf3d46091d5ffebdbf5b79c8ca988db5434`
-- Текущая проверяемая ветка: `fix/refactor-stability`; последний проверенный code HEAD: `fa69ecc87eb255a4dc93e2efd240377cb30d1634`; CI run `47646510914` завершился success.
-- Сравнение `main...fix/refactor-stability`: diverged, 1209 commit ahead и 198 behind (актуальная сверка 6 декабря 2026). Массовый merge/rebase запрещён без отдельного плана и разрешения.
+- Текущая проверяемая ветка: `fix/refactor-stability`; последний проверенный code HEAD: `297ed78ea9a47afb52306bd546f518345de18c69`; полный CI run `47648749995` завершился success.
+- Сравнение `main...fix/refactor-stability`: diverged, 1228 commits ahead и 198 behind (актуальная сверка 6 декабря 2026). Массовый merge/rebase запрещён без отдельного плана и разрешения.
 - PR #6 — отдельный draft из `refactor/project-structure` в `main`; он не является PR текущей рабочей ветки.
-- Последний завершённый полный CI: run `47646510914` для HEAD `fa69ecc87eb255a4dc93e2efd240377cb30d1634`, conclusion `success`. Первый вариант migration остановился в run `47646240513` на return-shape mismatch; исправленная migration прошла clean reset и pgTAP.
+- Последний завершённый полный CI: run `47648749995` для code HEAD `297ed78ea9a47afb52306bd546f518345de18c69`, conclusion `success`. Предыдущий run `47648648750` упал только на старом статическом тесте, ожидавшем прежнее выражение `p_kind`; вызов RPC сохранён в исходном контракте, после чего полный CI прошёл.
 
 Работа продолжается только в `fix/refactor-stability`. `main`, production deployment, production database и Telegram webhook не изменяются без отдельного разрешения.
 
@@ -24,7 +24,7 @@
 | Инвентаризация репозитория и стека | Проверено | React 18, Vite, Supabase Edge Functions/Postgres, Telegram Bot API/WebApp |
 | Frontend — разбиение монолитного App | Структурно выполнено; логический аудит в работе | Проверяется сохранение поведения в новых hooks/components |
 | Frontend — навигация и жизненный цикл | Частично проверено | Сверены ключевые lifecycle hooks с исходным App; нужен полный сценарный проход |
-| Frontend — сообщества, каталог, поиск, голосование, избранное | В работе | Нужны проверки цепочек UI → API → RPC и регрессионные сценарии |
+| Frontend — сообщества, каталог, поиск, голосование, избранное | Частично проверено | Уникальные счётчики и разделение типов исправлены; проверить серверный kind-фильтр до лимита 1000 и pending edit approval |
 | Frontend — модерация, поддержка, профиль, уведомления | Не завершено | Проверить переходы, состояния загрузки, ошибки и права |
 | Frontend — реклама и платежный UI | Не завершено | Сохранить действующие пользовательские сценарии и контракты |
 | CSS и визуальная регрессия | Частично проверено | Разбиение файлов сравнивалось по содержимому; визуальный E2E в Telegram не выполнен |
@@ -34,23 +34,25 @@
 | История SQL migrations | Локальная чистая установка проверена; production ledger ранее сверялся read-only | Не применять production migrations; отдельно проверять legacy-файлы и порядок |
 | Платежи, ledger, refunds, outbox | Частично проверено | Не менять подтверждённо работающую логику без доказанной причины |
 | Storage и загрузка изображений | Частично проверено | Остались проверки валидации содержимого и очистки orphan-файлов |
-| Тесты и CI | Проверено для HEAD `fa69ecc87eb255a4dc93e2efd240377cb30d1634` | Полный build/unit/type-check/clean migration reset/pgTAP/build output прошли; Telegram E2E отдельно не выполнялся |
+| Тесты и CI | Проверено для HEAD `297ed78ea9a47afb52306bd546f518345de18c69` | Полный build, 175 unit tests, Deno check, clean migration reset, pgTAP и build output прошли; Telegram E2E отдельно не выполнялся |
 | Production Telegram E2E | Не выполнено | Требуется ручная проверка в реальном Mini App и с реальным ботом |
 
 ## Проверки последнего завершённого CI
 
-GitHub Actions run `47646510914` для commit `fa69ecc87eb255a4dc93e2efd240377cb30d1634` завершился успешно.
+GitHub Actions run `47648749995` для code commit `297ed78ea9a47afb52306bd546f518345de18c69` завершился `success`.
 
 Подтверждены шаги:
 - production build;
-- unit tests;
-- type-check Supabase Edge Functions;
+- unit tests: **175 passed, 0 failed**;
+- Deno type-check для Supabase Edge Functions;
 - запуск локального Supabase;
-- применение всех миграций к чистой локальной базе, включая `20261206140000_fix_catalog_username_search.sql`;
-- database regression tests (pgTAP), включая `supabase/tests/catalog_search.test.sql`;
+- применение всех tracked migrations к чистой локальной базе;
+- database regression tests (pgTAP), включая `supabase/tests/catalog_search.test.sql` и новый `supabase/tests/leaderboard.test.sql`;
 - проверка build output.
 
-Отдельно подтверждено, что SQL regression suite завершился с `All tests successful / Result: PASS`, а файл `catalog_search.test.sql` отмечен как `ok`.
+В логах CI: `leaderboard.test.sql ... ok`, `All tests successful`, `Result: PASS`.
+
+Предыдущий run `47648648750` выявил только несовместимость нового имени переменной с существующим статическим тестом API-контракта. Вызов RPC оставлен с исходным `p_kind: cleanText(body.kind, 12)`; повторный полный CI прошёл.
 
 Это CI локальной тестовой среды. Он не подтверждает поведение в реальном Telegram и не означает, что production изменялся. Production migrations не запускались.
 
@@ -80,11 +82,14 @@ GitHub Actions run `47646510914` для commit `fa69ecc87eb255a4dc93e2efd240377c
 
 ## Текущая точка остановки и следующий конкретный шаг
 
-- Последний завершённый этап: исправлен поиск сообществ по Telegram username. Code HEAD `fa69ecc87eb255a4dc93e2efd240377cb30d1634`; полный CI run `47646510914` завершился success.
-- CI подтвердил build, все unit tests, Deno type-check, clean local migration reset, pgTAP и build output. `supabase/tests/catalog_search.test.sql` прошёл; проверены typo search, `@username`, partial username и исключение hidden/soft-deleted записей.
-- Первый вариант migration в run `47646240513` не совпал с текущим return shape `tx_catalog`; migration была приведена к контракту из `20261205080435_fix_telegram_bot_kind_validation.sql`, включая `kind` и multi-category `category_ids`. Исправленный вариант прошёл полный CI.
-- Следующий конкретный этап: проверить цепочку каталога и рейтинга — локальный фильтр ботов/сообществ и категорий в `CatalogPage.jsx`, клиентские параметры `useCatalogData.loadPublic/loadLeaderboard`, затем SQL `tx_leaderboard` (фильтр kind/period/metric, исключение soft-deleted и корректность сортировки).
-- Ветка diverged относительно `main` (1208 ahead / 198 behind); не выполнять merge/rebase автоматически. PR #6 относится к другой ветке.
+- Последний завершённый этап: аудит каталога и рейтинга. Code HEAD `297ed78ea9a47afb52306bd546f518345de18c69`; полный CI run `47648749995` завершился success.
+- Исправлен общий счётчик каталога: вместо суммы счётчиков категорий он считает уникальные записи по ID из глобального ответа `tx_catalog`. Это убирает двойной/тройной учёт сообществ с несколькими категориями. Текущий RPC ограничен 1000 строками, поэтому счётчик отражает загруженный набор.
+- Добавлена серверная проверка соответствия типа и категорий при создании публикации, редактировании владельцем и административном редактировании. Категории ботов должны иметь slug с префиксом `bot-`; неактивные/несуществующие и категории другого типа отклоняются. Добавлены unit-тесты.
+- Проверена цепочка рейтинга: UI передаёт тип, метрику и период; SQL исключает soft-deleted записи и разделяет ботов/сообщества. Новый pgTAP test покрывает типы, валидные/невалидные голоса, переходы и периоды all/7d/30d.
+- Зафиксирован риск масштаба: `CatalogPage.jsx` фильтрует `kind` на клиенте уже после `tx_catalog` с `p_limit: 1000`. Если суммарный каталог превысит 1000 записей, один тип может получить неполный список. Следующий конкретный шаг — проверить этот лимит и подготовить серверный `p_kind` фильтр через новую forward migration, созданную штатным Supabase CLI. Уже применённые migrations не переписывать.
+- Дополнительный следующий шаг после этого: проверить, что старые ожидающие moderation edits не могут применить категорию другого типа при утверждении.
+- Ветка diverged относительно `main` (1228 ahead / 198 behind); не выполнять merge/rebase автоматически. PR #6 относится к другой ветке.
+- Снежный overlay из актуальной `main` зафиксирован как защищённая функциональность в `AGENTS.md`, `docs/AUDIT_PROGRESS.md` и `docs/AUDIT.md`; его компонент и подключение нужно восстановить/сохранить при финальном переносе рефакторинга.
 - Не выполнено: ручной Telegram E2E, полный frontend/API/SQL/payment/storage audit, merge в `main` и production deploy.
 
 ## Следующие участки
