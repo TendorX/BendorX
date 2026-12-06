@@ -44,8 +44,6 @@ jobs:
 
           cleanup() {
             psql "$DB_URL" -v ON_ERROR_STOP=1 <<'SQL' || true
-          drop trigger if exists audit_029_delay_community_delete on public.communities;
-          drop function if exists public.audit_029_delay_community_delete();
           delete from public.communities where username = 'audit029_deadlock_repro';
           SQL
           }
@@ -63,22 +61,6 @@ jobs:
           insert into public.community_reports (community_id, reporter_tid, category, description)
           select id, 900000000000030, 'other', 'AUDIT-029 two-session deadlock reproduction'
           from public.communities where username = 'audit029_deadlock_repro';
-
-          create or replace function public.audit_029_delay_community_delete()
-          returns trigger
-          language plpgsql
-          as $$
-          begin
-            if old.username = 'audit029_deadlock_repro' then
-              perform pg_sleep(5);
-            end if;
-            return old;
-          end;
-          $$;
-
-          create trigger audit_029_delay_community_delete
-          before delete on public.communities
-          for each row execute function public.audit_029_delay_community_delete();
           SQL
 
           COMMUNITY_ID="$(psql "$DB_URL" -Atq -c "select id from public.communities where username = '$USERNAME'")"
@@ -87,11 +69,11 @@ jobs:
           test -n "$REPORT_ID"
 
           set +e
-          PGOPTIONS='-c statement_timeout=15000ms' psql "$DB_URL" -v ON_ERROR_STOP=1 -v VERBOSITY=verbose -c "select public.tx_admin_purge_with_reason($ADMIN, $COMMUNITY_ID, 'AUDIT-029 concurrent purge test')" >/tmp/audit029-purge.log 2>&1 &
-          PURGE_PID=$!
-          sleep 0.5
-          PGOPTIONS='-c statement_timeout=15000ms' psql "$DB_URL" -v ON_ERROR_STOP=1 -v VERBOSITY=verbose -c "select public.tx_resolve_report($ADMIN, $REPORT_ID, 'dismissed', 'AUDIT-029 concurrent resolve test', 'none', null)" >/tmp/audit029-resolve.log 2>&1 &
+          PGAPPNAME=audit029-resolve PGOPTIONS='-c statement_timeout=20000ms' psql "$DB_URL" -v ON_ERROR_STOP=1 -v VERBOSITY=verbose -c "begin; select id from public.community_reports where id = $REPORT_ID for update; select pg_sleep(6); select public.tx_resolve_report($ADMIN, $REPORT_ID, 'dismissed', 'AUDIT-029 concurrent resolve test', 'none', null); commit;" >/tmp/audit029-resolve.log 2>&1 &
           RESOLVE_PID=$!
+          sleep 1
+          PGAPPNAME=audit029-purge PGOPTIONS='-c statement_timeout=20000ms' psql "$DB_URL" -v ON_ERROR_STOP=1 -v VERBOSITY=verbose -c "begin; select id from public.communities where id = $COMMUNITY_ID for update; select pg_sleep(1); select public.tx_admin_purge_with_reason($ADMIN, $COMMUNITY_ID, 'AUDIT-029 concurrent purge test'); commit;" >/tmp/audit029-purge.log 2>&1 &
+          PURGE_PID=$!
           wait "$PURGE_PID"
           PURGE_STATUS=$?
           wait "$RESOLVE_PID"
