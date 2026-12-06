@@ -9,7 +9,7 @@
 
 - Репозиторий: `TendorX/BendorX`.
 - Рабочая ветка: `fix/refactor-stability`.
-- Актуальный HEAD ветки перед генерацией CLI migration: `a1f931c06446a02901639ec1f3a24f1bdcbb3a83` (сверен через GitHub 6 декабря 2026).
+- Актуальный HEAD ветки перед одноразовым запуском CLI generator: `9ed5b8f5c530cde811ad52eabf8112e524abfde8` (сверен через GitHub 6 декабря 2026).
 - Последний записанный этап аудита: **AUDIT-030 — статическая проверка Telegram Stars**. Его файлы и сценарии перечислены ниже в историческом журнале. Не повторять эту проверку без изменения файлов, нового CI-сбоя, конкретной жалобы или отдельного разрешения на E2E/concurrency.
 - Последний полный CI: run `47665128529`, success на commit `286c20979a43e8645d694be6ba19f7917dbad3d3`; сборка, unit, Edge Functions, clean local Supabase reset и pgTAP прошли. Это не ручной Telegram E2E.
 - **Главная незакрытая задача: AUDIT-027.** Подтверждено: pending-жалоба на архивированное сообщество остаётся видна в `tx_report_queue_page`, но `tx_resolve_report` отклоняет её с `TX006`. Предложенное минимальное исправление: фильтровать `c.deleted_at is null` в report queue, сохранив саму жалобу; добавить pgTAP тест archive → hidden → restore → visible.
@@ -855,3 +855,6 @@ AUDIT-027 остаётся единственной активной задач�
 - Этот workflow — временный инструмент только для получения CLI-generated filename; он будет удалён в итоговом commit вместе с внесением миграции и regression test. Основной `refactor-check.yml` не меняется.
 - Ветка содержит более поздние по timestamp миграции `20261206160000`, `20261206170000`, `20261206171000`; проверено, что они меняют соответственно `tx_review_community_edit`, `tx_edit_queue_page` и `tx_review_community_edit`, а не `tx_report_queue_page`. Поэтому CLI timestamp, сгенерированный после `20261206130000`, может быть применён до этих независимых edit-queue migrations без изменения их порядка/поведения. После генерации проверить фактический timestamp и расположение в цепочке.
 - Следующий шаг: дождаться только этого одноразового artifact, извлечь CLI-generated skeleton, добавить минимальный `c.deleted_at is null` в новую миграцию и pgTAP archive → hidden → pending preserved → restore → visible. Удалить временный workflow в том же итоговом изменении; затем проверить полный clean CI.
+
+
+- Техническая отметка: временный workflow добавлен commit `9ed5b8f5c530cde811ad52eabf8112e524abfde8`. Его job намеренно запускается только при наличии маркера `[audit-027-generate]` в сообщении push-коммита; следующий небольшой commit журнала содержит этот маркер и запускает ровно одноразовую генерацию. Само добавление workflow без маркера не запускает job.
