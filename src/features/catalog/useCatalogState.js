@@ -14,6 +14,7 @@ export default function useCatalogState() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
   const [sort, setSort] = useState('top');
+  const [catalogType, setCatalogType] = useState('communities');
 
   return {
     categories, setCategories,
@@ -28,5 +29,6 @@ export default function useCatalogState() {
     query, setQuery,
     category, setCategory,
     sort, setSort,
+    catalogType, setCatalogType,
   };
 }
