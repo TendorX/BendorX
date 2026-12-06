@@ -9,15 +9,15 @@
 
 - Репозиторий: `TendorX/BendorX`.
 - Рабочая ветка: `fix/refactor-stability`.
-- Code HEAD AUDIT-027: `df99a47f1d6dc6f6c755e4de17683509a18af865` (сверен через GitHub 6 декабря 2026); последующая запись журнала меняет только документацию.
+- Последний проверенный branch HEAD: `814514ddb4a80a3e8d44ff63e7847c9fd4839f79` (сверен через GitHub 6 декабря 2026); code commit AUDIT-027 — `df99a47f1d6dc6f6c755e4de17683509a18af865`.
 - Последний записанный этап аудита: **AUDIT-030 — статическая проверка Telegram Stars**. Его файлы и сценарии перечислены ниже в историческом журнале. Не повторять эту проверку без изменения файлов, нового CI-сбоя, конкретной жалобы или отдельного разрешения на E2E/concurrency.
-- Последний полный CI: run `47665128529`, success на commit `286c20979a43e8645d694be6ba19f7917dbad3d3`; сборка, unit, Edge Functions, clean local Supabase reset и pgTAP прошли. Это не ручной Telegram E2E.
-- **Главная незакрытая задача: AUDIT-027.** Подтверждено: pending-жалоба на архивированное сообщество остаётся видна в `tx_report_queue_page`, но `tx_resolve_report` отклоняет её с `TX006`. Предложенное минимальное исправление: фильтровать `c.deleted_at is null` в report queue, сохранив саму жалобу; добавить pgTAP тест archive → hidden → restore → visible.
+- Последний полный CI: run `47665707369`, success на branch commit `814514ddb4a80a3e8d44ff63e7847c9fd4839f79`; build, unit, Deno checks, local Supabase start, clean reset, 14 pgTAP files / 131 assertions и build output verification прошли. Это не ручной Telegram E2E.
+- **AUDIT-027 — ПРОВЕРЕНО.** В `tx_report_queue_page` добавлен `c.deleted_at is null` до сортировки/лимита; pending-жалоба сохраняется при архивировании и снова появляется после восстановления. Regression `report_queue_archived_community.test.sql` прошёл в CI. История и детали ниже.
 - AUDIT-027: блокер локальной среды снят через изолированный GitHub Actions runner. Baseline run `47665128529` прошёл полностью; временный generator run `47665585961` также завершился `success` и создал migration skeleton штатной командой Supabase CLI 3.5.0. CLI-generated filename: `20261206151335_audit_027_hide_archived_reports_from_queue.sql`; timestamp подтверждён артефактом, не придуман вручную. Он идёт после источника функции `20261206130000` и перед независимыми edit-queue migrations `20261206160000`/`170000`/`171000`. В текущем итоговом изменении добавляются только фильтр `c.deleted_at is null` в report queue и pgTAP archive → hidden → pending preserved → restore → visible. Временный workflow generator удаляется в этом же commit.
 - **AUDIT-029** — отдельный потенциальный deadlock между resolve report и permanent purge из-за обратного порядка блокировок. Инцидент не воспроизведён; нужен двухсессионный concurrency test. Не менять порядок блокировок без такого теста.
 - Не менять `main`, production DB, Telegram webhook; не деплоить и не мержить без прямого разрешения пользователя.
 - Не начинать новый случайный аудит, пока не продвинут AUDIT-027 или пока не выяснено, что его блокер снят.
-- Текущий участок `ИСПРАВЛЕНО, НУЖНА ПРОВЕРКА`: новая migration и pgTAP regression добавлены в `fix/refactor-stability`; временный generator workflow удалён. Следующий шаг — дождаться полного CI для итогового code commit и проверить, что все 7 pgTAP assertions проходят.
+- Текущий участок: AUDIT-027 закрыт после полного успешного CI. Следующая открытая задача — AUDIT-029: проверить потенциальный deadlock между `tx_resolve_report` и `tx_admin_purge_with_reason` двухсессионным concurrency-тестом. Не менять lock order без воспроизведения.
 
 ## Как пользоваться документацией — без повторного чтения всего репозитория
 
@@ -888,3 +888,14 @@ AUDIT-027 остаётся единственной активной задач�
 
 
 - После атомарного code+docs commit `df99a47f1d6dc6f6c755e4de17683509a18af865` повторно проверены через GitHub обе новые SQL-страницы и diff: миграция содержит ровно требуемый фильтр в CTE до `limit`; тест содержит `plan(7)` и все семь archive/restore assertions. Временный `.github/workflows/audit-027-generate-migration.yml` удалён; основной CI workflow восстановлен без изменений. Следующий commit этого журнала только фиксирует checkpoint и инициирует полный CI для того же code tree.
+
+
+### AUDIT-027 — результат полной проверки
+
+- Итоговый CI run `47665707369` завершился `success` на branch commit `814514ddb4a80a3e8d44ff63e7847c9fd4839f79` (кодовое изменение находится в `df99a47f1d6dc6f6c755e4de17683509a18af865`).
+- Успешны все шаги: frontend build, `npm test`, Deno Edge Function checks, setup Supabase CLI, local Supabase start, `supabase db reset --local`, `supabase test db`, build output checks.
+- Лог `supabase test db`: `Files=14, Tests=131`, `Result: PASS`; новый `supabase/tests/report_queue_archived_community.test.sql` отмечен `ok`.
+- Новая миграция применена в чистой локальной базе; migration ordering подтверждён reset.
+- Временный генератор удалён; `refactor-check.yml` не менялся.
+- Ограничение: ручной Telegram admin UI/E2E не выполнялся. Production, `main`, webhook и deploy не затрагивались.
+- AUDIT-027 помечен `ПРОВЕРЕНО` в пределах SQL/RPC regression. Следующий отдельный риск — AUDIT-029; требуется отдельное воспроизведение concurrency, прежде чем менять lock order.
