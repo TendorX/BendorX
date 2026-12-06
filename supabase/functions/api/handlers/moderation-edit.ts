@@ -58,12 +58,20 @@ export async function handleModerationEditAction(
         if (!proposedEdit) {
           throw new ApiError(409, "Редакция уже обработана или не найдена. Обнови очередь.");
         }
-        const categories = Array.isArray(proposedEdit.category_ids)
-          ? [...new Set(proposedEdit.category_ids.map((value: unknown) => positiveInteger(value)).filter(Boolean))]
+        const rawCategoryIds = Array.isArray(proposedEdit.category_ids)
+          ? proposedEdit.category_ids.map((value: unknown) => positiveInteger(value)).filter(Boolean)
           : [];
-        const proposedKind = cleanText(proposedEdit.kind, 12);
-        if (categories.length < 1 || categories.length > 3) {
-          throw new ApiError(409, "В редакции некорректный набор категорий. Попроси владельца отправить изменения повторно.");
+        const categories = rawCategoryIds as number[];
+        const proposedKind = cleanText(proposedEdit.kind, 12).toLowerCase();
+        if (
+          !["channel", "group", "supergroup", "bot"].includes(proposedKind) ||
+          !Array.isArray(proposedEdit.category_ids) ||
+          rawCategoryIds.length !== proposedEdit.category_ids.length ||
+          new Set(categories).size !== categories.length ||
+          categories.length < 1 ||
+          categories.length > 3
+        ) {
+          throw new ApiError(409, "В редакции некорректный тип или набор категорий. Попроси владельца отправить изменения повторно.");
         }
         const categoryValidation = await validateCategoryKind(db, categories, proposedKind);
         if (categoryValidation.error) {
