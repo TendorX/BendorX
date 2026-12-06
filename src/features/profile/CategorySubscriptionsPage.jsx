@@ -8,6 +8,9 @@ export default function CategorySubscriptionsPage({ PageHeader, initData, catego
   const [botIds, setBotIds] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const categoriesReady = Array.isArray(categories) && categories.length > 0;
+  const canEdit = !loading && !saving && !loadError && categoriesReady;
 
   const communityCategories = useMemo(
     () => categories.filter((item) => !String(item.slug || '').startsWith('bot-')),
@@ -22,19 +25,30 @@ export default function CategorySubscriptionsPage({ PageHeader, initData, catego
 
   useEffect(() => {
     let active = true;
-    if (!initData) { setLoading(false); return; }
+    if (!initData) {
+      setLoading(false);
+      setLoadError(false);
+      return;
+    }
+    setLoading(true);
+    setLoadError(false);
     api('category_subscriptions_get')
       .then((result) => {
         if (!active) return;
         setCommunityIds((result?.communities || []).map(Number));
         setBotIds((result?.bots || []).map(Number));
       })
-      .catch((error) => notify(error.message || 'Не удалось загрузить подписки.'))
+      .catch((error) => {
+        if (!active) return;
+        setLoadError(true);
+        notify(error.message || 'Не удалось загрузить подписки.');
+      })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [initData, api, notify]);
 
   const toggleCategory = (id) => {
+    if (!canEdit) return;
     const numericId = Number(id);
     const setter = type === 'bots' ? setBotIds : setCommunityIds;
     setter((current) => current.includes(numericId)
@@ -43,7 +57,7 @@ export default function CategorySubscriptionsPage({ PageHeader, initData, catego
   };
 
   const save = async () => {
-    if (saving) return;
+    if (!canEdit) return;
     setSaving(true);
     try {
       await api('category_subscriptions_save', {
@@ -68,8 +82,8 @@ export default function CategorySubscriptionsPage({ PageHeader, initData, catego
             <span>Уведомления приходят в личные сообщения от бота после одобрения новой публикации модератором.</span>
           </div>
           <div className="category-subscription-tabs" role="tablist" aria-label="Тип публикаций">
-            <button type="button" className={type === 'communities' ? 'active' : ''} onClick={() => setType('communities')}><Users size={17}/>Каналы и чаты</button>
-            <button type="button" className={type === 'bots' ? 'active' : ''} onClick={() => setType('bots')}><Bot size={17}/>Боты</button>
+            <button type="button" className={type === 'communities' ? 'active' : ''} onClick={() => setType('communities')} disabled={!canEdit}><Users size={17}/>Каналы и чаты</button>
+            <button type="button" className={type === 'bots' ? 'active' : ''} onClick={() => setType('bots')} disabled={!canEdit}><Bot size={17}/>Боты</button>
           </div>
           <div className="category-subscription-heading">
             <div><b>{type === 'bots' ? 'Категории ботов' : 'Категории каналов и чатов'}</b><small>Выбрано: {selectedIds.length}</small></div>
@@ -77,12 +91,16 @@ export default function CategorySubscriptionsPage({ PageHeader, initData, catego
           </div>
           {loading ? (
             <div className="category-subscription-loading"><LoaderCircle size={20}/>Загружаем подписки…</div>
+          ) : loadError ? (
+            <p className="category-subscription-empty">Не удалось загрузить сохранённые подписки. Обновите страницу перед сохранением.</p>
+          ) : !categoriesReady ? (
+            <p className="category-subscription-empty">Не удалось загрузить список категорий. Обновите страницу перед сохранением.</p>
           ) : activeCategories.length ? (
             <div className="category-subscription-list">
               {activeCategories.map((item) => {
                 const checked = selectedIds.includes(Number(item.id));
                 return (
-                  <button type="button" key={item.id} className={`category-subscription-item ${checked ? 'selected' : ''}`} aria-pressed={checked} onClick={() => toggleCategory(item.id)}>
+                  <button type="button" key={item.id} className={`category-subscription-item ${checked ? 'selected' : ''}`} aria-pressed={checked} onClick={() => toggleCategory(item.id)} disabled={!canEdit}>
                     <span className="category-subscription-icon">{item.icon || (type === 'bots' ? '🤖' : '✦')}</span>
                     <span className="category-subscription-copy"><b>{item.title}</b><small>{type === 'bots' ? 'Новые боты' : 'Новые каналы и чаты'}</small></span>
                     <span className="category-subscription-check">{checked && <Check size={15}/>}</span>
@@ -91,7 +109,7 @@ export default function CategorySubscriptionsPage({ PageHeader, initData, catego
               })}
             </div>
           ) : <p className="category-subscription-empty">В этой группе пока нет категорий.</p>}
-          <button type="button" className="primary-button category-subscription-save" onClick={save} disabled={loading || saving}>
+          <button type="button" className="primary-button category-subscription-save" onClick={save} disabled={!canEdit}>
             {saving ? <LoaderCircle size={17} className="spin"/> : <Save size={17}/>}
             {saving ? 'Сохраняем…' : 'Сохранить подписки'}
           </button>

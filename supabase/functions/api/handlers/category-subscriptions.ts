@@ -24,9 +24,27 @@ export async function handleCategorySubscriptionAction(
         console.error("Category subscriptions lookup failed", error.code);
         throw new ApiError(500, "Не удалось загрузить подписки на категории.");
       }
+      const activeCategories = await rpc("tx_categories", {});
+      const categorySlugById = new Map<number, string>(
+        (activeCategories || []).map((category: any) => [
+          Number(category.id),
+          String(category.slug || ""),
+        ]),
+      );
       data = {
-        communities: (rows || []).filter((row: any) => row.content_type === "communities").map((row: any) => Number(row.category_id)),
-        bots: (rows || []).filter((row: any) => row.content_type === "bots").map((row: any) => Number(row.category_id)),
+        communities: (rows || [])
+          .filter((row: any) => {
+            if (row.content_type !== "communities") return false;
+            const slug = categorySlugById.get(Number(row.category_id)) || "";
+            return Boolean(slug) && !slug.startsWith("bot-");
+          })
+          .map((row: any) => Number(row.category_id)),
+        bots: (rows || [])
+          .filter((row: any) => {
+            if (row.content_type !== "bots") return false;
+            return (categorySlugById.get(Number(row.category_id)) || "").startsWith("bot-");
+          })
+          .map((row: any) => Number(row.category_id)),
       };
       break;
     }
