@@ -22,7 +22,7 @@ export default function useSectionNavigation({ tab, query, loadPublic, notify, s
     setQuery('');
     setCategory('all');
     setSort('top');
-    loadPublic({ query: '', category: 'all', sort: 'top' });
+    loadPublic({ query: '', category: 'all', sort: 'top', kind: 'community' });
   };
 
   // Initial catalog loading belongs to the app refresh flow. This effect handles
