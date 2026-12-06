@@ -789,3 +789,12 @@ Production, `main`, production database, Telegram webhook и deployment не м�
 ## AUDIT-026 — legacy avatar preservation
 
 См. `docs/AUDIT_PROGRESS.md`, раздел AUDIT-026. Forward migration `20261206171000_preserve_legacy_community_avatar_on_edit.sql` сохраняет текущий avatar_path, если ключ отсутствует в старом payload, но сохраняет семантику явного JSON null для удаления аватара. Regression test: `supabase/tests/community_edit_legacy_avatar.test.sql`. GitHub Actions run `47654263909` завершился success: production build, 177/177 unit tests, Deno type-check, clean local migration reset, новый pgTAP test `community_edit_legacy_avatar.test.sql`, category guard test, полный SQL suite `All tests successful / Result: PASS`, build output verification. Исправление подтверждено; production не изменялся.
+
+
+### Дополнительные проверки AUDIT-026
+
+Regression test `supabase/tests/community_edit_legacy_avatar.test.sql` теперь также проверяет, что:
+- административная правка блокируется с `TX409`, пока ожидает решения заявка владельца;
+- повторное одобрение уже обработанной revision блокируется с `TX006`.
+
+GitHub Actions run `47654578156` завершился success: 177/177 unit tests, Deno type-check, clean migration reset, все pgTAP tests PASS и build output verification. Две отдельные одновременные DB-сессии ещё не запускались; это не выдаётся за проверенный stress test.
