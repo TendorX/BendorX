@@ -17,9 +17,13 @@ export async function handleSupportUserAction(
       }
 
       case "support_list": {
-        const { data: tickets, error: ticketsError } = await db.from("support_tickets")
+        const requestedTicketId = body.ticket_id ? positiveInteger(body.ticket_id) : null;
+        let ticketQuery = db.from("support_tickets")
           .select("id,user_tid,subject,category,status,created_at,updated_at,closed_at,user_read_at,staff_read_at")
-          .eq("user_tid", tid).order("updated_at", { ascending: false }).limit(50);
+          .eq("user_tid", tid);
+        if (requestedTicketId) ticketQuery = ticketQuery.eq("id", requestedTicketId);
+        const { data: tickets, error: ticketsError } = await ticketQuery
+          .order("updated_at", { ascending: false }).limit(requestedTicketId ? 1 : 50);
         if (ticketsError) {
           console.error("Support ticket list failed", ticketsError.code);
           throw new ApiError(500, "Не удалось загрузить обращения.");

@@ -21,9 +21,12 @@ export async function handleSupportAdminAction(
         if (actorError || !actor || actor.banned || !["master_admin", "admin", "moderator"].includes(actor.role)) {
           throw new ApiError(403, "Недостаточно прав.");
         }
-        const { data: tickets, error: ticketsError } = await db.from("support_tickets")
-          .select("id,user_tid,subject,category,status,created_at,updated_at,closed_at,user_read_at,staff_read_at")
-          .order("updated_at", { ascending: false }).limit(100);
+        const requestedTicketId = body.ticket_id ? positiveInteger(body.ticket_id) : null;
+        let ticketQuery = db.from("support_tickets")
+          .select("id,user_tid,subject,category,status,created_at,updated_at,closed_at,user_read_at,staff_read_at");
+        if (requestedTicketId) ticketQuery = ticketQuery.eq("id", requestedTicketId);
+        const { data: tickets, error: ticketsError } = await ticketQuery
+          .order("updated_at", { ascending: false }).limit(requestedTicketId ? 1 : 100);
         if (ticketsError) {
           console.error("Support admin list failed", ticketsError.code);
           throw new ApiError(500, "Не удалось загрузить обращения.");

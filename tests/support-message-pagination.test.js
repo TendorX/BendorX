@@ -23,3 +23,15 @@ test('staff support queue paginates messages beyond the PostgREST row limit', as
   assert.match(source, /messages\.push\(\.\.\.\(page \?\? \[\]\)\)/);
   assert.match(source, /if \(!page \|\| page\.length < 1000\) break/);
 });
+
+
+test('support list handlers scope message history to a requested ticket', async () => {
+  const userSource = await readFile(path.join(root, 'supabase/functions/api/handlers/support-user.ts'), 'utf8');
+  const adminSource = await readFile(path.join(root, 'supabase/functions/api/handlers/support-admin.ts'), 'utf8');
+  assert.match(userSource, /const requestedTicketId = body\.ticket_id \? positiveInteger\(body\.ticket_id\) : null;/);
+  assert.match(userSource, /if \(requestedTicketId\) ticketQuery = ticketQuery\.eq\("id", requestedTicketId\);/);
+  assert.match(userSource, /limit\(requestedTicketId \? 1 : 50\)/);
+  assert.match(adminSource, /const requestedTicketId = body\.ticket_id \? positiveInteger\(body\.ticket_id\) : null;/);
+  assert.match(adminSource, /if \(requestedTicketId\) ticketQuery = ticketQuery\.eq\("id", requestedTicketId\);/);
+  assert.match(adminSource, /limit\(requestedTicketId \? 1 : 100\)/);
+});
