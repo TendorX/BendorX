@@ -131,6 +131,7 @@ export default function App() {
         setSearchOpen={setSearchOpen}
         query={query}
         setQuery={setQuery}
+        tab={tab}
         setTab={setTab}
         setCategory={setCategory}
         setSort={setSort}

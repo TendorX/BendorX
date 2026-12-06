@@ -6,6 +6,7 @@ export default function AppHeader({
   setSearchOpen,
   query,
   setQuery,
+  tab,
   setTab,
   setCategory,
   setSort,
@@ -16,12 +17,17 @@ export default function AppHeader({
     if (event.key !== 'Enter') return;
 
     const value = event.currentTarget.value;
+    const alreadyOnHome = tab === 'home';
     setQuery(value);
     setTab('home');
     setCategory('all');
     setSort('top');
-    loadPublic({ query: value, category: 'all', sort: 'top' })
-      .catch((error) => notify(error.message));
+    // When changing sections, useSectionNavigation performs the one catalog load.
+    // If Home is already active, no tab transition occurs, so load directly.
+    if (alreadyOnHome) {
+      loadPublic({ query: value, category: 'all', sort: 'top' })
+        .catch((error) => notify(error.message));
+    }
     setSearchOpen(false);
   };
 

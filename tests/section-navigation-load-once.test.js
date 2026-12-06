@@ -43,3 +43,22 @@ test('openCategories keeps its explicit catalog load', async () => {
   assert.match(openCategories[1], /setTab\('catalog'\)/);
   assert.match(openCategories[1], /loadPublic\(\{ query: '', category: 'all', sort: 'top' \}\)/);
 });
+
+
+test('global search does not issue a second load while switching to Home', async () => {
+  const header = await readFile(
+    path.join(root, 'src/features/app/AppHeader.jsx'),
+    'utf8',
+  );
+  const app = await readFile(
+    path.join(root, 'src/app/App.jsx'),
+    'utf8',
+  );
+  const submitSearch = header.match(/const submitSearch = \(event\) => \{([\s\S]*?)\n  \};/);
+
+  assert.ok(submitSearch, 'global search submit handler must exist');
+  assert.match(submitSearch[1], /const alreadyOnHome = tab === 'home'/);
+  assert.match(submitSearch[1], /if \(alreadyOnHome\)\s*\{\s*loadPublic\(/);
+  assert.doesNotMatch(submitSearch[1], /setTab\('home'\);[\s\S]*?loadPublic\(/);
+  assert.match(app, /<AppHeader[\s\S]*?tab=\{tab\}[\s\S]*?setTab=\{setTab\}/);
+});

@@ -6,10 +6,10 @@
 
 - Репозиторий: `TendorX/BendorX`
 - Production-ветка: `main`; HEAD на 6 декабря 2026: `a6438bf3d46091d5ffebdbf5b79c8ca988db5434`
-- Текущая проверяемая ветка: `fix/refactor-stability`; последний завершённый HEAD: `4974a0bfbc85e2b07f55b30ddbf6ca2c5a403be5`
+- Текущая проверяемая ветка: `fix/refactor-stability`; последний завершённый HEAD: `c540ca45dfc5178cf3657b2c42fb0adfac83a72f`
 - Сравнение `main...fix/refactor-stability`: diverged, 1203 commit ahead и 198 behind. Массовый merge/rebase запрещён без отдельного плана и разрешения.
 - PR #6 — отдельный draft из `refactor/project-structure` в `main`; он не является PR текущей рабочей ветки.
-- Последний завершённый полный CI: run `47643677768` для HEAD `4974a0bfbc85e2b07f55b30ddbf6ca2c5a403be5`, conclusion `success`.
+- Последний завершённый полный CI: run `47645571391` для HEAD `c540ca45dfc5178cf3657b2c42fb0adfac83a72f`, conclusion `success`.
 
 Работа продолжается только в `fix/refactor-stability`. `main`, production deployment, production database и Telegram webhook не изменяются без отдельного разрешения.
 
@@ -78,12 +78,11 @@ GitHub Actions run `47643677768` для commit `4974a0bfbc85e2b07f55b30ddbf6ca2c
 
 ## Текущая точка остановки и следующий конкретный шаг
 
-- Последний завершённый этап: устранена повторная загрузка административных данных при навигации; исправление и тесты находятся в HEAD `4974a0bfbc85e2b07f55b30ddbf6ca2c5a403be5`.
-- Полный CI для этого HEAD завершился success: run `47643677768` (build, unit tests, Deno type-check, clean local migration reset, pgTAP, build output).
-- Текущий этап: навигация Home/Catalog. Подтверждено дублирование `loadPublic()`: начальный Home effect дублировал загрузку из app refresh; переход `openHome` одновременно вызывал loader напрямую и запускал effect по смене вкладки.
-- Изменения текущего этапа: `src/features/navigation/useSectionNavigation.js`, новый regression test `tests/section-navigation-load-once.test.js`, `docs/AUDIT.md`, этот журнал.
-- Следующий шаг: проверить новый commit полным CI. Если он зелёный — продолжить аудит пользовательского сценария каталог → поиск/фильтры → рейтинг, не менять SQL и продуктовые правила без отдельной причины.
-- Ветка diverged относительно `main` (1203 ahead / 198 behind); не выполнять merge/rebase автоматически. PR #6 относится к другой ветке.
+- Последний завершённый этап: устранён дубль загрузки каталога при первоначальном открытии и переходе на Home. Commit `c540ca45dfc5178cf3657b2c42fb0adfac83a72f`; полный CI run `47645571391` завершился success.
+- Текущий этап: единый поиск из верхней строки. Подтверждено, что отправка поиска с другой вкладки напрямую вызывала `loadPublic()`, а смена вкладки на Home запускала второй запрос в navigation effect.
+- Текущие изменения: `src/features/app/AppHeader.jsx`, `src/app/App.jsx`, `tests/section-navigation-load-once.test.js`, `docs/AUDIT.md`, этот журнал.
+- Следующий шаг: проверить новый commit полным CI; затем перейти к проверке поиска в каталоге и SQL-функции `tx_catalog` (включая typo-tolerant matching и фильтрацию недоступных записей).
+- Ветка diverged относительно `main` (1203 ahead / 198 behind на последней сверке); не выполнять merge/rebase автоматически. PR #6 относится к другой ветке.
 - Не выполнено: ручной Telegram E2E, полный frontend/API/SQL/payment/storage audit, merge в `main` и production deploy.
 
 ## Следующие участки
@@ -452,3 +451,12 @@ Bendor-X уже работает. Цель — не переписывать в�
 - Новый CI после commit обязателен; до него статус этого изменения — `ИСПРАВЛЕНО В РАБОЧЕЙ ВЕТКЕ, НУЖНА ПРОВЕРКА`.
 - Проверка не затрагивает бизнес-логику каталога, SQL RPC, голосование, подписку или права доступа.
 - Реальный Telegram E2E не выполнялся. `main`, production database, deployment и Telegram webhook не менялись.
+
+
+## Контрольная точка — 6 декабря 2026: единичная загрузка при поиске из верхней строки
+
+- После устранения дубля в `openHome` найден ещё один путь той же причины: `AppHeader.submitSearch` всегда вызывал `loadPublic()` напрямую и одновременно менял вкладку на `home`. При отправке поиска с другой вкладки это запускало navigation effect и повторный набор RPC.
+- `AppHeader` теперь получает текущую вкладку. Если пользователь уже на Home, поиск запускает loader напрямую; если пользователь на другом разделе, поиск меняет вкладку и передаёт единственную загрузку в navigation effect.
+- Значение запроса, категория `all` и сортировка `top` сохраняются; поиск не меняет SQL-контракт.
+- Добавлен regression case в `tests/section-navigation-load-once.test.js`, который проверяет wiring AppHeader и передачу вкладки из App.
+- Предыдущий commit `c540ca45dfc5178cf3657b2c42fb0adfac83a72f` прошёл полный CI (run `47645571391`). Для текущего изменения нужен новый полный CI.
