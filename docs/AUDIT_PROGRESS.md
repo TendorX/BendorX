@@ -6,10 +6,10 @@
 
 - Репозиторий: `TendorX/BendorX`
 - Production-ветка: `main`; HEAD на 6 декабря 2026: `a6438bf3d46091d5ffebdbf5b79c8ca988db5434`
-- Текущая проверяемая ветка: `fix/refactor-stability`; последний завершённый CI HEAD: `c540ca45dfc5178cf3657b2c42fb0adfac83a72f`; текущий рабочий HEAD до следующего commit: `a55695f39f606c599a352e7039f547006bd19779`
+- Текущая проверяемая ветка: `fix/refactor-stability`; последний завершённый CI HEAD: `ca9f533d3cbbb5cafa0d803ce4504269af722a8a`; CI run `47645927085` завершился success.
 - Сравнение `main...fix/refactor-stability`: diverged, 1203 commit ahead и 198 behind. Массовый merge/rebase запрещён без отдельного плана и разрешения.
 - PR #6 — отдельный draft из `refactor/project-structure` в `main`; он не является PR текущей рабочей ветки.
-- Последний завершённый полный CI: run `47645571391` для HEAD `c540ca45dfc5178cf3657b2c42fb0adfac83a72f`, conclusion `success`.
+- Последний завершённый полный CI: run `47645927085` для HEAD `ca9f533d3cbbb5cafa0d803ce4504269af722a8a`, conclusion `success`.
 
 Работа продолжается только в `fix/refactor-stability`. `main`, production deployment, production database и Telegram webhook не изменяются без отдельного разрешения.
 
@@ -78,10 +78,10 @@ GitHub Actions run `47643677768` для commit `4974a0bfbc85e2b07f55b30ddbf6ca2c
 
 ## Текущая точка остановки и следующий конкретный шаг
 
-- Последний завершённый этап: устранён дубль загрузки каталога при первоначальном открытии и переходе на Home. Commit `c540ca45dfc5178cf3657b2c42fb0adfac83a72f`; полный CI run `47645571391` завершился success.
-- Текущий этап: единый поиск из верхней строки; рабочий commit до уточнения regression test — `a55695f39f606c599a352e7039f547006bd19779`. Подтверждено, что отправка поиска с другой вкладки напрямую вызывала `loadPublic()`, а смена вкладки на Home запускала второй запрос в navigation effect.
-- Текущие изменения: `src/features/app/AppHeader.jsx`, `src/app/App.jsx`, `tests/section-navigation-load-once.test.js`, `docs/AUDIT.md`, этот журнал.
-- Следующий шаг: проверить новый commit полным CI; затем перейти к проверке поиска в каталоге и SQL-функции `tx_catalog` (включая typo-tolerant matching и фильтрацию недоступных записей).
+- Последний завершённый этап: устранены дубли загрузки каталога при начальном открытии, переходе на Home и отправке глобального поиска. Текущий проверенный HEAD `ca9f533d3cbbb5cafa0d803ce4504269af722a8a`; полный CI run `47645927085` — success.
+- Текущий этап: backend search `tx_catalog`. Найдено, что запрос с `@username` не имел отдельного нормализованного exact/substring сравнения с полем `username`; текущий fuzzy match не покрывает короткие usernames и зависит от trigram score.
+- Изменения текущего этапа: новая forward migration `20261206140000_fix_catalog_username_search.sql`, pgTAP regression suite `supabase/tests/catalog_search.test.sql`, `docs/AUDIT.md`, этот журнал.
+- Следующий шаг: полный CI на новом commit, включая чистое применение forward migration и pgTAP тесты; при успехе продолжить аудит фильтров каталога и рейтинга.
 - Ветка diverged относительно `main` (1203 ahead / 198 behind на последней сверке); не выполнять merge/rebase автоматически. PR #6 относится к другой ветке.
 - Не выполнено: ручной Telegram E2E, полный frontend/API/SQL/payment/storage audit, merge в `main` и production deploy.
 
@@ -460,3 +460,24 @@ Bendor-X уже работает. Цель — не переписывать в�
 - Значение запроса, категория `all` и сортировка `top` сохраняются; поиск не меняет SQL-контракт.
 - Добавлен regression case в `tests/section-navigation-load-once.test.js`, который проверяет wiring AppHeader и передачу вкладки из App.
 - Предыдущий commit `c540ca45dfc5178cf3657b2c42fb0adfac83a72f` прошёл полный CI (run `47645571391`). Для текущего изменения нужен новый полный CI.
+
+
+## Контрольная точка — 6 декабря 2026: нормализация поиска по Telegram username
+
+### Подтверждённая проблема
+- `CatalogPage.jsx` явно предлагает поиск каналов, чатов и `@username`.
+- Клиент передаёт введённую строку в RPC `tx_catalog` без удаления ведущего `@`.
+- Текущая SQL-функция использовала fuzzy `word_similarity` для username только при длине запроса от пяти символов, но не имела отдельного точного/частичного сравнения нормализованного username. Поэтому короткий username и обычный exact/substring поиск с ведущим `@` не гарантировались.
+- Уже применённую миграцию `20261129152721_adaptive_community_search_word_matching.sql` не переписываем. Исправление оформлено отдельной forward migration.
+
+### Изменения
+- Новая миграция нормализует username query, удаляя один ведущий `@` и отдельно экранируя шаблон для ILIKE.
+- `tx_catalog` теперь поддерживает точное совпадение username, частичное совпадение и fuzzy-сопоставление для более длинного запроса.
+- Результаты с точным/частичным совпадением username получают приоритет в сортировке поиска.
+- Существующее fuzzy-сопоставление названия, фильтрация `approved` и `deleted_at IS NULL`, категория, сортировки и лимит сохранены.
+- Добавлен pgTAP тест для опечатки в названии, `@username`, частичного username и исключения hidden/soft-deleted записей.
+
+### Проверки и ограничения
+- Предыдущий полный CI run `47645927085` на HEAD `ca9f533d3cbbb5cafa0d803ce4504269af722a8a` завершился success.
+- Новый CI обязателен для проверки forward migration на чистой локальной базе и pgTAP suite.
+- Миграция не применялась к production; `main`, production database, deployment и Telegram webhook не менялись.

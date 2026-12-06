@@ -602,3 +602,19 @@ Loader выполняет RPC `tx_categories`, `tx_catalog` и `tx_media`, по�
 - переход в Catalog сохраняет прежний прямой вызов `loadPublic()`.
 
 Добавлены/обновлены проверки в `tests/section-navigation-load-once.test.js`. Они проверяют wiring по исходному коду и не заменяют runtime-проверку в браузере/Telegram.
+
+
+### AUDIT-021 — неполная нормализация поиска по Telegram username (6 декабря 2026)
+
+**Статус: исправлено в рабочей ветке, требуется CI-проверка.**
+
+UI каталога обещает поиск по `@username`, однако SQL `tx_catalog` не имела отдельного точного/частичного сравнения username после удаления ведущего `@`. Fuzzy matching срабатывал только для запросов длиной не менее пяти символов и не гарантировал поиск коротких usernames или обычное частичное совпадение.
+
+Исправление выполнено отдельной forward migration `20261206140000_fix_catalog_username_search.sql`; уже применённые миграции не изменялись. Новая версия функции:
+- нормализует username query, удаляя один ведущий `@`;
+- выполняет case-insensitive exact и substring matching;
+- сохраняет fuzzy matching для более длинных запросов;
+- повышает exact/substring username matches в поисковой сортировке;
+- сохраняет ограничения по статусу, soft-delete, категории, сортировкам и лимиту.
+
+Добавлен `supabase/tests/catalog_search.test.sql` с pgTAP-проверками typo matching, username с `@`, partial username и исключения hidden/soft-deleted строк. CI должен подтвердить миграцию и тесты до отметки «ПРОВЕРЕНО».
