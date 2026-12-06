@@ -153,7 +153,7 @@ export default function useSupportActions({
     let active = true;
     let busy = false;
     const checkSupportUnread = async () => {
-      if (!active || busy) return;
+      if (!active || busy || document.visibilityState !== 'visible') return;
       busy = true;
       try {
         let tickets = await api('support_list') || [];
@@ -181,10 +181,17 @@ export default function useSupportActions({
       } catch { /* Индикаторы обновятся при следующей проверке. */ }
       finally { busy = false; }
     };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') checkSupportUnread();
+    };
     const timer = window.setInterval(checkSupportUnread, 30000);
+    window.addEventListener('focus', onVisible);
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
       active = false;
       window.clearInterval(timer);
+      window.removeEventListener('focus', onVisible);
+      document.removeEventListener('visibilitychange', onVisible);
     };
   }, [api, initData, isStaff, supportSelectedTicketId, supportAdminSelectedId]);
 
