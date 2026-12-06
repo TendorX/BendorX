@@ -45,8 +45,10 @@ begin
       raise exception 'Редакция содержит неподдерживаемый тип сообщества' using errcode = 'TX007';
     end if;
 
-    if jsonb_typeof(v_revision.payload->'category_ids') is distinct from 'array'
-       or jsonb_array_length(v_revision.payload->'category_ids') not between 1 and 3 then
+    if jsonb_typeof(v_revision.payload->'category_ids') is distinct from 'array' then
+      raise exception 'Редакция содержит некорректный набор категорий' using errcode = 'TX007';
+    end if;
+    if jsonb_array_length(v_revision.payload->'category_ids') not between 1 and 3 then
       raise exception 'Редакция содержит некорректный набор категорий' using errcode = 'TX007';
     end if;
 
