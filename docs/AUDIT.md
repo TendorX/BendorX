@@ -802,3 +802,9 @@ GitHub Actions run `47654578156` завершился success: 177/177 unit test
 Снежный эффект восстановлен в `fix/refactor-stability` отдельным компонентом `src/components/common/HolidayEffects.jsx`, подключённым в `src/app/App.jsx`. Стили вынесены в `src/styles/13-holiday-effects.css` и импортированы из `src/styles/index.css`. Коммиты: `fbd53437266f86bc0b6ca859d370e309cf64f0b7`, `730ea83796004d45adeaa15c1b9061008c6411d4`, `7c9195356efa53cb17067f97d4aa8c2574ff572b`, `09594332f72eb6da92ba76ca5ef08f6ffccabbe4`.
 
 Полный CI run `47656495997` завершился `success`: build, unit tests, Deno type-check, локальный Supabase, clean migration reset, database regression tests и build output verification прошли. Это не заменяет ручной Telegram E2E или отдельный DB concurrency stress test. `main` и production не изменялись.
+
+В рабочей ветке подтверждено несоответствие: soft archive помечает community через `deleted_at`, `tx_resolve_report` запрещает обработку жалобы по архивной записи (`TX006`), но `tx_report_queue_page` не исключает архивированные communities. Поэтому pending report остаётся видимым, но неразрешимым.
+
+Предлагаемое исправление — фильтр `c.deleted_at is null` в report queue без изменения report status. После восстановления сообщества жалоба снова появится. Нужен pgTAP тест на archive → hidden from queue → restore → visible again.
+
+Исправление пока не внесено: требуется создать forward migration через `supabase migration new` и проверить её на локальном Supabase. В текущем окружении нет Supabase CLI, Docker и сетевого доступа для checkout; старые migrations не редактировались. Production и `main` не затрагивались.
