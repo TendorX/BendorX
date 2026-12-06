@@ -1,0 +1,287 @@
+/* Add form: compact expandable category selector */
+.add-category-selector{margin-top:9px}
+.add-category-trigger{width:100%;min-height:70px;display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid rgba(255,255,255,.10);border-radius:15px;background:linear-gradient(115deg,#20232d 0%,#191c24 100%);color:#f4f2fa;text-align:left;cursor:pointer;transition:border-color .2s ease,background .2s ease,box-shadow .2s ease}
+.add-category-trigger:hover,.add-category-trigger.is-open{border-color:rgba(169,148,255,.48);background:linear-gradient(115deg,#252338 0%,#1b1d29 100%);box-shadow:0 0 0 1px rgba(151,127,255,.10),0 8px 22px rgba(0,0,0,.12)}
+.add-category-trigger-icon{width:39px;height:39px;flex:0 0 39px;display:grid;place-items:center;border:1px solid rgba(177,157,255,.19);border-radius:12px;background:rgba(151,127,255,.12);color:#c2b3ff}
+.add-category-trigger-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.add-category-trigger-copy b{font-size:12px;font-weight:750;color:#f4f2fa}
+.add-category-trigger-copy small{overflow:hidden;color:#9694a5;font-size:10px;line-height:1.35;text-overflow:ellipsis;white-space:nowrap}
+.add-category-trigger-count{flex:none;padding:6px 9px;border:1px solid rgba(255,213,91,.2);border-radius:9px;background:rgba(255,205,65,.09);color:#ffd45b;font-size:10px;font-weight:800;font-variant-numeric:tabular-nums}
+.add-category-trigger-chevron{flex:none;color:#9994ad;transition:transform .22s ease}
+.add-category-trigger.is-open .add-category-trigger-chevron{transform:rotate(180deg);color:#c6b7ff}
+.add-category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px;padding:10px;border:1px solid rgba(255,255,255,.07);border-radius:15px;background:rgba(12,14,19,.55);animation:addCategoriesReveal .2s ease-out}
+.add-category-grid .category-tile{min-width:0;min-height:61px;padding:9px 10px;gap:8px}
+.add-category-grid .category-tile>span:nth-child(2){min-width:0;flex:1}
+.add-category-grid .category-tile b{display:block;overflow:hidden;font-size:10px;line-height:1.3;text-overflow:ellipsis}
+.add-category-grid .category-tile small{font-size:9px}
+.add-category-grid .category-symbol{width:31px;height:31px;flex:0 0 31px}
+.add-category-grid .category-tile>svg{flex:none;width:14px}
+.add-category-grid .category-tile:disabled{opacity:.38;cursor:not-allowed}
+@keyframes addCategoriesReveal{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:380px){.add-category-grid{gap:7px;padding:8px}.add-category-grid .category-tile{padding:8px 7px;gap:6px}.add-category-grid .category-symbol{width:27px;height:27px;flex-basis:27px}.add-category-grid .category-tile b{font-size:9px}}
+
+
+/* Emoji wallpaper with a protected, high-contrast text surface */
+.card-emoji-picker{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:7px;margin:8px 0 15px}
+.card-emoji-option{position:relative;display:grid;place-items:center;min-width:0;aspect-ratio:1;border:1px solid rgba(255,255,255,.09);border-radius:11px;background:#191c25;color:#fff;font-size:21px;cursor:pointer;transition:transform .16s,border-color .16s,background .16s}
+.card-emoji-option:hover{transform:translateY(-2px);border-color:rgba(255,213,91,.45)}
+.card-emoji-option.chosen{border-color:#f5ca58;background:linear-gradient(145deg,#51401e,#292318);box-shadow:0 0 0 1px rgba(255,211,91,.2),0 5px 14px rgba(0,0,0,.2)}
+.card-emoji-option svg{position:absolute;right:2px;bottom:2px;color:#ffdc76}
+.card-live-preview.card-preview-emoji{position:relative;isolation:isolate;overflow:hidden}
+.preview-emoji-pattern,.community-emoji-pattern{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.emoji-mark{position:absolute;display:block;line-height:1;user-select:none;filter:drop-shadow(0 2px 5px rgba(0,0,0,.22))}
+.preview-emoji-pattern .emoji-mark{font-size:30px;opacity:.19}
+.emoji-mark-1{left:7%;top:12%;transform:rotate(-17deg)}
+.emoji-mark-2{left:37%;top:7%;transform:rotate(13deg) scale(.82)}
+.emoji-mark-3{right:8%;top:13%;transform:rotate(20deg) scale(1.2)}
+.emoji-mark-4{left:19%;top:48%;transform:rotate(8deg) scale(.9)}
+.emoji-mark-5{right:34%;top:39%;transform:rotate(-12deg) scale(1.15)}
+.emoji-mark-6{right:7%;top:58%;transform:rotate(16deg) scale(.85)}
+.emoji-mark-7{left:8%;bottom:8%;transform:rotate(12deg) scale(1.1)}
+.emoji-mark-8{left:53%;bottom:7%;transform:rotate(-19deg) scale(.8)}
+.emoji-mark-9{right:17%;bottom:9%;transform:rotate(10deg) scale(1.05)}
+.card-preview-emoji .card-preview-content{z-index:1;max-width:86%;padding:14px 16px;border:1px solid rgba(255,255,255,.25);border-radius:14px;background:linear-gradient(115deg,rgba(12,14,22,.82),rgba(12,14,22,.65));box-shadow:0 8px 22px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(5px)}
+.card-preview-emoji .card-preview-content b{color:#fff;font-weight:850;text-shadow:0 2px 5px rgba(0,0,0,.55)}
+.card-preview-emoji .card-preview-content span{color:#f5f3ff;text-shadow:0 1px 3px rgba(0,0,0,.65)}
+.community-card.has-card-emoji{isolation:isolate}
+.community-card.has-card-emoji .community-emoji-pattern{z-index:0}
+.community-card.has-card-emoji .community-emoji-pattern .emoji-mark{font-size:27px;opacity:.14}
+.community-card.has-card-emoji .community-main,.community-card.has-card-emoji .community-actions{z-index:1}
+
+
+.community-card.has-card-emoji .community-description{line-height:1.5}
+@media(max-width:560px){.card-emoji-picker{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.card-emoji-option{font-size:23px}.preview-emoji-pattern .emoji-mark{font-size:25px}.community-card.has-card-emoji .community-emoji-pattern .emoji-mark{font-size:23px}}
+
+
+/* BendorX emoji wallpaper — scattered layout and dark premium picker */
+.card-emoji-picker{
+  padding:10px;
+  border:1px solid rgba(255,255,255,.075);
+  border-radius:16px;
+  background:linear-gradient(145deg,rgba(31,33,44,.92),rgba(18,20,27,.96));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035);
+}
+.add-form .card-emoji-picker .card-emoji-option,
+.card-emoji-picker button.card-emoji-option{
+  appearance:none;
+  -webkit-appearance:none;
+  background:linear-gradient(145deg,#252936 0%,#191d27 100%) !important;
+  color:#f5f1ff !important;
+  border:1px solid rgba(255,255,255,.09) !important;
+  border-radius:13px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 4px 10px rgba(0,0,0,.14);
+}
+.add-form .card-emoji-picker .card-emoji-option:hover,
+.card-emoji-picker button.card-emoji-option:hover{
+  background:linear-gradient(145deg,#343044,#222433) !important;
+  border-color:rgba(191,171,255,.42) !important;
+}
+.add-form .card-emoji-picker .card-emoji-option.chosen,
+.card-emoji-picker button.card-emoji-option.chosen{
+  background:linear-gradient(145deg,#59451f 0%,#302719 100%) !important;
+  border-color:#f2c75a !important;
+  color:#fff4cb !important;
+  box-shadow:0 0 0 1px rgba(242,199,90,.22),0 5px 16px rgba(0,0,0,.25);
+}
+.card-live-preview.card-preview-emoji{position:relative;isolation:isolate;overflow:hidden}
+.card-preview-emoji .preview-emoji-pattern{
+  position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;
+}
+.card-preview-emoji .card-preview-content{position:relative;z-index:1}
+.community-card.has-card-emoji{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+}
+.community-card.has-card-emoji .community-emoji-pattern{
+  position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;
+}
+.community-card.has-card-emoji .community-main,
+.community-card.has-card-emoji .community-actions{position:relative;z-index:1}
+.emoji-mark{position:absolute;display:block;line-height:1;white-space:nowrap;user-select:none;pointer-events:none}
+.preview-emoji-pattern .emoji-mark{
+  font-size:clamp(23px,4vw,36px);
+  opacity:.24;
+  filter:drop-shadow(0 3px 7px rgba(0,0,0,.3));
+}
+.community-card.has-card-emoji .community-emoji-pattern .emoji-mark{
+  font-size:clamp(20px,3vw,30px);
+  opacity:.19;
+  filter:drop-shadow(0 2px 6px rgba(0,0,0,.28));
+}
+/* Irregular positions intentionally avoid a straight row or regular grid. */
+.emoji-mark-1{left:4%;top:13%;transform:rotate(-22deg) scale(.82)}
+.emoji-mark-2{left:24%;top:5%;transform:rotate(17deg) scale(1.08)}
+.emoji-mark-3{right:39%;top:17%;transform:rotate(-9deg) scale(.72)}
+.emoji-mark-4{right:8%;top:7%;transform:rotate(24deg) scale(1.22)}
+.emoji-mark-5{left:12%;top:57%;transform:rotate(13deg) scale(1.12)}
+.emoji-mark-6{left:43%;top:43%;transform:rotate(-19deg) scale(.9)}
+.emoji-mark-7{right:15%;top:48%;transform:rotate(11deg) scale(.78)}
+.emoji-mark-8{left:3%;bottom:7%;transform:rotate(-13deg) scale(.9)}
+.emoji-mark-9{left:31%;bottom:10%;transform:rotate(21deg) scale(1.2)}
+.emoji-mark-10{right:42%;bottom:3%;transform:rotate(-25deg) scale(.7)}
+.emoji-mark-11{right:5%;bottom:15%;transform:rotate(15deg) scale(1.08)}
+.emoji-mark-12{left:67%;top:4%;transform:rotate(-12deg) scale(.86)}
+@media(max-width:560px){
+  .card-emoji-picker{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:9px}
+  .card-emoji-option{font-size:23px}
+  .preview-emoji-pattern .emoji-mark{font-size:25px}
+  .community-card.has-card-emoji .community-emoji-pattern .emoji-mark{font-size:22px}
+}
+
+/* BendorX: clean card typography, no emoji wallpaper or text frames */
+.community-card.has-card-emoji .community-copy>strong,.community-card.has-card-emoji .community-copy>small,.community-card.has-card-emoji .community-description,.community-card.has-card-emoji .community-meta{padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;text-shadow:none!important;width:auto!important}
+.community-card.has-card-emoji .community-emoji-pattern{display:none!important}
+
+
+
+
+/* Three new multi-stop gradient themes */
+.community-card.card-theme-aurora,.card-live-preview.card-theme-aurora{background:linear-gradient(115deg,#123b55 0%,#287c83 52%,#8a5cc2 100%);}
+.card-color-sample.card-theme-aurora,.card-color-current.card-theme-aurora{background:linear-gradient(115deg,#123b55 0%,#287c83 52%,#8a5cc2 100%);}
+.community-card.card-theme-galaxy,.card-live-preview.card-theme-galaxy{background:linear-gradient(115deg,#21133f 0%,#633b9b 52%,#d05b9c 100%);}
+.card-color-sample.card-theme-galaxy,.card-color-current.card-theme-galaxy{background:linear-gradient(115deg,#21133f 0%,#633b9b 52%,#d05b9c 100%);}
+.community-card.card-theme-tropical,.card-live-preview.card-theme-tropical{background:linear-gradient(115deg,#064c48 0%,#13a58c 52%,#c5c84b 100%);}
+.card-color-sample.card-theme-tropical,.card-color-current.card-theme-tropical{background:linear-gradient(115deg,#064c48 0%,#13a58c 52%,#c5c84b 100%);}
+
+
+.telegram-link-loader{display:flex;gap:8px;align-items:stretch}
+.telegram-link-loader input{min-width:0;flex:1}
+.telegram-fetch-button{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 14px;border:1px solid #8b7cff66;border-radius:11px;background:#8b7cff18;color:#c7beff;font-size:12px;font-weight:700;white-space:nowrap}
+.telegram-fetch-button:disabled{opacity:.6;cursor:wait}
+.telegram-info-success{display:flex;align-items:center;gap:5px;margin-top:8px;color:#72d6a0;font-size:11px}
+@media(max-width:480px){.telegram-link-loader{flex-direction:column}.telegram-fetch-button{min-height:42px}}
+
+.active-promotion-section{margin-bottom:24px}
+.active-promotion-section .section-head{margin-bottom:12px}
+.promotion-duration-row button b{font-size:12px;color:#f0d28a}
+
+
+/* Автозагрузка Telegram-канала в форме продвижения */
+.promotion-telegram-loader{margin-bottom:8px}
+.promotion-channel-preview{display:flex;gap:12px;align-items:flex-start;margin:13px 0 8px;padding:12px;border:1px solid #ffffff14;border-radius:14px;background:#13161c}
+.promotion-channel-preview img,.promotion-channel-fallback{width:58px;height:58px;flex:none;border-radius:15px;object-fit:cover;background:#292d38}
+.promotion-channel-fallback{display:grid;place-items:center;color:#c7beff;font-size:22px;font-weight:800}
+.promotion-channel-preview>div:last-child{min-width:0;flex:1}
+.promotion-channel-preview b{display:block;color:#f3f4f6;font-size:13px}
+.promotion-channel-preview small{display:block;margin-top:3px;color:#9ca3af;font-size:10px}
+.promotion-channel-preview p{margin:7px 0 0;color:#b6bdc9;font-size:11px;line-height:1.45;overflow-wrap:anywhere}
+.promotion-preview-warning{display:flex;gap:5px;align-items:flex-start;margin:8px 0;color:#e8c77f;font-size:11px;line-height:1.45}
+.promotion-preview-warning svg{flex:none}
+
+
+/* Управление рекламными размещениями главного администратора */
+.promotion-admin-item{position:relative;width:100%}
+.promotion-remove-button{position:absolute;top:9px;right:9px;z-index:3;display:grid;place-items:center;width:29px;height:29px;border:1px solid #ffffff30;border-radius:9px;background:#11151ddd;color:#ff9b9b;box-shadow:0 3px 12px #0006}
+.promotion-remove-button:hover{background:#642c36;color:#fff}
+
+
+/* Single large featured advertising card */
+.promotion-featured-card{margin-bottom:4px}
+.promotion-featured-card .community-card{min-height:176px;padding:24px 26px;gap:20px;border-radius:22px;border-color:rgba(241,189,104,.38);background:linear-gradient(115deg,#25283a 0%,#1c202c 58%,#30271f 100%);box-shadow:0 14px 34px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.045)}
+.promotion-featured-card .community-main{gap:18px}
+.promotion-featured-card .avatar{width:76px;height:76px;border-radius:21px}
+.promotion-featured-card .avatar.fallback{font-size:27px}
+.promotion-featured-card .community-copy{gap:7px}
+.promotion-featured-card .community-copy strong{font-size:20px;line-height:1.25;white-space:normal}
+.promotion-featured-card .community-copy small{font-size:12px}
+.promotion-featured-card .community-description{font-size:13px;line-height:1.55;-webkit-line-clamp:3}
+.promotion-featured-card .community-card-badge{width:max-content;padding:4px 9px;border:1px solid rgba(255,214,133,.28);border-radius:7px;background:rgba(255,201,94,.12);color:#ffda91;font-size:10px;font-weight:800}
+.promotion-featured-card .promotion-remove-button{top:12px;right:12px;width:34px;height:34px}
+@media(max-width:560px){.promotion-featured-card .community-card{min-height:150px;padding:19px 16px;gap:12px;border-radius:18px}.promotion-featured-card .community-main{gap:12px}.promotion-featured-card .avatar{width:62px;height:62px;flex-basis:62px;border-radius:17px}.promotion-featured-card .community-copy strong{font-size:17px}.promotion-featured-card .community-description{font-size:11px;-webkit-line-clamp:3}.promotion-featured-card .community-copy small{font-size:10px}}
+
+
+/* Featured channel: visit action below the description */
+.promotion-featured-card .community-card{flex-direction:column;align-items:stretch}
+.promotion-featured-card .community-main{width:100%}
+.promotion-featured-card .featured-visit-button{align-self:flex-start;display:inline-flex;align-items:center;justify-content:center;gap:9px;min-width:138px;margin:2px 0 0 94px;padding:11px 19px;border:1px solid rgba(241,189,104,.48);border-radius:11px;background:linear-gradient(110deg,#f1bd68,#d99a3d);color:#21190e;font-size:12px;font-weight:800;box-shadow:0 7px 20px rgba(217,154,61,.2);transition:transform .18s,filter .18s}
+.promotion-featured-card .featured-visit-button:hover{transform:translateY(-1px);filter:brightness(1.08)}
+@media(max-width:560px){.promotion-featured-card .featured-visit-button{margin-left:74px;min-width:126px;padding:10px 16px}}
+
+
+/* GPT версия 2 — фон карточки автоматически берётся из аватара сообщества. */
+.community-card-art{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  background:transparent;
+  border-color:rgba(139,124,255,.62);
+}
+.community-card-art::before,
+.detail-modal-art::before,
+.card-live-preview.community-card-art::before{
+  content:"";
+  position:absolute;
+  z-index:0;
+  inset:-22px;
+  background-image:var(--community-art);
+  background-size:cover;
+  background-position:center;
+  filter:blur(2px) saturate(1.16);
+  transform:scale(1.08);
+}
+.community-card-art::after,
+.detail-modal-art::after,
+.card-live-preview.community-card-art::after{
+  content:"";
+  position:absolute;
+  z-index:0;
+  inset:0;
+  background:linear-gradient(100deg,rgba(7,10,22,.88),rgba(7,10,22,.56) 55%,rgba(7,10,22,.38));
+  pointer-events:none;
+}
+.community-card-art .community-main,
+.community-card-art .community-actions,
+.community-card-art .featured-visit-button{
+  position:relative;
+  z-index:1;
+}
+.detail-modal-art{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+}
+.detail-modal-art::before{
+  position:absolute;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+}
+.detail-modal-scroll{
+  position:relative;
+  z-index:1;
+  max-height:90vh;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+.detail-modal-art .modal-close{z-index:3}
+.detail-modal-art>*{position:relative;z-index:1}
+.detail-modal-art .modal-close{position:absolute;}
+.detail-modal-art{
+  background:transparent !important;
+  border-color:rgba(255,255,255,.24) !important;
+}
+.detail-modal-art>*{position:relative;z-index:1}
+.detail-modal-art::after{
+  background:linear-gradient(180deg,rgba(10,9,24,.66),rgba(10,9,24,.78));
+}
+.card-live-preview.community-card-art{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  background:transparent;
+  border-color:rgba(255,255,255,.25);
+}
+.card-live-preview.community-card-art .card-preview-content{z-index:1}
+.auto-card-note{
+  margin:7px 0 10px;
+  color:#9ca2af;
+  font-size:11px;
+  line-height:1.5;
+}
+@media(prefers-reduced-motion:no-preference){
+  .community-card-art{transition:border-color .2s ease,transform .2s ease}
+}
+
+

@@ -1,0 +1,45 @@
+import { useMemo } from 'react';
+import { parseTelegramLink, isTelegramDestination } from '../../utils/telegram.js';
+
+/** Производные коллекции для главной, рекламной витрины и рулетки. */
+export default function useCatalogViewData({ communities, activePromotions }) {
+  const homeCommunities = useMemo(
+    () => [...communities].sort((a, b) => Number(b.votes || 0) - Number(a.votes || 0)),
+    [communities]
+  );
+
+  const activePromotedCommunities = useMemo(() => (activePromotions || [])
+    .filter((promotion) =>
+      promotion.community &&
+      promotion.community.status === 'approved' &&
+      !promotion.community.deleted_at
+    )
+    .map((promotion) => ({
+      ...promotion.community,
+      promotion_id: promotion.id,
+      slot_number: promotion.slot_number,
+      votes: 0,
+      growth: 0,
+      promotion: true,
+    }))
+    .sort((a, b) => Number(a.slot_number || 99) - Number(b.slot_number || 99)), [activePromotions]);
+
+  const paidPromotionCount = (activePromotions || []).filter(
+    (promotion) => Number(promotion.stars_amount || 0) > 0
+  ).length;
+
+  const promotionSlides = useMemo(() => {
+    const slides = activePromotedCommunities.slice(0, 5);
+    // Кнопка размещения доступна, пока не заняты все пять платных мест.
+    // Админский баннер не должен скрывать CTA, даже если вместе с ним уже пять карточек.
+    if (paidPromotionCount < 5) slides.push({ id: 'promotion-ad-placeholder', isAdPlaceholder: true });
+    return slides;
+  }, [activePromotedCommunities, paidPromotionCount]);
+
+  const surpriseCommunities = useMemo(
+    () => communities.filter((item) => Boolean(item.username || parseTelegramLink(item.link) || isTelegramDestination(item.link))),
+    [communities]
+  );
+
+  return { homeCommunities, activePromotedCommunities, promotionSlides, paidPromotionCount, surpriseCommunities };
+}
