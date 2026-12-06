@@ -852,3 +852,20 @@ PostgreSQL обнаружит deadlock и отменит одну из тран�
 - Подтверждено статическим сравнением актуальных SQL-функций и read-only metadata production.
 - Не подтверждено реальным конкурентным воспроизведением.
 - Код, production database, `main`, deployment и Telegram webhook не изменялись.
+
+
+### Дополнительная сверка жизненного цикла AUDIT-027
+
+Проверена не только очередь жалоб, но и соседние потоки и восстановление:
+
+- `tx_admin_delete_with_reason` выполняет soft archive: устанавливает `status = 'deleted'` и `deleted_at = now()`, не меняя строки `community_reports`.
+- `tx_admin_restore_with_reason` выбирает архивную запись, проверяет конфликт username, затем возвращает `status = 'approved'` и устанавливает `deleted_at = null`. Pending reports при этом не меняются.
+- В текущем keyset RPC `tx_queue_page` (заявки новых сообществ) уже есть `m.deleted_at is null`; в `tx_edit_queue_page` (редактирования) уже есть `c.deleted_at is null`.
+- В `tx_report_queue_page` аналогичного условия нет. Handler объединяет три результата RPC и не делает post-filter; поэтому единственное непокрытое место — SQL выборка жалоб.
+- Уже существующая migration `20261205180000_hide_archived_community_edits_from_queue.sql` подтверждает согласованную продуктовую семантику для owner edits: pending revision сохраняется, скрывается из actionable queue на время архива и возвращается после восстановления. Для reports предлагается то же поведение, без изменения статуса/истории.
+
+**Уточнённый вывод:** причина и безопасное поведение AUDIT-027 подтверждены чтением фактических функций archive/restore и всех трёх keyset queue RPC. После восстановления жалоба автоматически снова попадёт в очередь, поскольку статус остаётся pending, а deleted_at очищается. Изменение должно быть узким: добавить `and c.deleted_at is null` в WHERE внутри `tx_report_queue_page`; не менять submission/edit streams, API response shape, pagination order, report status или resolve/purge semantics.
+
+**Тест-контракт:** pgTAP должен проверить две pending жалобы на двух сообществах; после архивации первого — первая запись остаётся в `community_reports` со статусом pending и отсутствует в report queue, вторая продолжает присутствовать; после восстановления первого — обе присутствуют. Отдельно проверить, что пагинационные поля/сортировка не ломаются при исключении архивной строки.
+
+Исправление всё ещё не внесено: в текущем контейнере отсутствуют Supabase CLI и Docker, локальный checkout недоступен. Не создавал migration вручную через GitHub API, поскольку обязательный workflow требует `supabase migration new` и локальной проверки чистого reset. Production и `main` не затрагивались.
