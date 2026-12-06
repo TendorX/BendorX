@@ -1077,3 +1077,5 @@ AUDIT-027 остаётся единственной активной задач�
 - Действия `freeze` и `delete` допускаются только в `report_resolve`, передаются в `tx_resolve_report` после явного административного выбора; `dismissed` с любым действием кроме `none` отклоняется. Вариант `none` оставляет сообщество без изменений.
 - AUDIT-029 использует слово `lock` только для кратковременного PostgreSQL row lock (`FOR UPDATE`) между конкурирующими транзакциями; это не community freeze/archive/moderation action.
 - Чтобы зафиксировать это продуктовое требование от регрессии, добавляется статический тест на разделение `report_submit` и `report_resolve`. До теста приложение/SQL не меняются.
+
+- Добавлен `tests/community-report-no-auto-action.test.js`: два статических регрессионных теста гарантируют, что `report_submit` только вставляет pending report и не вызывает resolve/update/freeze/archive/delete; community actions доступны только через явный `report_resolve`, а `dismissed` допускает только `none`. Ожидает CI на новом commit.
