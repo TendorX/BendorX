@@ -29,3 +29,14 @@ test('opening an admin ticket fetches its full conversation before selecting it'
   assert.match(source, /const detail = tickets\[0\]/);
   assert.match(source, /setSupportAdminSelectedId\(Number\(ticketId\)\)/);
 });
+
+test('creating a support ticket opens its full conversation after refreshing the summary list', async () => {
+  const source = await readFile(path.join(root, 'src/features/support/useSupportActions.js'), 'utf8');
+  assert.match(source, /await loadSupportTickets\(\);\s*await openSupportTicket\(created\.id\)/);
+});
+
+test('sending a support reply restores the selected full conversation after refreshing summaries', async () => {
+  const source = await readFile(path.join(root, 'src/features/support/useSupportActions.js'), 'utf8');
+  assert.match(source, /const refreshed = await api\('support_list', \{ ticket_id: supportSelectedTicketId \}\)/);
+  assert.match(source, /const refreshed = await api\('support_admin_list', \{ ticket_id: supportAdminSelectedId \}\)/);
+});

@@ -119,7 +119,7 @@ export default function useSupportActions({
       setSupportMessage('');
       setSupportCreateOpen(false);
       await loadSupportTickets();
-      setSupportSelectedTicketId(Number(created.id));
+      await openSupportTicket(created.id);
       notify('Обращение отправлено. Мы ответим здесь.');
     } catch (err) { notify(err.message || 'Не удалось отправить обращение.'); }
     finally { createTicketInFlightRef.current = false; setSupportSending(false); }
@@ -136,6 +136,12 @@ export default function useSupportActions({
       await api('support_reply', { ticket_id: supportSelectedTicketId, message });
       setSupportReplyDraft('');
       await loadSupportTickets();
+      const refreshed = await api('support_list', { ticket_id: supportSelectedTicketId }) || [];
+      if (refreshed[0]) {
+        setSupportTickets(current => current.map(ticket =>
+          Number(ticket.id) === Number(supportSelectedTicketId) ? refreshed[0] : ticket
+        ));
+      }
       notify('Сообщение отправлено.');
     } catch (err) { notify(err.message || 'Не удалось отправить сообщение.'); }
     finally { userReplyRequestsRef.current.delete(ticketId); setSupportSending(false); }
@@ -152,6 +158,12 @@ export default function useSupportActions({
       await api('support_admin_reply', { ticket_id: supportAdminSelectedId, message });
       setSupportAdminReplyDraft('');
       await loadAdmin();
+      const refreshed = await api('support_admin_list', { ticket_id: supportAdminSelectedId }) || [];
+      if (refreshed[0]) {
+        setSupportAdminTickets(current => current.map(ticket =>
+          Number(ticket.id) === Number(supportAdminSelectedId) ? refreshed[0] : ticket
+        ));
+      }
       notify('Ответ отправлен пользователю.');
     } catch (err) { notify(err.message || 'Не удалось отправить ответ.'); }
     finally { adminReplyRequestsRef.current.delete(ticketId); setSupportAdminSending(false); }
