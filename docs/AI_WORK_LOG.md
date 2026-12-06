@@ -929,3 +929,6 @@ AUDIT-027 остаётся единственной активной задач�
 - Сам concurrency сценарий не стартовал: обе psql sessions получили `FATAL: permission denied to set parameter "deadlock_timeout"`, потому что этот параметр недоступен текущей роли через `PGOPTIONS`. Это ошибка harness, а не подтверждение/опровержение deadlock.
 - Исправление harness: убрать `deadlock_timeout` из `PGOPTIONS`, оставить только разрешённый `statement_timeout=15000ms`. Использовать штатный server default deadlock detection timeout; искусственная пауза trigger остаётся 5 секунд, чего достаточно для запуска обеих сессий.
 - Lock order и приложение не менялись. После повторного прогона удалить временный workflow и записать фактический результат.
+
+
+- Повторный запуск одноразового harness инициируется этим commit после удаления неподдерживаемого `deadlock_timeout` из `PGOPTIONS`; используется только `statement_timeout=15000ms` и штатный deadlock detector PostgreSQL.
