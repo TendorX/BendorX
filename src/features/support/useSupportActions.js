@@ -56,10 +56,8 @@ export default function useSupportActions({
 
   const openSupportTicket = async (ticketId) => {
     const requestId = ++openUserTicketRequestIdRef.current;
-    let markedRead = false;
     try {
       await api('support_mark_read', { ticket_id: ticketId });
-      markedRead = true;
     } catch (err) {
       if (requestId === openUserTicketRequestIdRef.current) notify(err.message || 'Не удалось отметить сообщения прочитанными.');
     }
@@ -69,7 +67,9 @@ export default function useSupportActions({
       if (requestId !== openUserTicketRequestIdRef.current) return;
       const detail = tickets[0];
       if (!detail) throw new Error('Обращение не найдено.');
-      const updatedTicket = markedRead ? { ...detail, unread_for_user: false } : detail;
+      // Detail fetched after mark-read is authoritative: a reply arriving
+      // between the mutation and this read must remain visibly unread.
+      const updatedTicket = detail;
       setSupportTickets(current => current.some(ticket => Number(ticket.id) === Number(ticketId))
         ? current.map(ticket => Number(ticket.id) === Number(ticketId) ? updatedTicket : ticket)
         : [updatedTicket, ...current]);
@@ -83,10 +83,8 @@ export default function useSupportActions({
 
   const openAdminSupportTicket = async (ticketId) => {
     const requestId = ++openAdminTicketRequestIdRef.current;
-    let markedRead = false;
     try {
       await api('support_admin_mark_read', { ticket_id: ticketId });
-      markedRead = true;
     } catch (err) {
       if (requestId === openAdminTicketRequestIdRef.current) notify(err.message || 'Не удалось отметить сообщения прочитанными.');
     }
@@ -96,7 +94,9 @@ export default function useSupportActions({
       if (requestId !== openAdminTicketRequestIdRef.current) return;
       const detail = tickets[0];
       if (!detail) throw new Error('Обращение не найдено.');
-      const updatedTicket = markedRead ? { ...detail, unread_for_staff: false } : detail;
+      // Detail fetched after mark-read is authoritative: a new user reply
+      // arriving during the request must not have its unread flag erased.
+      const updatedTicket = detail;
       setSupportAdminTickets(current => current.some(ticket => Number(ticket.id) === Number(ticketId))
         ? current.map(ticket => Number(ticket.id) === Number(ticketId) ? updatedTicket : ticket)
         : [updatedTicket, ...current]);
