@@ -1,6 +1,7 @@
 // deno-lint-ignore-file no-explicit-any
 
 import { ApiError } from "../../_shared/http.ts";
+import { validateCategoryKind } from "./category-kind-validation.js";
 import { cleanText, cleanWebsiteUrl, positiveInteger } from "../../_shared/validation.ts";
 import type { CommunityAdminContext } from "./community-admin-context.ts";
 
@@ -102,6 +103,14 @@ export async function handleCommunityAdminProfileAction(
         if (reason.length < 3) throw new ApiError(400, "Укажи причину административного изменения.");
         if (!["channel", "group", "supergroup", "bot"].includes(kind)) throw new ApiError(400, "Некорректный тип сообщества.");
         if (categories.length < 1 || categories.length > 3) throw new ApiError(400, "Выбери от 1 до 3 категорий.");
+        const categoryValidation = await validateCategoryKind(db, categories, kind);
+        if (categoryValidation.error) {
+          console.error("Admin edit category type validation failed:", categoryValidation.error.code || "UNKNOWN");
+          throw new ApiError(500, "Не удалось проверить категории. Попробуй ещё раз.");
+        }
+        if (!categoryValidation.valid) {
+          throw new ApiError(400, "Категории должны соответствовать выбранному типу публикации.");
+        }
 
         const avatarProvided = body.avatar_path !== undefined;
         const avatarPath = avatarProvided ? (String(body.avatar_path || "").trim() || null) : null;
