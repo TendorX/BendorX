@@ -1030,3 +1030,15 @@ AUDIT-027 остаётся единственной активной задач�
 - Запускаю временный workflow генерации имени migration; ожидаю строку `CLI_GENERATED_MIGRATION=...` из реального Supabase CLI.
 
 - Supabase CLI v3.5.0 успешно выполнил `supabase migration new audit_029_report_purge_lock_order` в isolated GitHub runner. Официально сгенерирован файл `supabase/migrations/20261206153846_audit_029_report_purge_lock_order.sql` (workflow run `47668174858`). Timestamp не придумывался. Временный generator workflow больше не нужен и будет удалён в одном коммите с рабочей миграцией.
+
+
+### AUDIT-029 — реализация lock-order fix и постоянного regression harness
+
+- CLI-generated migration: `supabase/migrations/20261206153846_audit_029_report_purge_lock_order.sql`.
+- Изменена только `public.tx_resolve_report`: actor profile authorization lock и validations сохранены; первый report lookup теперь читает только `community_id` без блокировки строки; затем блокируется активное сообщество; после этого pending report блокируется и повторно проверяются report ID, community ID и status. При исчезновении/обработке записи сохраняется `TX006`.
+- `tx_admin_purge_with_reason`, API action/аргументы RPC, JSON response, audit log, freeze/delete action, atomic in-app notification и grants не изменялись. `CREATE OR REPLACE FUNCTION` сохраняет существующие права выполнения.
+- Добавлен постоянный двухсессионный тест `supabase/tests/report_purge_concurrency.sh`: synthetic staff actors разные; purge блокирует community и удерживает её через BEFORE DELETE pause; resolve стартует пока community lock удерживается; тест проверяет отсутствие `40P01`, успешный purge, `TX006` у resolve и отсутствие community/report rows.
+- `.github/workflows/refactor-check.yml` запускает этот сценарий после clean local `supabase db reset`; добавлена установка `postgresql-client` для двух независимых psql sessions.
+- Временный workflow генерации имени миграции удалён в этом же коммите.
+- Статус: `ИСПРАВЛЕНО, НУЖНА ПРОВЕРКА`. Следующий шаг — review diff, затем полный CI на commit и разбор фактического результата (включая pgTAP и concurrency script).
+- Ветка: `fix/refactor-stability`; родитель перед code change: `bc8db619bb1718d1f35524c4a9dba3527bcb309b`.
