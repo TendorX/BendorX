@@ -744,3 +744,43 @@ GitHub Actions run `47651448187` для code HEAD `7b6e18a82d797b06b566510fc5d19
 - Не проводился ручной Telegram E2E и не проверялась производительность на большом production-наборе.
 
 Production, `main`, production database, Telegram webhook и deployment не менялись.
+
+
+## AUDIT-025 — атомарная проверка категорий при одобрении редакции (6 декабря 2026)
+
+### Подтверждённый остаточный риск
+
+После добавления проверки старых pending revisions в API handler оставалось небольшое окно между чтением/проверкой категорий и вызовом `tx_review_community_edit`. Категория могла быть деактивирована или её slug мог измениться после проверки handler-а, но до применения payload. Кроме того, проверка только в handler не защищала бы будущий внутренний вызов RPC в обход текущего route.
+
+### Исправление
+
+Добавлена forward migration `20261206160000_validate_community_edit_categories_on_review.sql`, которая обновляет существующий `tx_review_community_edit` без изменения сигнатуры, return type или grants.
+
+При `approved` RPC внутри той же транзакции:
+- блокирует revision и исходное community через существующие `FOR UPDATE`;
+- проверяет поддерживаемый kind (`channel`, `group`, `supergroup`, `bot`);
+- требует JSON array из 1–3 положительных целочисленных category IDs, отклоняет malformed values и дубликаты;
+- блокирует найденные category rows через `FOR SHARE`;
+- проверяет, что каждая категория существует, активна и её slug соответствует kind (префикс `bot-` только для bot);
+- применяет нормализованный `category_ids` и первый отсортированный ID в `category_id` только после успешной проверки.
+
+Отклонение заявки не требует применения payload и осталось без изменений. Handler-level проверка сохранена как ранняя понятная ошибка; SQL-level guard является окончательной транзакционной защитой.
+
+Добавлен `supabase/tests/community_edit_review_category_guard.test.sql`: проверяет отказ при bot + обычная категория, сохранение pending status после отказа, отказ при неактивной bot-категории, успешное одобрение валидной bot-редакции и корректное применение kind/category_id/category_ids.
+
+### Проверка
+
+GitHub Actions run `47652295135` для code HEAD `bfed600b1afb8ddfc15b57bd30d75e3048748eb4` завершился success:
+- build success;
+- 175/175 unit tests, 0 failed;
+- Deno type-check success;
+- clean local migration reset success, включая новую migration;
+- pgTAP: `community_edit_review_category_guard.test.sql ... ok`, `catalog_search.test.sql ... ok`, `leaderboard.test.sql ... ok`;
+- `All tests successful / Result: PASS`;
+- build output verification success.
+
+### Остаточные проверки
+
+Не проверялись конкурентные вызовы двух модераторов в реальной нагрузке, ручной Telegram workflow и уведомления в живом боте. Следующий этап должен добавить повторное одобрение одной revision/гонку двух модераторов и проверить сохранение website_url/avatar для legacy payload.
+
+Production, `main`, production database, Telegram webhook и deployment не менялись.
