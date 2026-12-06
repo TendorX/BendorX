@@ -9,7 +9,7 @@
 
 - Репозиторий: `TendorX/BendorX`.
 - Рабочая ветка: `fix/refactor-stability`.
-- Актуальный branch HEAD после проверки GitHub: `f26661a79fcee582c84d1fda3628be194ded079c`.
+- Актуальный branch HEAD после последнего обновления журнала: `3b0c94c7846b10dcdbcc6305b4788d2e515dc3d2` (документационная запись о старте Storage-аудита). Последний кодовый commit остаётся `f26661a79fcee582c84d1fda3628be194ded079c`.
 - Последний кодовый commit: `f26661a79fcee582c84d1fda3628be194ded079c` — статические regression tests, запрещающие автоматическое воздействие на сообщество при подаче жалобы.
 - GitHub Actions run `47668890144` для этого HEAD завершился `completed / success`.
   - Frontend production build — success.
@@ -1090,3 +1090,18 @@ AUDIT-027 остаётся единственной активной задач�
 - Тест `tests/community-report-no-auto-action.test.js` находится в проверяемом commit и входит в успешный unit-test run.
 - Статус проверки: CI подтверждает сборку, статические unit tests и локальные SQL/concurrency regressions. Ручной Telegram E2E и live production concurrency не выполнялись.
 - Следующий функциональный участок для аудита: Storage и загрузка изображений — пройти upload flow от UI до Storage/metadata и cleanup, сначала только исследование, без изменений кода до подтверждения дефекта и необходимого согласования.
+
+
+### Storage-аудит — первичная карта потоков (6 декабря 2026)
+
+- Область открыта со статусом В РАБОТЕ; branch fix/refactor-stability. На момент начала исследования code HEAD: f26661a79fcee582c84d1fda3628be194ded079c.
+- Прочитаны docs/AI_CHANGE_PROTOCOL.md, релевантный раздел docs/TECHNICAL_MAP.md, исторические записи docs/AUDIT.md по AUDIT-008/AUDIT-011, а также текущие файлы: src/features/communities/hooks/useAddCommunityFlow.js, src/features/communities/hooks/useCommunityEditFlow.js, src/features/communities/AddCommunityPage.jsx, supabase/functions/api/handlers/storage.ts, community-submission-create.ts, community-submission-edits.ts, community-admin-profile.ts, community-admin-status.ts, promotions-admin.ts, promotions-public.ts, supabase/functions/_shared/telegram-media.ts, supabase/functions/api/index.ts.
+- Основной пользовательский upload flow: AddCommunityPage выбирает JPEG/PNG/WebP до 8 MiB; useAddCommunityFlow.uploadAvatar декодирует изображение в браузере, уменьшает максимальную сторону до 1200 px, canvas перекодирует в JPEG quality 0.86, затем вызывает upload_url и uploadToSignedUrl в bucket community-media. Путь подписанной загрузки формируется сервером как a/{tid}/{uuid}.jpg.
+- Редактирование профиля использует отдельную, дублирующую обработку в useCommunityEditFlow.uploadEditAvatar: те же лимит размера, масштабирование, JPEG-конвертация, signed URL и upload. Оба клиентских пути не разделяют общий helper.
+- storage.ts проверяет существование профиля и banned, применяет rate limit 10 upload URL / час на Telegram ID, затем выдаёт signed upload URL только для серверного пути a/{tid}/{uuid}.jpg. Прямая клиентская запись через service_role отсутствует.
+- До создания заявки community-submission-create.ts проверяет формат owner path и наличие точного объекта; community-submission-edits.ts аналогично проверяет новый avatar path относительно tx_owner_community_edit_detail. SQL/RPC сохраняют путь в communities.avatar_path / revision payload; legacy approval без ключа avatar_path теперь сохраняет старый аватар, а явный null удаляет его.
+- Другие Storage-потоки: telegram-media.ts кэширует Telegram profile photos в profiles/{tid}/telegram-avatar.jpg и chat photos в telegram-chats/{chatId}-{file_unique_id}.jpg; chat cache проверяет JPEG magic bytes и удаляет устаревшие файлы этого chat ID. Profile photo cache проверяет Telegram content-type и размер, но в просмотренном коде не проверяет magic bytes.
+- Удаление: community-admin-status.ts после tx_admin_purge_with_reason удаляет avatar_path сообщества; promotions-admin.ts после tx_admin_remove_promotion удаляет channel_avatar_path; telegram-media.ts удаляет устаревшие chat photo objects. Archive path не удаляет аватар, что сохраняет возможность restore.
+- Исторический AUDIT-011 уже отмечал отсутствие byte-level JPEG validation для пользовательской загрузки и отсутствие фоновой уборки объектов после брошенных форм, отклонённых редакций и замены старого аватара. Это известные потенциальные риски, а не автоматически подтверждённые дефекты; повторный аудит должен проверить, изменились ли они в текущем HEAD.
+- На этом этапе код не изменялся. Не делались Storage mutations, production queries или удаления файлов. Неизвестными остаются полный список references на channel_avatar_path, поведение отказа/замены avatar в каждом lifecycle path, актуальные bucket policies и тесты для Telegram media cache.
+- Следующий конкретный шаг: проверить lifecycle-сценарии submit → approve/reject, owner edit → approve/reject, admin edit, archive/restore/purge и promotion remove; проследить SQL reference поля и все storage delete callsites. Отдельно оценить безопасную стратегию orphan cleanup (reference scan + grace period) и возможность серверной проверки JPEG bytes. До доказательства дефекта и согласования существенных изменений код не менять.
