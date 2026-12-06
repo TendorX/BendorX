@@ -1,6 +1,7 @@
 // deno-lint-ignore-file no-explicit-any
 
 import { ApiError } from "../../_shared/http.ts";
+import { validateCategoryKind } from "./category-kind-validation.js";
 import { sendCategorySubscriptionNotifications } from "./category-subscription-notifications.ts";
 import { cleanText, cleanWebsiteUrl, positiveInteger } from "../../_shared/validation.ts";
 
@@ -112,6 +113,15 @@ export async function handleCommunitySubmissionCreateAction(
         if (categories.length < 1 || categories.length > 3) {
           throw new ApiError(400, "Выбери от 1 до 3 действующих категорий и попробуй ещё раз.");
         }
+        const communityKind = cleanText(body.kind, 12);
+        const categoryValidation = await validateCategoryKind(db, categories, communityKind);
+        if (categoryValidation.error) {
+          console.error("Community category type validation failed:", categoryValidation.error.code || "UNKNOWN");
+          throw new ApiError(500, "Не удалось проверить категории. Попробуй ещё раз.");
+        }
+        if (!categoryValidation.valid) {
+          throw new ApiError(400, "Категории должны соответствовать выбранному типу публикации.");
+        }
 
         // Проверяем фотографию до создания записи: иначе ошибка загрузки оставит уже созданную заявку.
         const avatar = typeof body.avatar === "string" ? body.avatar : "";
@@ -139,7 +149,7 @@ export async function handleCommunitySubmissionCreateAction(
           p_desc: cleanText(body.description, 500),
           p_cats: categories,
           p_tags: tags,
-          p_kind: cleanText(body.kind, 12),
+          p_kind: communityKind,
           p_private_link: privateChatId ? submittedLink : null,
           p_website_url: websiteUrl,
           p_avatar_path: avatar || null,
