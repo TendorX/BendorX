@@ -708,3 +708,39 @@ GitHub Actions run `47649225141` для code HEAD `2c5cc208b2c51420c61e775588b0a
 Проверка на уровне handler защищает все вызовы этого moderation endpoint. Нужно отдельно подтвердить, что нет других путей, которые вызывают `tx_review_community_edit` в обход handler, и проверить конкурентный сценарий с административным редактированием/изменением исходной записи между чтением revision и применением RPC. Это остаётся частью следующего аудита модерации.
 
 Production, `main`, production database, Telegram webhook и deployment не менялись. Ручной Telegram E2E не выполнялся.
+
+
+## AUDIT-024 — серверный фильтр типа и точные счётчики каталога (6 декабря 2026)
+
+### Подтверждённый риск
+
+До исправления `tx_catalog` возвращал смешанный набор каналов/чатов и ботов с максимальным лимитом 1000 строк. `CatalogPage` разделял типы уже на клиенте. При росте каталога более 1000 записей часть одного из типов могла не попасть в результат даже при пустом поиске. Счётчик по количеству полученных строк также не мог быть точным после усечения выборки.
+
+### Исправление
+
+- Добавлена forward migration `20261206150000_catalog_kind_filter_and_exact_totals.sql`.
+- Предыдущая сигнатура `tx_catalog(text, integer, text, integer)` заменена на сигнатуру с пятым необязательным параметром `p_kind text default null`. Старые вызовы с четырьмя аргументами сохраняют поведение благодаря default; клиент каталога передаёт `bot` или `community`.
+- Фильтр типа применяется в SQL до выдачи результата; неизвестный тип не возвращает записи. Поиск, категория, сортировка, поля карточки, `SECURITY DEFINER`, пустой `search_path` и execute grants сохранены.
+- Добавлена `tx_catalog_counts()`, возвращающая точное количество одобренных и не удалённых сообществ и ботов без лимита 1000.
+- Состояние типа каталога перенесено из локального состояния страницы в `useCatalogState`. `useCatalogData` использует текущий тип также для refresh/reload, а Home и глобальный поиск по-прежнему получают оба типа. При повторном открытии каталога тип сбрасывается к каналам/чатам, как в прежнем UI.
+- Добавлены unit tests для нормализации totals, передачи kind в RPC, переключения, поиска и повторной загрузки; расширен `supabase/tests/catalog_search.test.sql` для фильтра ботов/сообществ и точных агрегированных totals.
+
+### Проверка
+
+GitHub Actions run `47651448187` для code HEAD `7b6e18a82d797b06b566510fc5d19582462bbb34` завершился success:
+- production build success;
+- 175/175 unit tests, 0 failed;
+- Deno type-check success;
+- local Supabase start success;
+- clean migration reset success, включая новую migration;
+- pgTAP: `catalog_search.test.sql ... ok`, `leaderboard.test.sql ... ok`, `moderation_queue_indexes.test.sql ... ok`;
+- `All tests successful / Result: PASS`;
+- build output verification success.
+
+### Ограничения
+
+- Выдача `tx_catalog` по-прежнему ограничена 1000 строками **на каждый тип**. Серверный фильтр устраняет взаимное усечение между ботами и сообществами, а totals теперь точные. Если одного типа станет больше 1000, потребуется пагинация этого типа.
+- `tx_catalog_counts()` считает только записи со статусом `approved` и `deleted_at is null`, в соответствии с публичной выдачей.
+- Не проводился ручной Telegram E2E и не проверялась производительность на большом production-наборе.
+
+Production, `main`, production database, Telegram webhook и deployment не менялись.
