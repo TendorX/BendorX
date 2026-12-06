@@ -952,3 +952,16 @@ AUDIT-027 остаётся единственной активной задач�
 - Предыдущий harness attempt `47666384318` deadlock не воспроизвёл из-за недостаточно детерминированного порядка старта; его результат не считается опровержением. Второй harness предварительно блокирует report row и community row в разных транзакциях, затем вызывает обе функции; только этот run дал `40P01`.
 - Ветка перед следующим исследованием: `f14834f6d04962fce424dc300a961e2af9d4c495`.
 - Следующий шаг: найти все последующие определения `tx_resolve_report` и `tx_admin_purge_with_reason`, проверить FK/trigger блокировки `audit_log.actor_tid`, восстановить точный цикл по телам текущих функций. До этого не менять продуктовый SQL.
+
+
+### AUDIT-029 — найдено актуальное переопределение и исправлена интерпретация предыдущего 40P01
+
+- Найдена более поздняя миграция `20261202084222_lock_staff_authorization_admin_actions.sql` (SHA `6106c720f5fa0c717a2cdfcc16f32fca908cc0ea`), которая переопределяет обе функции. Актуальные lock order:
+  - `tx_resolve_report`: actor profile `FOR UPDATE` → pending report `FOR UPDATE` → community `FOR UPDATE`.
+  - `tx_admin_purge_with_reason`: actor profile `FOR UPDATE` → community `FOR UPDATE` → `DELETE communities` → FK cascade delete report.
+- Это уточняет production-риск: при разных staff actors профильные locks не сериализуют две операции, и обратный порядок `report → community` vs `community → report` может дать deadlock. При одном и том же actor profile обе функции сначала блокируют одну profile row и тем самым сериализуются.
+- Важная поправка к run `47666682974`: он получил `40P01`, но harness вручную блокировал report row и community row до вызова функций и использовал один actor. Error context был `profiles`; такой сценарий не соответствует штатному порядку production RPC и не считается доказательством именно report/community deadlock. Не использовать этот run как окончательное воспроизведение production-цикла.
+- Первая trigger-based попытка `47666384318` использовала один и тот же actor; отсутствие deadlock объясняется сериализацией по profile row. Она также не опровергает риск для разных actors.
+- Исправленный production-like harness: purge вызывается первым с actor B и временным `BEFORE DELETE` trigger на synthetic community, который держит community lock 5 секунд; через 0.5 секунды resolve вызывается с другим actor A. Resolve должен заблокировать report row, затем ждать community; после паузы purge каскадно ждёт report. Никаких ручных предварительных row locks.
+- До нового теста и проверки его error detail никаких изменений lock order не делать.
+- Branch HEAD на момент уточнения: `41b62cfabaec9ce7755939f696d9e8db016be2c8`.
