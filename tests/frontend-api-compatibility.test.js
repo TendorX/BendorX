@@ -12,7 +12,7 @@ async function listSourceFiles(directory) {
   for (const entry of entries) {
     const relative = path.posix.join(directory, entry.name);
     if (entry.isDirectory()) files.push(...await listSourceFiles(relative));
-    else if (/\\.(js|jsx)$/.test(entry.name)) files.push(relative);
+    else if (/\.(js|jsx)$/.test(entry.name)) files.push(relative);
   }
   return files;
 }
@@ -22,15 +22,15 @@ test('modular frontend API actions exist in the current main API router', async 
   const sources = await Promise.all(files.map(file => readFile(path.join(root, file), 'utf8')));
   const actions = new Set();
   for (const source of sources) {
-    for (const match of source.matchAll(/\\bapi\\s*\\(\\s*['"]([a-zA-Z0-9_]+)['"]/g)) {
+    for (const match of source.matchAll(/\bapi\s*\(\s*['"]([a-zA-Z0-9_]+)['"]/g)) {
       actions.add(match[1]);
     }
   }
 
   const router = await readFile(path.join(root, 'supabase/functions/api/index.ts'), 'utf8');
   const missing = [...actions].filter(action =>
-    !router.includes(`"${action}"`) && !router.includes(`'${action}'`)
+    !router.includes('"' + action + '"') && !router.includes("'" + action + "'")
   );
 
-  assert.deepEqual(missing, [], `Frontend calls unsupported API actions: ${missing.join(', ')}`);
+  assert.deepEqual(missing, [], 'Frontend calls unsupported API actions: ' + missing.join(', '));
 });
