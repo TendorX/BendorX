@@ -6,10 +6,10 @@
 
 - Репозиторий: `TendorX/BendorX`
 - Production-ветка: `main`; HEAD на 6 декабря 2026: `a6438bf3d46091d5ffebdbf5b79c8ca988db5434`
-- Текущая проверяемая ветка: `fix/refactor-stability`; последний проверенный code HEAD: `bfed600b1afb8ddfc15b57bd30d75e3048748eb4`; полный CI run `47652295135` завершился success.
-- Сравнение `main...fix/refactor-stability` на актуальном code/doc HEAD: diverged, 1273 commits ahead и 198 behind (сверка 6 декабря 2026). Это не кандидат на обычный merge; переносить результаты следует выборочно на свежую базу `main` после отдельного плана.
+- Текущая проверяемая ветка: `fix/refactor-stability`; последний проверенный code HEAD с восстановленным снежным overlay: `09594332f72eb6da92ba76ca5ef08f6ffccabbe4`; полный CI run `47656495997` завершился success. Последующие изменения затрагивали только документацию.
+- Сравнение `main...fix/refactor-stability` на текущем doc HEAD: diverged, 1310 commits ahead и 198 behind (сверка 6 декабря 2026). Это не кандидат на обычный merge; переносить результаты следует выборочно на свежую базу `main` после отдельного плана.
 - PR #6 — отдельный draft из `refactor/project-structure` в `main`; он не является PR текущей рабочей ветки.
-- Последний завершённый полный CI: run `47652295135` для code HEAD `bfed600b1afb8ddfc15b57bd30d75e3048748eb4`, conclusion `success`. Предыдущий run `47652058963` был запущен до исправления SQL-файла; окончательный файл и тесты проверены полным clean reset и pgTAP в run `47652295135`.
+- Последний завершённый полный CI по коду: run `47656495997` для code HEAD `09594332f72eb6da92ba76ca5ef08f6ffccabbe4`, conclusion `success`; он включает восстановленный снежный overlay. Docs-only CI run `47656973169` также завершился success до последующих текстовых уточнений документации.
 
 Работа продолжается только в `fix/refactor-stability`. `main`, production deployment, production database и Telegram webhook не изменяются без отдельного разрешения.
 
@@ -88,8 +88,8 @@ CI относится к локальной тестовой среде. Product
 - Проверен маршрут вызова: поиск по репозиторию нашёл только API handler, который вызывает `tx_review_community_edit`; прямых дополнительных callers не найдено.
 - Проверка полного workflow owner edit → moderation queue → approve/reject → notifications/admin report выполнена статически по frontend hook, API handlers, RPC/migrations и regression tests; подробности внесены в `docs/AUDIT_COMMUNITY_EDITS.md`. Payload title/description/kind/category_ids/avatar_path/website_url сверен с формой и SQL. Legacy website_url/avatar, отчёт changed_fields, TX409 для admin edit при pending revision и TX006 при повторном approval покрыты кодом и тестами. Остались ручной Telegram E2E и реальный двухсессионный DB concurrency test; их не считать выполненными.
 - После этого продолжить аудит moderation reports, admin direct edits и очереди (keyset pagination, stale cursor, status transitions), не меняя продуктовые правила.
-- Сравнение `main...fix/refactor-stability`: diverged, 1273 commits ahead / 198 behind. Не выполнять merge/rebase всей ветки. Для будущего переноса — выборочная интеграция проверенных модулей на свежую базу `main`.
-- Снежный overlay из актуальной `main` — защищённая функциональность. При интеграции: `src/components/HolidayEffects.jsx` → root mount в `src/app/App.jsx` → отдельный `src/styles/13-holiday-effects.css`, импортированный в `src/styles/index.css`. Реализацию сверять с main-коммитами; не менять количество, внешний вид, скорость или поведение снежинок.
+- Сравнение `main...fix/refactor-stability` на момент последней сверки: diverged, 1310 commits ahead / 198 behind. Не выполнять merge/rebase всей ветки. Для будущего переноса — выборочная интеграция проверенных модулей на свежую базу `main`.
+- Снежный overlay уже восстановлен в рабочей ветке: `src/components/common/HolidayEffects.jsx` → mount в `src/app/App.jsx` → `src/styles/13-holiday-effects.css`, импортированный в `src/styles/index.css`. При будущей интеграции сохранять этот компонент; не менять количество, внешний вид, скорость или поведение снежинок.
 - Не выполнено: ручной Telegram E2E, полный frontend/API/SQL/payment/storage audit, выборочный перенос в `main` и production deploy.
 
 ## Следующие участки
