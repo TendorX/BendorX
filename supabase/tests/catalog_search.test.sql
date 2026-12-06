@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(7);
+select plan(8);
 
 insert into public.profiles (tid, name, role)
 values (990000000000001, 'Catalog Search Test Owner', 'user');
@@ -103,6 +103,12 @@ select is(
   (select bots from public.tx_catalog_counts()) - (select bots from pg_temp.catalog_search_baseline),
   1::bigint,
   'exact catalog totals include the newly approved bot'
+);
+
+select is(
+  (select communities from public.tx_catalog_counts()) - (select communities from pg_temp.catalog_search_baseline),
+  2::bigint,
+  'exact catalog totals include approved communities but exclude hidden and deleted rows'
 );
 
 select * from finish();
