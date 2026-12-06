@@ -609,9 +609,11 @@ Deno.serve(async (req: Request) => {
       }
 
       // Техподдержка вынесена в отдельный доменный обработчик.
+      case "support_unread":
       case "support_list":
       case "support_create":
       case "support_reply":
+      case "support_admin_unread":
       case "support_admin_list":
       case "support_admin_reply":
       case "support_mark_read":
