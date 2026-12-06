@@ -672,3 +672,39 @@ GitHub Actions run `47648749995` для code HEAD `297ed78ea9a47afb52306bd546f51
 **Ограничение:** общий счётчик считает уникальные записи из ответа `tx_catalog`, который ограничен 1000 строками. Для точного серверного количества и полноценного разделения типов при росте каталога требуется отдельный forward migration с `p_kind` в RPC. Существующие migrations не изменять.
 
 Production, `main`, production database, Telegram webhook и deployment не менялись. Ручной Telegram E2E не выполнялся.
+
+
+## AUDIT-023 — защита старых ожидающих редакций перед одобрением (6 декабря 2026)
+
+### Найденный риск
+
+Серверная проверка соответствия типа и категорий была добавлена в новые операции создания/редактирования. Однако заявки владельцев, уже находившиеся в очереди модерации до этой проверки, могли содержать старый payload с несовместимым `kind` и `category_ids`. Одобрение таких заявок вызывало `tx_review_community_edit`, которая применяет payload к текущей записи. Одной проверки новых заявок недостаточно для безопасной обработки старой очереди.
+
+### Исправление
+
+В `supabase/functions/api/handlers/moderation-edit.ts` перед вызовом `tx_review_community_edit` при решении `approved` добавлена повторная проверка исходной revision:
+- ошибка чтения revision блокирует approval с ошибкой, а не разрешает его по умолчанию;
+- отсутствующая revision блокирует approval;
+- kind должен быть одним из поддерживаемых: `channel`, `group`, `supergroup`, `bot`;
+- category IDs должны быть массивом из 1–3 уникальных положительных ID без невалидных элементов;
+- категории повторно проходят `validateCategoryKind` и должны соответствовать kind.
+
+Отклонение заявки не требует применения нового payload и остаётся доступным. При необходимости владелец может отправить корректную редакцию повторно.
+
+Добавлен regression test, который проверяет, что validation выполняется до approval RPC, а helper отклоняет неизвестные kind.
+
+### Проверка
+
+GitHub Actions run `47649225141` для code HEAD `2c5cc208b2c51420c61e775588b0a1d9560dfa3c` завершился success:
+- production build success;
+- 175/175 unit tests;
+- Deno type-check success;
+- clean local migration reset success;
+- pgTAP: `catalog_search.test.sql ... ok`, `leaderboard.test.sql ... ok`, `All tests successful / Result: PASS`;
+- build output verification success.
+
+### Остаточный риск
+
+Проверка на уровне handler защищает все вызовы этого moderation endpoint. Нужно отдельно подтвердить, что нет других путей, которые вызывают `tx_review_community_edit` в обход handler, и проверить конкурентный сценарий с административным редактированием/изменением исходной записи между чтением revision и применением RPC. Это остаётся частью следующего аудита модерации.
+
+Production, `main`, production database, Telegram webhook и deployment не менялись. Ручной Telegram E2E не выполнялся.
