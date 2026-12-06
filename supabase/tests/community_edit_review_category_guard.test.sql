@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(7);
+select plan(8);
 
 insert into public.profiles (tid, name, role)
 values
@@ -51,7 +51,7 @@ with scenarios as (
 inserted as (
   insert into public.communities (
     owner_tid, username, link, title, description, kind, status,
-    approved_at, category_id, category_ids
+    approved_at, category_id, category_ids, website_url
   )
   select
     930000000000102,
@@ -63,7 +63,8 @@ inserted as (
     'approved',
     now(),
     categories.normal_category_id,
-    array[categories.normal_category_id]
+    array[categories.normal_category_id],
+    case when scenarios.scenario = 'valid' then 'https://legacy.example' else null end
   from scenarios
   cross join pg_temp.edit_review_guard_categories categories
   returning id, username
@@ -83,8 +84,7 @@ with inserted as (
       'description', 'Proposed description',
       'kind', 'bot',
       'category_ids', jsonb_build_array(cases.payload_category_id),
-      'avatar_path', null,
-      'website_url', null
+      'avatar_path', null
     )
   from pg_temp.edit_review_guard_cases cases
   returning id, community_id
@@ -158,6 +158,14 @@ select is(
   )),
   array[(select bot_active_category_id from pg_temp.edit_review_guard_categories)],
   'valid approval stores the matching category array'
+);
+
+select is(
+  (select website_url from public.communities where id = (
+    select community_id from pg_temp.edit_review_guard_cases where scenario = 'valid'
+  )),
+  'https://legacy.example'::text,
+  'legacy revision without website_url preserves the current website'
 );
 
 select * from finish();
