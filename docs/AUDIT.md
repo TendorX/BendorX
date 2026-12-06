@@ -803,6 +803,10 @@ GitHub Actions run `47654578156` завершился success: 177/177 unit test
 
 Полный CI run `47656495997` завершился `success`: build, unit tests, Deno type-check, локальный Supabase, clean migration reset, database regression tests и build output verification прошли. Это не заменяет ручной Telegram E2E или отдельный DB concurrency stress test. `main` и production не изменялись.
 
+## AUDIT-027 — pending report на архивированное сообщество остаётся в очереди
+
+Это отдельная проблема жизненного цикла очереди; она не дублирует AUDIT-012 (атомарность уведомления при решении жалобы), который уже исправлен и проверен.
+
 В рабочей ветке подтверждено несоответствие: soft archive помечает community через `deleted_at`, `tx_resolve_report` запрещает обработку жалобы по архивной записи (`TX006`), но `tx_report_queue_page` не исключает архивированные communities. Поэтому pending report остаётся видимым, но неразрешимым.
 
 Предлагаемое исправление — фильтр `c.deleted_at is null` в report queue без изменения report status. После восстановления сообщества жалоба снова появится. Нужен pgTAP тест на archive → hidden from queue → restore → visible again.
