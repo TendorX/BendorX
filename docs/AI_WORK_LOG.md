@@ -1028,3 +1028,5 @@ AUDIT-027 остаётся единственной активной задач�
 - Для корректного имени migration добавлен временный workflow `.github/workflows/audit-029-migration-name.yml`, который запускает `supabase migration new audit_029_report_purge_lock_order` на GitHub runner с CLI v3.5.0. Workflow выполняется только при commit marker `[audit-029-migration-name]`, не подключает проект и не стартует БД; нужен исключительно для получения официального timestamp/filename. После генерации workflow будет удалён.
 
 - Запускаю временный workflow генерации имени migration; ожидаю строку `CLI_GENERATED_MIGRATION=...` из реального Supabase CLI.
+
+- Supabase CLI v3.5.0 успешно выполнил `supabase migration new audit_029_report_purge_lock_order` в isolated GitHub runner. Официально сгенерирован файл `supabase/migrations/20261206153846_audit_029_report_purge_lock_order.sql` (workflow run `47668174858`). Timestamp не придумывался. Временный generator workflow больше не нужен и будет удалён в одном коммите с рабочей миграцией.
