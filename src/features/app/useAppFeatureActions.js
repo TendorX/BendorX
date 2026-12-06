@@ -25,6 +25,7 @@ export default function useAppFeatureActions({
       leaderboardKind: coreState.leaderboardKind,
       setCategories: coreState.setCategories,
       setCommunities: coreState.setCommunities,
+      setCatalogTotals: coreState.setCatalogTotals,
       setMedia: coreState.setMedia,
       setLeaderboard: coreState.setLeaderboard,
       setLeaderboardLoading: coreState.setLeaderboardLoading,
