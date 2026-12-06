@@ -38,7 +38,8 @@ test('catalog navigation and search pass the selected kind to the server', async
   assert.match(page, /onSearchSubmit\(event\.target\.value, catalogType\)/);
   assert.match(page, /onSearchClick\(catalogType\)/);
   assert.match(renderer, /kind: catalogType === 'bots' \? 'bot' : 'community'/);
-  assert.match(navigation, /kind: catalogType === 'bots' \? 'bot' : 'community'/);
+  assert.match(navigation, /setCatalogType\('communities'\)/);
+  assert.match(navigation, /kind: 'community'/);
   assert.match(state, /const \[catalogType, setCatalogType\] = useState\('communities'\)/);
   assert.match(actions, /catalogType: coreState\.catalogType/);
 });
