@@ -30,6 +30,9 @@ export async function validateCommunityAvatarObject(db: any, path: string): Prom
   if (data.size < 1 || data.size > MAX_COMMUNITY_AVATAR_BYTES) {
     throw new ApiError(400, "Размер фотографии не должен превышать 8 МБ.");
   }
+  if (typeof data.type === "string" && data.type.trim() && data.type.trim().toLowerCase() !== "image/jpeg") {
+    throw new ApiError(400, "Допускаются только фотографии в формате JPEG.");
+  }
 
   let signature: Uint8Array;
   try {

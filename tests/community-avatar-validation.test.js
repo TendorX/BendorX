@@ -12,6 +12,7 @@ test('community avatar validator downloads the object and checks size and JPEG s
   assert.match(helper, /\.from\("community-media"\)\.download\(path\)/);
   assert.match(helper, /MAX_COMMUNITY_AVATAR_BYTES = 8 \* 1024 \* 1024/);
   assert.match(helper, /data\.size < 1 \|\| data\.size > MAX_COMMUNITY_AVATAR_BYTES/);
+  assert.match(helper, /data\.type\.trim\(\)\.toLowerCase\(\) !== "image\/jpeg"/);
   assert.match(helper, /data\.slice\(0, 3\)\.arrayBuffer\(\)/);
   assert.match(helper, /0xff, 0xd8, 0xff/);
   assert.match(helper, /String\(error\.statusCode \?\? error\.status \?\? ""\) === "404"/);
