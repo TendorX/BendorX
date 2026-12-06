@@ -54,9 +54,16 @@ test('create, owner edit, and admin edit all enforce category-kind matching', as
     'supabase/functions/api/handlers/community-submission-create.ts',
     'supabase/functions/api/handlers/community-submission-edits.ts',
     'supabase/functions/api/handlers/community-admin-profile.ts',
+    'supabase/functions/api/handlers/moderation-edit.ts',
   ];
   for (const file of files) {
     const source = await readFile(path.join(root, file), 'utf8');
     assert.match(source, /validateCategoryKind\(db,/);
   }
+
+  const moderation = await readFile(path.join(root, 'supabase/functions/api/handlers/moderation-edit.ts'), 'utf8');
+  const validationIndex = moderation.indexOf('validateCategoryKind(db, categories, proposedKind)');
+  const approvalRpcIndex = moderation.indexOf('rpc("tx_review_community_edit"');
+  assert.ok(validationIndex >= 0 && validationIndex < approvalRpcIndex,
+    'legacy pending edits must be revalidated before the approval RPC');
 });
