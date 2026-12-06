@@ -968,3 +968,6 @@ AUDIT-027 остаётся единственной активной задач�
 
 
 - Исправлен harness для production-like воспроизведения: он использует разные actor profile IDs (resolve actor `900000000000029`, purge actor `900000000000031`) и не блокирует report/community rows вручную. Временный `BEFORE DELETE` trigger задерживает только purge после того, как реальная функция уже получила community lock. Теперь ожидаемый цикл соответствует текущим телам функций: resolve actor → report → ждёт community; purge другой actor → community → cascade ждёт report.
+
+
+- Запускаю только одноразовый production-like concurrency harness: purge запускается с отдельным staff actor, затем resolve с другим staff actor, чтобы не было сериализации через одну profile row.
