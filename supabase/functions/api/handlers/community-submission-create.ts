@@ -149,7 +149,7 @@ export async function handleCommunitySubmissionCreateAction(
           p_desc: cleanText(body.description, 500),
           p_cats: categories,
           p_tags: tags,
-          p_kind: communityKind,
+          p_kind: cleanText(body.kind, 12),
           p_private_link: privateChatId ? submittedLink : null,
           p_website_url: websiteUrl,
           p_avatar_path: avatar || null,
