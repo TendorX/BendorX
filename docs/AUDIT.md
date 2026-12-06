@@ -813,4 +813,4 @@ GitHub Actions run `47654578156` завершился success: 177/177 unit test
 
 Исправлена валидация курсора в `supabase/functions/api/handlers/moderation-queue.ts`: кроме проверки десятичного формата ID теперь проверяется верхняя граница PostgreSQL `bigint` (`9223372036854775807`). Это предотвращает передачу заведомо выходящего за диапазон ID в SQL RPC. Добавлена проверка в `tests/moderation-report-queue-pagination.test.js`.
 
-Первый CI запуск выявил только ошибку в regex нового теста; она исправлена. Повторный run `47657951811` на момент записи прошёл build, unit tests и Deno type-check, но ещё выполнял запуск локального Supabase. Полный CI пока не объявлен успешным.
+Первый CI запуск выявил только ошибку в regex нового теста; она исправлена. Run `47657951811` был отменён во время запуска локального Supabase после следующего push. Полный CI run `47658092709` для HEAD `f077dc2335c493b4f11006ab8ea2f5641c885719` завершился `success`: build, unit tests, Deno type-check, запуск локального Supabase, применение всех migrations к чистой БД, database regression tests и проверка build output прошли. Ручной Telegram E2E и реальный concurrency stress test не выполнялись.
