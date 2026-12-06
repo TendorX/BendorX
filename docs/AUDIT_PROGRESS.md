@@ -557,4 +557,14 @@ Bendor-X уже работает. Цель — не переписывать в�
 - Устранён конфликт уникальной версии миграции: новый файл использует timestamp `20261206171000`, поскольку `20261206170000` уже занят существующей миграцией website URL.
 - Первый запуск `47653975950` прошёл build, 177 unit tests и Deno type-check; остановился на старте локального Supabase после сообщения Docker registry rate limit и затем обнаружил дублирующую версию migration. SQL suite не запускался.
 - Обновлён устаревший тест `tests/moderation-website-preview.test.js`: он теперь проверяет фактическую защиту `hasOwnProperty`, сохраняющую различие между отсутствующим ключом и явным null.
-- Ожидается новый полный CI на актуальном HEAD с уникальным timestamp. Production не затрагивался.
+- Новый полный CI завершился успешно; итог см. ниже. Production не затрагивался.
+
+
+### Итоговая проверка AUDIT-026
+- GitHub Actions run `47654263909` для актуального HEAD завершился success.
+- Production build success; 177/177 unit tests; Deno type-check success.
+- Локальный Supabase успешно запущен, все migrations применены к чистой базе.
+- pgTAP: `community_edit_legacy_avatar.test.sql ... ok`, `community_edit_review_category_guard.test.sql ... ok`; весь SQL suite завершился `All tests successful / Result: PASS`.
+- Build output verification success.
+- Исправление аватара подтверждено тестом: отсутствующий ключ сохраняет старый путь, явный JSON null удаляет его.
+- Production, `main`, production database, Telegram webhook и deployment не менялись.
