@@ -6,10 +6,10 @@
 
 - Репозиторий: `TendorX/BendorX`
 - Production-ветка: `main`; HEAD на 6 декабря 2026: `a6438bf3d46091d5ffebdbf5b79c8ca988db5434`
-- Текущая проверяемая ветка: `fix/refactor-stability`; последний проверенный code HEAD: `7b6e18a82d797b06b566510fc5d19582462bbb34`; полный CI run `47651448187` завершился success.
-- Сравнение `main...fix/refactor-stability` на актуальном code/doc HEAD: diverged, 1266 commits ahead и 198 behind (сверка 6 декабря 2026). Это не кандидат на обычный merge; переносить результаты следует выборочно на свежую базу `main` после отдельного плана.
+- Текущая проверяемая ветка: `fix/refactor-stability`; последний проверенный code HEAD: `bfed600b1afb8ddfc15b57bd30d75e3048748eb4`; полный CI run `47652295135` завершился success.
+- Сравнение `main...fix/refactor-stability` на актуальном code/doc HEAD: diverged, 1273 commits ahead и 198 behind (сверка 6 декабря 2026). Это не кандидат на обычный merge; переносить результаты следует выборочно на свежую базу `main` после отдельного плана.
 - PR #6 — отдельный draft из `refactor/project-structure` в `main`; он не является PR текущей рабочей ветки.
-- Последний завершённый полный CI: run `47651448187` для code HEAD `7b6e18a82d797b06b566510fc5d19582462bbb34`, conclusion `success`. Предыдущий run `47651273775` упал только на устаревшем статическом ожидании старого вызова `openCategories`; тест обновлён под новый явный `kind: 'community'`, после чего полный CI прошёл.
+- Последний завершённый полный CI: run `47652295135` для code HEAD `bfed600b1afb8ddfc15b57bd30d75e3048748eb4`, conclusion `success`. Предыдущий run `47652058963` был запущен до исправления SQL-файла; окончательный файл и тесты проверены полным clean reset и pgTAP в run `47652295135`.
 
 Работа продолжается только в `fix/refactor-stability`. `main`, production deployment, production database и Telegram webhook не изменяются без отдельного разрешения.
 
@@ -24,8 +24,8 @@
 | Инвентаризация репозитория и стека | Проверено | React 18, Vite, Supabase Edge Functions/Postgres, Telegram Bot API/WebApp |
 | Frontend — разбиение монолитного App | Структурно выполнено; логический аудит в работе | Проверяется сохранение поведения в новых hooks/components |
 | Frontend — навигация и жизненный цикл | Частично проверено | Сверены ключевые lifecycle hooks с исходным App; нужен полный сценарный проход |
-| Frontend — сообщества, каталог, поиск, голосование, избранное | Частично проверено | Серверный kind-фильтр и точные totals реализованы и прошли CI; дальше — транзакционная проверка approval редакций и полный E2E |
-| Frontend — модерация, поддержка, профиль, уведомления | Не завершено | Проверить переходы, состояния загрузки, ошибки и права |
+| Frontend — сообщества, каталог, поиск, голосование, избранное | Частично проверено | Серверный kind-фильтр, точные totals и транзакционная проверка approval прошли CI; дальше — workflow/E2E и пагинация при росте свыше 1000 на тип |
+| Frontend — модерация, поддержка, профиль, уведомления | Частично проверено | Старые pending edits защищены на handler и SQL уровнях; проверить полный owner edit → queue → approve/reject → notifications и гонки |
 | Frontend — реклама и платежный UI | Не завершено | Сохранить действующие пользовательские сценарии и контракты |
 | CSS и визуальная регрессия | Частично проверено | Разбиение файлов сравнивалось по содержимому; визуальный E2E в Telegram не выполнен |
 | API routing и handlers | Маршрутизация всех 51 actions сверена; логический аудит в работе | Проверить авторизацию, валидацию и RPC-контракты по каждому домену |
@@ -34,7 +34,7 @@
 | История SQL migrations | Локальная чистая установка проверена; production ledger ранее сверялся read-only | Не применять production migrations; отдельно проверять legacy-файлы и порядок |
 | Платежи, ledger, refunds, outbox | Частично проверено | Не менять подтверждённо работающую логику без доказанной причины |
 | Storage и загрузка изображений | Частично проверено | Остались проверки валидации содержимого и очистки orphan-файлов |
-| Тесты и CI | Проверено для HEAD `7b6e18a82d797b06b566510fc5d19582462bbb34` | CI run `47651448187`: build, 175/175 unit tests, Deno check, clean migration reset, pgTAP и build output прошли; Telegram E2E отдельно не выполнялся |
+| Тесты и CI | Проверено для HEAD `bfed600b1afb8ddfc15b57bd30d75e3048748eb4` | CI run `47652295135`: build, 175/175 unit tests, Deno check, clean migration reset, pgTAP включая category guard, и build output прошли; Telegram E2E отдельно не выполнялся |
 | Production Telegram E2E | Не выполнено | Требуется ручная проверка в реальном Mini App и с реальным ботом |
 
 ## Проверки последнего завершённого CI
@@ -81,15 +81,15 @@ CI относится к локальной тестовой среде. Product
 
 ## Текущая точка остановки и следующий конкретный шаг
 
-- Последний завершённый кодовый этап: серверное разделение типов каталога и точные totals. Code HEAD `7b6e18a82d797b06b566510fc5d19582462bbb34`; полный CI run `47651448187` завершился success.
-- CI подтвердил production build, **175/175 unit tests**, Deno type-check, запуск локального Supabase, clean migration reset, pgTAP regression suite и build output. `catalog_search.test.sql`, `leaderboard.test.sql`, `moderation_queue_indexes.test.sql` отмечены как `ok`; `All tests successful / Result: PASS`.
-- Каталог теперь передаёт `p_kind` в `tx_catalog`: `bot` или `community`. Переключатель типа поднят из локального состояния `CatalogPage` в `useCatalogState`, чтобы обновление страницы и повторные загрузки не возвращали смешанную выборку. При повторном открытии каталога сохраняется прежнее поведение — сброс к каналам/чатам.
-- Добавлена forward migration `20261206150000_catalog_kind_filter_and_exact_totals.sql`: новый параметр `p_kind` в RPC и отдельная `tx_catalog_counts()`, которая считает все одобренные, не удалённые записи по типу без лимита выдачи. Старую миграцию поиска не переписывали.
-- `useCatalogData` загружает точные totals отдельным RPC, а фильтр типа применяется в базе до передачи результата UI. Home и глобальный поиск без kind по-прежнему получают оба типа; каталог передаёт выбранный тип для поиска, категории, переходов и refresh.
-- Серверная проверка категорий работает при создании публикации, редактировании владельцем и административном редактировании. Старые pending owner edits повторно проверяются перед approval в `moderation-edit.ts`; некорректный/непрочитанный payload не отправляется в approval RPC.
-- Следующий конкретный шаг: завершить аудит модерации редакций на транзакционном уровне. `tx_review_community_edit` блокирует revision и community через `FOR UPDATE`, но проверка активных категорий и соответствия kind сейчас выполняется handler-ом до RPC. Проверить, можно ли деактивировать/изменить категорию между проверкой и применением; если да, добавить такую же проверку непосредственно в SQL RPC в той же транзакции и pgTAP-тест на этот случай. Также подтвердить, что других вызывающих путей RPC нет (текущий поиск нашёл только API handler).
-- Сравнение `main...fix/refactor-stability`: diverged, 1266 commits ahead / 198 behind. Не выполнять merge/rebase всей ветки. Для будущего переноса готовить выборочную интеграцию проверенных функциональных изменений на свежую базу `main`, а не вливать эту историю целиком.
-- Снежный overlay из актуальной `main` — защищённая функциональность. В модульной версии при интеграции его нужно разместить как `src/components/HolidayEffects.jsx`, подключить в `src/app/App.jsx`, а стили добавить отдельным файлом `src/styles/13-holiday-effects.css` и импортировать из `src/styles/index.css`. Реализацию сверять с main-коммитами, не менять визуал/анимацию и сохранять `aria-hidden`/ `pointer-events: none`.
+- Последний завершённый кодовый этап: серверный фильтр каталога/точные totals и атомарная защита approval owner edits на SQL-уровне. Code HEAD `bfed600b1afb8ddfc15b57bd30d75e3048748eb4`; полный CI run `47652295135` завершился success.
+- CI подтвердил production build, **175/175 unit tests**, Deno type-check, локальный Supabase start, clean migration reset, pgTAP regression suite и build output. Новый `community_edit_review_category_guard.test.sql` отмечен как `ok`; `catalog_search.test.sql` и `leaderboard.test.sql` также проходят; `All tests successful / Result: PASS`.
+- Каталог использует серверный `p_kind` (`bot` / `community`) и отдельный `tx_catalog_counts()` для точных totals без лимита 1000. На каждый тип выдача всё ещё ограничена 1000 строками; при росте одного типа потребуется пагинация.
+- Approval старых pending edits проверяется дважды: handler проверяет payload до RPC, а `tx_review_community_edit` теперь повторно валидирует kind и категории внутри транзакции после блокировки revision/community. Категории блокируются `FOR SHARE` до завершения обновления, чтобы их active/slug не изменились между проверкой и применением. Невалидный kind, malformed/duplicate category IDs, неактивные или несовпадающие категории блокируют approval. Отклонение заявки сохраняется.
+- Проверен маршрут вызова: поиск по репозиторию нашёл только API handler, который вызывает `tx_review_community_edit`; прямых дополнительных callers не найдено.
+- Следующий точный шаг: пройти полный workflow owner edit → moderation queue → approve/reject → notifications/owner history/admin report, сверить поля payload (title/description/kind/category_ids/avatar_path/website_url) с формой и RPC, затем добавить тесты на гонку двух модераторов и повторный approval одной revision. Особое внимание — сохранению website_url и avatar при старых payload.
+- После этого продолжить аудит moderation reports, admin direct edits и очереди (keyset pagination, stale cursor, status transitions), не меняя продуктовые правила.
+- Сравнение `main...fix/refactor-stability`: diverged, 1273 commits ahead / 198 behind. Не выполнять merge/rebase всей ветки. Для будущего переноса — выборочная интеграция проверенных модулей на свежую базу `main`.
+- Снежный overlay из актуальной `main` — защищённая функциональность. При интеграции: `src/components/HolidayEffects.jsx` → root mount в `src/app/App.jsx` → отдельный `src/styles/13-holiday-effects.css`, импортированный в `src/styles/index.css`. Реализацию сверять с main-коммитами; не менять количество, внешний вид, скорость или поведение снежинок.
 - Не выполнено: ручной Telegram E2E, полный frontend/API/SQL/payment/storage audit, выборочный перенос в `main` и production deploy.
 
 ## Следующие участки
