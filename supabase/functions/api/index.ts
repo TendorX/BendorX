@@ -126,6 +126,30 @@ Deno.serve(async (req: Request) => {
     // Telegram ID берётся только из проверенного initData.
     const tid: number = user.id;
 
+    const db = createClient(supabaseUrl, serviceKey, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+      },
+    });
+
+    // Общий серверный лимит защищает API и Telegram membership endpoint
+    // от чрезмерной частоты запросов одного подтверждённого Telegram-аккаунта.
+    // Отдельные лимиты конкретных действий продолжают действовать независимо.
+    const { error: globalRateLimitError } = await db.rpc("tx_rate_limit_consume", {
+      p_action: "api_global",
+      p_actor: tid,
+      p_limit: 120,
+      p_window_seconds: 60,
+    });
+    if (globalRateLimitError) {
+      if (globalRateLimitError.code === "TX429") {
+        throw new ApiError(429, "Слишком много запросов. Подожди немного и попробуй снова.");
+      }
+      console.error("Global API rate limit check failed", globalRateLimitError.code);
+      throw new ApiError(500, "Не удалось проверить частоту запросов");
+    }
+
     // Membership is verified by Telegram for every protected API request.
     const membershipResponse = await fetch(
       `https://api.telegram.org/bot${verifiedBotToken}/getChatMember?chat_id=%40BendorX&user_id=${tid}`,
@@ -144,13 +168,6 @@ Deno.serve(async (req: Request) => {
     if (body.action !== "check_subscription" && !subscribed) {
       throw new ApiError(403, "Для доступа к Bendor-X подпишись на канал @BendorX.");
     }
-
-    const db = createClient(supabaseUrl, serviceKey, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-      },
-    });
 
     const cacheTelegramProfilePhoto = (userId: number) =>
       cacheTelegramProfilePhotoImage(db, verifiedBotToken, userId);
