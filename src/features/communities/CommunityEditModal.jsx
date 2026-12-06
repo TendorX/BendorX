@@ -20,7 +20,7 @@ export default function CommunityEditModal({ editingPublication, editDraft, setE
                   <small className="field-hint">После одобрения изменений в карточке появится кнопка «Открыть сайт».</small>
                   <label>Тип сообщества</label>
                   <div className="choice-row">
-                    <button type="button" className={editDraft.kind === 'channel' ? 'chosen' : ''} onClick={()=>setEditDraft((current)=>({...current,kind:'channel'}))}>Канал</button>
+                    <button type="button" className={editDraft.kind === 'channel' ? 'chosen' : ''} onClick={()=>setEditDraft((current)=>({...current,kind:'channel',category_ids:[]}))}>Канал</button>
                     <button type="button" className={editDraft.kind === 'group' ? 'chosen' : ''} onClick={()=>setEditDraft((current)=>({...current,kind:'group',category_ids:[]}))}>Группа / чат</button>
                     <button type="button" className={editDraft.kind === 'bot' ? 'chosen' : ''} onClick={()=>setEditDraft((current)=>({...current,kind:'bot',category_ids:[]}))}>Бот</button>
                   </div>
