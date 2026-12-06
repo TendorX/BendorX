@@ -1001,7 +1001,18 @@ AUDIT-027 остаётся единственной активной задач�
 
 ### Согласование
 
-- Это изменение затрагивает SQL business logic, миграцию и CI; согласно разделу 9 `docs/AI_CHANGE_PROTOCOL.md` план сначала передан владельцу. До явного разрешения миграция и рабочие функции не изменяются.
+- 6 декабря 2026 владелец явно разрешил выполнить фикс и постоянный регрессионный тест («Да, я тебе всё разрешаю. Бери и делай»). Работа разблокирована; разрешение относится к этому AUDIT-029 fix, миграции и CI-тесту, но не к merge в `main` или production deployment.
 - Временный workflow `.github/workflows/audit-029-concurrency.yml` удалён после получения результата. Основной `refactor-check.yml` не менялся.
 - Production, `main`, Telegram webhook и deployment не затрагивались.
 - Branch HEAD до этой записи: `f15980727a1b83e301b4e485b663ce28efddbc19`.
+
+
+### AUDIT-029 — выполнение после явного разрешения владельца
+
+- Статус: `В РАБОТЕ`; branch `fix/refactor-stability`; стартовый HEAD `bfb062914e7f92da735edaede374221859009520`.
+- Разрешение владельца получено 6 декабря 2026: внести согласованный минимальный фикс и постоянный concurrency regression test без дополнительных вопросов.
+- Подтверждённая текущая функция `tx_resolve_report` (migration `20261202084222_lock_staff_authorization_admin_actions.sql`) блокирует строки в порядке actor profile → report → community; purge — actor profile → community → FK cascade report. Runtime reproduction `47667017765` подтвердил `40P01` на разных staff actors.
+- Реализация: сохранить actor authorization lock и все validations/contracts/actions/notifications/grants; для report сначала прочитать community_id без row lock, затем lock community, затем lock pending report и повторно проверить его status/community_id. `tx_admin_purge_with_reason` не менять.
+- Тест: постоянный локальный CI concurrency script с разными staff actors, синтетическими fixtures и задержкой `BEFORE DELETE`, который проверяет отсутствие `40P01`, успешный purge и ожидаемый `TX006` у resolve после каскадного удаления. Запускать только после clean local `supabase db reset`.
+- Ограничения: `main`, production DB, webhook и deployment остаются неприкосновенными; не создавать/применять hosted migrations.
+- Текущий этап до правок: проверка всех writers/consumers `community_reports`, точных grants и тестовой инфраструктуры; затем CLI-generated migration, script, CI integration, full CI.
