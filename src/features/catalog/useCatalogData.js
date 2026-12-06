@@ -1,4 +1,5 @@
 import { useCallback, useRef } from 'react';
+import { countCatalogKinds } from './catalogCounts.js';
 
 /**
  * Загрузка публичного каталога и рейтинга.
@@ -16,6 +17,7 @@ export default function useCatalogData({
   leaderboardKind,
   setCategories,
   setCommunities,
+  setCatalogTotals,
   setMedia,
   setLeaderboard,
   setLeaderboardLoading,
@@ -52,13 +54,16 @@ export default function useCatalogData({
 
     setCategories(categoriesResult.data || []);
     setCommunities(catalogResult.data || []);
+    if (!searchQuery.trim() && selectedCategory === 'all') {
+      setCatalogTotals(countCatalogKinds(catalogResult.data || []));
+    }
 
     const mediaMap = {};
     (mediaResult.data || []).forEach((item) => {
       mediaMap[item.id] = item.avatar_path;
     });
     setMedia(mediaMap);
-  }, [supabase, query, category, sort, setCategories, setCommunities, setMedia]);
+  }, [supabase, query, category, sort, setCategories, setCommunities, setCatalogTotals, setMedia]);
 
   const loadLeaderboard = useCallback(async (opts = {}) => {
     if (!supabase) {
