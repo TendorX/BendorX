@@ -18,7 +18,7 @@ export function buildAppScreenProps({
   coreState, workflowState, supportState, view, config, actions, initData,
 }) {
   const {
-    categories, category, catalogTotals, query, setQuery, setCategory, promotionOpen, setPromotionOpen,
+    categories, category, catalogTotals, query, setQuery, setCategory, catalogType, setCatalogType, promotionOpen, setPromotionOpen,
     leaderboardMetric, setLeaderboardMetric, leaderboardPeriod, setLeaderboardPeriod,
     leaderboardKind, setLeaderboardKind,
     leaderboardLoading, leaderboard, me, selectedPublication, publicationStats,
@@ -124,7 +124,7 @@ export function buildAppScreenProps({
   return {
     tab: coreState.tab,
     state: {
-      voteNoticeIds, votedIds: config.votedIds, categories, category, catalogTotals, query,
+      voteNoticeIds, votedIds: config.votedIds, categories, category, catalogTotals, catalogType, setCatalogType, query,
       setQuery, setCategory, promotionOpen, setPromotionOpen,
       surpriseState: workflowState.surpriseState,
       surpriseWindowRef: workflowState.surpriseWindowRef,
