@@ -58,10 +58,20 @@ export async function handleSupportAdminAction(
           throw new ApiError(500, "Не удалось загрузить переписку обращений.");
         }
         const profileMap = new Map((profiles ?? []).map((profile: any) => [Number(profile.tid), profile]));
+        const messagesByTicket = new Map<number, any[]>();
+        const lastUserMessageByTicket = new Map<number, any>();
+        for (const message of messages ?? []) {
+          const ticketId = Number(message.ticket_id);
+          const ticketMessages = messagesByTicket.get(ticketId) ?? [];
+          ticketMessages.push(message);
+          messagesByTicket.set(ticketId, ticketMessages);
+          if (message.sender_role === "user") lastUserMessageByTicket.set(ticketId, message);
+        }
         data = (tickets ?? []).map((ticket: any) => {
           const owner: any = profileMap.get(Number(ticket.user_tid));
-          const ticketMessages = (messages ?? []).filter((message: any) => Number(message.ticket_id) === Number(ticket.id));
-          const lastUserMessage = [...ticketMessages].reverse().find((message: any) => message.sender_role === "user");
+          const ticketId = Number(ticket.id);
+          const ticketMessages = messagesByTicket.get(ticketId) ?? [];
+          const lastUserMessage = lastUserMessageByTicket.get(ticketId);
           return {
             ...ticket,
             unread_for_staff: Boolean(lastUserMessage && (!ticket.staff_read_at || new Date(lastUserMessage.created_at).getTime() > new Date(ticket.staff_read_at).getTime())),

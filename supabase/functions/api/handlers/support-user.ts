@@ -55,9 +55,19 @@ export async function handleSupportUserAction(
           throw new ApiError(500, "Не удалось загрузить данные переписки.");
         }
         const profileMap = new Map((profiles ?? []).map((profile: any) => [Number(profile.tid), profile]));
+        const messagesByTicket = new Map<number, any[]>();
+        const lastStaffMessageByTicket = new Map<number, any>();
+        for (const message of messages ?? []) {
+          const ticketId = Number(message.ticket_id);
+          const ticketMessages = messagesByTicket.get(ticketId) ?? [];
+          ticketMessages.push(message);
+          messagesByTicket.set(ticketId, ticketMessages);
+          if (message.sender_role === "staff") lastStaffMessageByTicket.set(ticketId, message);
+        }
         data = (tickets ?? []).map((ticket: any) => {
-          const ticketMessages = (messages ?? []).filter((message: any) => Number(message.ticket_id) === Number(ticket.id));
-          const lastStaffMessage = [...ticketMessages].reverse().find((message: any) => message.sender_role === "staff");
+          const ticketId = Number(ticket.id);
+          const ticketMessages = messagesByTicket.get(ticketId) ?? [];
+          const lastStaffMessage = lastStaffMessageByTicket.get(ticketId);
           return {
           ...ticket,
           unread_for_user: Boolean(lastStaffMessage && (!ticket.user_read_at || new Date(lastStaffMessage.created_at).getTime() > new Date(ticket.user_read_at).getTime())),
