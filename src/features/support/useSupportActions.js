@@ -210,13 +210,10 @@ export default function useSupportActions({
           ));
           setSupportUnread(Boolean(otherUnread || updatedTicket?.unread_for_user));
         } else {
-          const unreadRows = await api('support_unread') || [];
+          const userTickets = await api('support_list') || [];
           if (!active) return;
-          const unreadIds = new Set(unreadRows.filter(row => row.unread).map(row => Number(row.ticket_id)));
-          setSupportTickets(current => current.map(ticket => ({
-            ...ticket, unread_for_user: unreadIds.has(Number(ticket.id)),
-          })));
-          setSupportUnread(unreadRows.some(row => row.unread));
+          setSupportTickets(userTickets);
+          setSupportUnread(userTickets.some(ticket => ticket.unread_for_user));
         }
         if (isStaff) {
           if (supportAdminSelectedId) {
@@ -237,13 +234,10 @@ export default function useSupportActions({
             ));
             setSupportAdminUnread(Boolean(otherUnread || updatedTicket?.unread_for_staff));
           } else {
-            const unreadRows = await api('support_admin_unread') || [];
+            const staffTickets = await api('support_admin_list') || [];
             if (!active) return;
-            const unreadIds = new Set(unreadRows.filter(row => row.unread).map(row => Number(row.ticket_id)));
-            setSupportAdminTickets(current => current.map(ticket => ({
-              ...ticket, unread_for_staff: unreadIds.has(Number(ticket.id)),
-            })));
-            setSupportAdminUnread(unreadRows.some(row => row.unread));
+            setSupportAdminTickets(staffTickets);
+            setSupportAdminUnread(staffTickets.some(ticket => ticket.unread_for_staff));
           }
         }
       } catch { /* Индикаторы обновятся при следующей проверке. */ }
