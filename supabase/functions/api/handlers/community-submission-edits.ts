@@ -1,6 +1,7 @@
 // deno-lint-ignore-file no-explicit-any
 
 import { ApiError } from "../../_shared/http.ts";
+import { validateCategoryKind } from "./category-kind-validation.js";
 import { cleanText, cleanWebsiteUrl, positiveInteger } from "../../_shared/validation.ts";
 
 import type { CommunitySubmissionContext } from "./community-submissions-context.ts";
@@ -45,6 +46,14 @@ export async function handleCommunitySubmissionEditAction(
           avatar_path: avatar || null,
           website_url: cleanWebsiteUrl(body.website_url),
         };
+        const categoryValidation = await validateCategoryKind(db, categories, submittedEditPayload.kind);
+        if (categoryValidation.error) {
+          console.error("Owner edit category type validation failed:", categoryValidation.error.code || "UNKNOWN");
+          throw new ApiError(500, "Не удалось проверить категории. Попробуй ещё раз.");
+        }
+        if (!categoryValidation.valid) {
+          throw new ApiError(400, "Категории должны соответствовать выбранному типу публикации.");
+        }
         const submission = await rpc("tx_submit_community_edit_with_changes", {
           p_tid: tid,
           p_community_id: communityId,
