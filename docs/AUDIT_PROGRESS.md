@@ -9,7 +9,7 @@
 - Текущая проверяемая ветка: `fix/refactor-stability`; последний проверенный code HEAD с восстановленным снежным overlay: `09594332f72eb6da92ba76ca5ef08f6ffccabbe4`; полный CI run `47656495997` завершился success. Последующие изменения затрагивали только документацию.
 - Сравнение `main...fix/refactor-stability` на текущем doc HEAD: diverged, 1310 commits ahead и 198 behind (сверка 6 декабря 2026). Это не кандидат на обычный merge; переносить результаты следует выборочно на свежую базу `main` после отдельного плана.
 - PR #6 — отдельный draft из `refactor/project-structure` в `main`; он не является PR текущей рабочей ветки.
-- Последний завершённый полный CI по коду: run `47656495997` для code HEAD `09594332f72eb6da92ba76ca5ef08f6ffccabbe4`, conclusion `success`; он включает восстановленный снежный overlay. Docs-only CI run `47656973169` также завершился success до последующих текстовых уточнений документации.
+- Последний завершённый полный CI: run `47658092709` для HEAD `f077dc2335c493b4f11006ab8ea2f5641c885719`, conclusion `success`; включает проверку исправления bigint cursor и все build/unit/Deno/local Supabase migrations/database regression/build output steps. Предыдущий полный CI `47656495997` для code HEAD `09594332f72eb6da92ba76ca5ef08f6ffccabbe4` также завершился success и включал восстановленный снежный overlay.
 
 Работа продолжается только в `fix/refactor-stability`. `main`, production deployment, production database и Telegram webhook не изменяются без отдельного разрешения.
 
@@ -611,4 +611,4 @@ Bendor-X уже работает. Цель — не переписывать в�
 - Добавлена серверная проверка `BigInt(id) > 9223372036854775807n` до передачи курсора в SQL. Формат ID по-прежнему ограничен положительным целым без ведущих нулей.
 - В `tests/moderation-report-queue-pagination.test.js` добавлена проверка наличия верхней границы.
 - Первый CI run `47657878376` выявил ошибку в самом новом тестовом regex (проверка искала лишние обратные слеши); production build прошёл, unit tests остановили pipeline. Regex исправлен отдельным коммитом `5504bb8c8bfff8214ce70614a4256c9ffe8947b6`.
-- Повторный CI run `47657951811`: build, unit tests и Deno type-check уже прошли; локальный Supabase ещё запускается. Миграции/pgTAP пока не завершены, итоговый статус CI не подтверждён.
+- Повторный CI run `47657951811` был отменён во время запуска локального Supabase после следующего push. Полный CI run `47658092709` для HEAD `f077dc2335c493b4f11006ab8ea2f5641c885719` завершился `success`: build, unit tests, Deno type-check, запуск локального Supabase, применение всех migrations к чистой БД, database regression tests и проверка build output прошли. Это подтверждает CI для указанного HEAD; ручной Telegram E2E и реальный concurrency stress test не выполнялись.
