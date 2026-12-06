@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(5);
+select plan(6);
 
 insert into public.profiles (tid, name, role)
 values
@@ -74,6 +74,22 @@ set revision_id = revision.id
 from public.community_edit_revisions revision
 where revision.community_id = cases.community_id
   and revision.status = 'pending';
+
+select throws_ok(
+  format(
+    'select public.tx_admin_edit_community(%s, %s, %L, %L, %L, %L::integer[], NULL, false, NULL, %L)',
+    930000000000103,
+    (select community_id from pg_temp.avatar_review_guard_cases where scenario = 'legacy_missing'),
+    'Admin overwrite attempt',
+    'Admin overwrite attempt',
+    'channel',
+    (select '{' || id::text || '}' from pg_temp.avatar_review_guard_category),
+    'Проверка блокировки ожидающей редакции'
+  ),
+  'TX409',
+  'По сообществу уже есть ожидающая заявка на редактирование. Сначала дождитесь решения модерации.',
+  'administrative edit is blocked while an owner revision is pending'
+);
 
 select lives_ok(
   format(
