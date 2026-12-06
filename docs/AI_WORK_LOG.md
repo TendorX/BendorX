@@ -1134,3 +1134,12 @@ AUDIT-027 остаётся единственной активной задач�
 - Обновлён tests/community-edit-avatar-storage.test.js: добавлена регрессионная проверка проверки exact object до admin edit RPC; существующий тест owner edit сохранён.
 - Коммиты правки handler: 7fb13dc5cc76be566ebd2382ffc4035228c451b1 и исправление regex 864ff95f6f91f50753b9c66c36ae1d6b2b3b7de1. Коммит теста: ef2ec3f41f9b7dca216881312087923cad2df074.
 - Статус: ИСПРАВЛЕНО, НУЖНА ПРОВЕРКА. Следующий шаг — полный CI на актуальном HEAD; затем проверить фактические unit test output, Deno check и SQL suite. Код не считается проверенным до результата CI.
+
+### Storage — итог CI для admin avatar validation (6 декабря 2026)
+
+- GitHub Actions run 47670403259 завершился completed / success на HEAD 820a1a8b6c146180031ea2ab360c9cfa140d9440.
+- Job 146147961983: production build success; unit tests 182 passed / 0 failed; Deno type-check success; local Supabase start success; все migrations применены к clean local database; AUDIT-029 concurrency regression success (no 40P01, purge committed, concurrent resolve returned TX006); pgTAP 14 files / 131 tests, Result: PASS; build output verification success.
+- Логи unit tests отдельно подтверждают: community edit avatar lookup test — ok 64; admin community edit verifies a newly uploaded avatar before saving its path — ok 65. Общий итог TAP: # tests 182, # pass 182, # fail 0.
+- Статус точечной правки admin avatar: ПРОВЕРЕНО в CI. Изменения только в handler и regression test; SQL, интерфейс, продуктовые правила и production Storage не менялись.
+- Storage lifecycle аудит остаётся ЧАСТИЧНО ПРОВЕРЕНО: byte-level JPEG validation и безопасная уборка orphan-файлов остаются открытыми рисками. Не удалять файлы без reference scan/grace period и отдельного плана. Следующий шаг — завершить карту promotions/channel_avatar_path references и подготовить владельцу краткое предложение по безопасному hardening; не вносить существенные изменения до согласования.
+- Ручной Telegram E2E, тест реального Storage bucket и live production операции не выполнялись.
