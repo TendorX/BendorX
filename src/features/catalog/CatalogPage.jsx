@@ -19,7 +19,7 @@ export default function CatalogPage({
   });
   const switchCatalogType = (nextType) => {
     setCatalogType(nextType);
-    onSelectCategory('all');
+    onSelectCategory('all', nextType);
   };
   const totalCount = Number(catalogTotals?.[catalogType] || 0);
   const isAll = category === 'all';
@@ -43,13 +43,13 @@ export default function CatalogPage({
         <span className="categories-picker-count">{activeCategories.length} категорий</span>
       </div>
       <div className="categories-page-grid">
-        <button className={`category-list-item ${isAll ? 'category-list-item-active' : ''}`} aria-pressed={isAll} onClick={() => onSelectCategory('all')}>
+        <button className={`category-list-item ${isAll ? 'category-list-item-active' : ''}`} aria-pressed={isAll} onClick={() => onSelectCategory('all', catalogType)}>
           <span className="category-symbol"><Grid2X2 size={17}/></span>
           <span className="category-list-copy"><b>{catalogType === 'bots' ? 'Все боты' : 'Все каналы и чаты'}</b><small>{fmt(totalCount)} {catalogType === 'bots' ? 'ботов' : 'сообществ'}</small></span>
           {isAll ? <Check size={18}/> : <ChevronRight size={17}/>}
         </button>
         {activeCategories.map((item,index)=>(
-          <button className={`category-list-item ${category===String(item.id) ? 'category-list-item-active' : ''}`} key={item.id} aria-pressed={category===String(item.id)} onClick={()=>onSelectCategory(String(item.id))}>
+          <button className={`category-list-item ${category===String(item.id) ? 'category-list-item-active' : ''}`} key={item.id} aria-pressed={category===String(item.id)} onClick={()=>onSelectCategory(String(item.id), catalogType)}>
             <span className={`category-symbol tone-${index%6}`}>{item.icon || '✦'}</span>
             <span className="category-list-copy"><b>{item.title}</b><small>{fmt(item.groups)} {catalogType === 'bots' ? 'ботов' : 'сообществ'}</small></span>
             {category===String(item.id) ? <Check size={18}/> : <ChevronRight size={17}/>}
@@ -63,7 +63,7 @@ export default function CatalogPage({
         </div>
         <div className="search-box">
           <Search size={18}/>
-          <input value={query} onChange={(event)=>onQueryChange(event.target.value)} onKeyDown={(event)=>event.key==='Enter'&&onSearchSubmit(event.target.value)} placeholder={catalogType === 'bots' ? 'Поиск ботов и @username' : 'Поиск каналов, чатов и @username'}/>
+          <input value={query} onChange={(event)=>onQueryChange(event.target.value)} onKeyDown={(event)=>event.key==='Enter'&&onSearchSubmit(event.target.value, catalogType)} placeholder={catalogType === 'bots' ? 'Поиск ботов и @username' : 'Поиск каналов, чатов и @username'}/>
           <button onClick={onSearchClick}><ArrowRight size={17}/></button>
         </div>
         {visibleItems.length
