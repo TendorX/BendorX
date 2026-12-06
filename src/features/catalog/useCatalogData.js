@@ -9,6 +9,8 @@ import { normalizeCatalogTotals } from './catalogCounts.js';
  */
 export default function useCatalogData({
   supabase,
+  tab,
+  catalogType,
   query,
   category,
   sort,
@@ -34,7 +36,7 @@ export default function useCatalogData({
     const searchQuery = opts.query ?? query;
     const selectedCategory = opts.category ?? category;
     const order = opts.sort ?? sort;
-    const kind = opts.kind ?? null;
+    const kind = opts.kind ?? (tab === 'catalog' ? (catalogType === 'bots' ? 'bot' : 'community') : null);
     const shouldLoadTotals = !searchQuery.trim() && selectedCategory === 'all';
 
     const [categoriesResult, catalogResult, mediaResult, totalsResult] = await Promise.all([
@@ -68,7 +70,7 @@ export default function useCatalogData({
       mediaMap[item.id] = item.avatar_path;
     });
     setMedia(mediaMap);
-  }, [supabase, query, category, sort, setCategories, setCommunities, setCatalogTotals, setMedia]);
+  }, [supabase, tab, catalogType, query, category, sort, setCategories, setCommunities, setCatalogTotals, setMedia]);
 
   const loadLeaderboard = useCallback(async (opts = {}) => {
     if (!supabase) {
