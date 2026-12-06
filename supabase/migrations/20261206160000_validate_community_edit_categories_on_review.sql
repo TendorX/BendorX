@@ -57,27 +57,7 @@ begin
       from jsonb_array_elements(v_revision.payload->'category_ids') as item(value)
       where jsonb_typeof(item.value) <> 'number'
          or case
-              when item.value #>> '{}' ~ '^[1-9][0-9]{0,9}
-  update public.community_edit_revisions
-  set status = p_status,
-      reject_reason = case when p_status = 'rejected' then left(btrim(p_reason),300) else null end,
-      reviewed_at = now(),
-      reviewed_by = p_actor
-  where id = p_revision_id;
-  insert into public.audit_log(actor_tid, action, target, details)
-  values (p_actor, 'community_edit_review', 'community:' || v_community.id,
-          jsonb_build_object('revision_id',p_revision_id,'status',p_status,'reason',p_reason));
-  insert into public.notifications(tid,title,body)
-  values (
-    v_revision.owner_tid,
-    case when p_status = 'approved' then 'Изменения профиля одобрены' else 'Изменения профиля отклонены' end,
-    case when p_status = 'approved' then 'Новый профиль сообщества опубликован.'
-      else 'Причина: ' || left(btrim(coalesce(p_reason,'не указана')),300) end
-  );
-  return jsonb_build_object('community_id',v_community.id,'owner_tid',v_revision.owner_tid,
-    'status',p_status,'title',case when p_status='approved' then v_revision.payload->>'title' else v_community.title end);
-end;
-$function$;
+              when item.value #>> '{}' ~ '^[1-9][0-9]{0,9}$'
                 then (item.value #>> '{}')::numeric > 2147483647
               else true
             end
