@@ -8,8 +8,9 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 test('moderation edit comparison shows current and proposed website URLs safely', async () => {
   const modal = await readFile(path.join(root, 'src/features/moderation/ModerationModals.jsx'), 'utf8');
-  assert.match(modal, /selectedQueueItem\.current\?\.website_url/);
-  assert.match(modal, /selectedQueueItem\.proposed\?\.website_url/);
+  assert.match(modal, /Object\\.prototype\\.hasOwnProperty\\.call\\(selectedQueueItem\\.proposed, ['"]website_url['"]\\)/);
+  assert.match(modal, /proposedWebsiteUrl/);
+  assert.match(modal, /:\\s*selectedQueueItem\\?\\.current\\?\\.website_url/);
   assert.match(modal, /target="_blank" rel="noopener noreferrer"/);
 });
 
