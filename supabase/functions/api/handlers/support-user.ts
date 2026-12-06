@@ -31,6 +31,16 @@ export async function handleSupportUserAction(
         }
         const ticketIds = (tickets ?? []).map((ticket: any) => Number(ticket.id));
         if (!ticketIds.length) { data = []; break; }
+        if (!requestedTicketId) {
+          const unreadRows = await rpc("tx_support_user_unread", { p_tid: tid });
+          const unreadIds = new Set((unreadRows ?? []).filter((row: any) => row.unread).map((row: any) => Number(row.ticket_id)));
+          data = (tickets ?? []).map((ticket: any) => ({
+            ...ticket,
+            unread_for_user: unreadIds.has(Number(ticket.id)),
+            messages: [],
+          }));
+          break;
+        }
         // PostgREST may cap one response at 1,000 rows. Read every page so
         // long-running conversations do not silently lose their message history.
         const messages: any[] = [];

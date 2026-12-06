@@ -35,6 +35,28 @@ export async function handleSupportAdminAction(
         const ticketIds = (tickets ?? []).map((ticket: any) => Number(ticket.id));
         const userIds = [...new Set((tickets ?? []).map((ticket: any) => Number(ticket.user_tid)))];
         if (!ticketIds.length) { data = []; break; }
+        if (!requestedTicketId) {
+          const unreadRows = await rpc("tx_support_staff_unread", { p_tid: tid });
+          const unreadIds = new Set((unreadRows ?? []).filter((row: any) => row.unread).map((row: any) => Number(row.ticket_id)));
+          const { data: listProfiles, error: listProfilesError } = await db.from("profiles")
+            .select("tid,name,username,photo_url").in("tid", userIds);
+          if (listProfilesError) {
+            console.error("Support admin profile lookup failed", listProfilesError.code);
+            throw new ApiError(500, "Не удалось загрузить переписку обращений.");
+          }
+          const listProfileMap = new Map((listProfiles ?? []).map((profile: any) => [Number(profile.tid), profile]));
+          data = (tickets ?? []).map((ticket: any) => {
+            const owner: any = listProfileMap.get(Number(ticket.user_tid));
+            return {
+              ...ticket,
+              unread_for_staff: unreadIds.has(Number(ticket.id)),
+              user_name: owner?.name || "Пользователь Telegram",
+              user_username: owner?.username || null,
+              messages: [],
+            };
+          });
+          break;
+        }
         // The default PostgREST response limit can truncate large support queues.
         // Fetch messages in stable pages instead of silently omitting older replies.
         const messages: any[] = [];

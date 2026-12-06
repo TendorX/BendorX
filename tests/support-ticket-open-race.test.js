@@ -15,3 +15,17 @@ test('opening support tickets ignores stale user and admin responses', async () 
   assert.match(source, /const requestId = \+\+openAdminTicketRequestIdRef\.current/);
   assert.match(source, /requestId !== openAdminTicketRequestIdRef\.current/);
 });
+
+test('opening a user ticket fetches its full conversation before selecting it', async () => {
+  const source = await readFile(path.join(root, 'src/features/support/useSupportActions.js'), 'utf8');
+  assert.match(source, /api\('support_list', \{ ticket_id: ticketId \}\)/);
+  assert.match(source, /const detail = tickets\[0\]/);
+  assert.match(source, /setSupportSelectedTicketId\(Number\(ticketId\)\)/);
+});
+
+test('opening an admin ticket fetches its full conversation before selecting it', async () => {
+  const source = await readFile(path.join(root, 'src/features/support/useSupportActions.js'), 'utf8');
+  assert.match(source, /api\('support_admin_list', \{ ticket_id: ticketId \}\)/);
+  assert.match(source, /const detail = tickets\[0\]/);
+  assert.match(source, /setSupportAdminSelectedId\(Number\(ticketId\)\)/);
+});
