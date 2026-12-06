@@ -18,6 +18,7 @@ test("moderation queue uses bounded keyset pages for all three streams", async (
   assert.match(handler, /tx_edit_queue_page/);
   assert.match(handler, /Promise\.all\(/);
   assert.match(handler, /readQueueCursor/);
+  assert.match(handler, /BigInt\\(id\\) > 9223372036854775807n/);
   assert.match(handler, /\{ done: true \}/);
   assert.doesNotMatch(handler, /\.range\(|offset \+= 1000/);
 
