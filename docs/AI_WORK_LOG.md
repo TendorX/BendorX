@@ -1,7 +1,7 @@
 # Bendor-X — единый журнал работы ИИ
 
 > **Единственная точка восстановления контекста между чатами.**
-> При каждом новом обращении к репозиторию открой корневой `AGENTS.md`, затем только этот файл. Не перечитывай все технические документы и старые аудиты целиком. Сначала сверяй актуальную ветку и продолжай с блока «Текущая точка».
+> При каждом новом обращении к репозиторию открой корневой `AGENTS.md`, затем только этот файл. Не перечитывай все аудиты и техническую документацию целиком. Сначала сверяй актуальную ветку и продолжай с блока «Текущая точка».
 
 Обновлено: 6 декабря 2026
 
@@ -9,24 +9,24 @@
 
 - Репозиторий: `TendorX/BendorX`.
 - Рабочая ветка: `fix/refactor-stability`.
-- Последний проверенный branch HEAD перед этой записью: `f51d00b8597f361ea06a9d30a22a1910475547b0`.
-- Последний кодовый commit AUDIT-029: `f51d00b8597f361ea06a9d30a22a1910475547b0`.
-- Последний полный CI: run `47668281543`, **success** на кодовом commit `f51d00b8597f361ea06a9d30a22a1910475547b0`.
-  - Frontend build — success.
-  - Unit tests — **179/179 passed**.
-  - Deno Edge Function checks — success.
-  - Supabase CLI 3.5.0 local stack — started successfully.
-  - Clean `supabase db reset --local`, включая новую migration — success.
-  - Постоянный concurrency regression `supabase/tests/report_purge_concurrency.sh` — success: `no 40P01; purge committed; concurrent resolve returned TX006`.
-  - pgTAP — **14 files / 131 assertions, Result: PASS**.
+- Актуальный branch HEAD после проверки GitHub: `f26661a79fcee582c84d1fda3628be194ded079c`.
+- Последний кодовый commit: `f26661a79fcee582c84d1fda3628be194ded079c` — статические regression tests, запрещающие автоматическое воздействие на сообщество при подаче жалобы.
+- GitHub Actions run `47668890144` для этого HEAD завершился `completed / success`.
+  - Frontend production build — success.
+  - Unit tests — **179 passed, 0 failed**.
+  - Deno type-check Supabase Edge Functions — success.
+  - Локальный Supabase запущен; все migrations применены к чистой локальной БД.
+  - AUDIT-029 concurrency regression — success: `no 40P01; purge committed; concurrent resolve returned TX006`.
+  - pgTAP — **14 files / 131 tests, Result: PASS**.
   - Build output verification — success.
-- **AUDIT-027 — ПРОВЕРЕНО.** Архивированные communities скрыты из report queue; pending reports сохраняются и возвращаются после restore. Проверка в CI run `47665707369`.
-- **AUDIT-029 — ПРОВЕРЕНО И ИСПРАВЛЕНО.** Подтверждённый production-order deadlock между `tx_resolve_report` и `tx_admin_purge_with_reason` устранён общим lock order community → report. Новый regression test воспроизводит конкурентный сценарий с разными staff actors и проверяет отсутствие `40P01`.
-- Migration `supabase/migrations/20261206153846_audit_029_report_purge_lock_order.sql` создана с официальным timestamp через `supabase migration new` на Supabase CLI 3.5.0 runner. Временный workflow генерации удалён.
-- Изменения ограничены migration, concurrency test, CI workflow и этим журналом. API/RPC signature, grants, moderation actions, audit log, atomic notification и JSON response сохранены.
+- Добавленный `tests/community-report-no-auto-action.test.js` включён в успешный unit-test run; оба статических теста защищают разделение подачи жалобы и ручного решения администрации.
+- **Правило жалоб подтверждено и защищено тестами:** подача жалобы только создаёт pending report и уведомляет администрацию; сообщество не замораживается, не архивируется, не скрывается и не меняет статус автоматически. Любое действие возможно только при ручном рассмотрении уполномоченным администратором/модератором.
+- **AUDIT-016, AUDIT-027, AUDIT-029 и AUDIT-030 — закрыты в пределах зафиксированных проверок.** Не повторять без изменения файлов, CI regression или конкретного сообщения о проблеме.
+- В этой сессии выполнено только восстановление контекста и проверка CI; код не менялся. Журнал обновлён этим commit.
 - **Не изменялись:** `main`, production DB, Telegram webhook и deployment. Никакого merge или deploy не выполнялось.
-- **AUDIT-016 — ЗАКРЫТ В РАБОЧЕЙ ВЕТКЕ.** Базовая миграция `20261204165000_restore_api_rate_limit_contract.sql`, master-admin exemption, 31 pgTAP assertion и статический тест уже добавлены; clean local Supabase reset, SQL tests и полный CI run `47490305558` прошли. Продуктовые лимиты не менялись. Не повторять этот аудит.
-- Не повторять AUDIT-027, AUDIT-029, AUDIT-030 и другие закрытые проверки без изменения файлов, CI regression или конкретного сообщения о проблеме.
+- Текущий следующий шаг: начать отдельный функциональный проход по **Storage и загрузке изображений**, статус области в карте работ — частично проверено. До кода: определить полный пользовательский upload flow (UI → handler → Storage policies/buckets → metadata/DB → cleanup), проверить назначение существующего поведения и места вызова; записать карту и конкретные подтверждённые риски. Не менять UX и бизнес-правила без согласования; не удалять файлы и не менять production Storage.
+- Ручной Telegram WebView E2E, live production concurrency и реальные платежные сценарии этим CI не подтверждаются.
+
 
 ## Как пользоваться документацией — без повторного чтения всего репозитория
 
@@ -1079,3 +1079,14 @@ AUDIT-027 остаётся единственной активной задач�
 - Чтобы зафиксировать это продуктовое требование от регрессии, добавляется статический тест на разделение `report_submit` и `report_resolve`. До теста приложение/SQL не меняются.
 
 - Добавлен `tests/community-report-no-auto-action.test.js`: два статических регрессионных теста гарантируют, что `report_submit` только вставляет pending report и не вызывает resolve/update/freeze/archive/delete; community actions доступны только через явный `report_resolve`, а `dismissed` допускает только `none`. Ожидает CI на новом commit.
+
+
+### Проверка CI статических тестов жалоб — 6 декабря 2026
+
+- При возобновлении работы сверены `AGENTS.md`, `docs/AI_WORK_LOG.md` и актуальный GitHub branch HEAD.
+- Branch HEAD подтверждён: `f26661a79fcee582c84d1fda3628be194ded079c`.
+- Workflow run `47668890144` завершился `completed / success` на этом HEAD.
+- Фактические логи job `146143136114`: unit tests — 179 passed; clean local Supabase migration reset — success; `AUDIT-029 regression passed: no 40P01; purge committed; concurrent resolve returned TX006.`; pgTAP — `Files=14, Tests=131, Result: PASS`; build output verification — success.
+- Тест `tests/community-report-no-auto-action.test.js` находится в проверяемом commit и входит в успешный unit-test run.
+- Статус проверки: CI подтверждает сборку, статические unit tests и локальные SQL/concurrency regressions. Ручной Telegram E2E и live production concurrency не выполнялись.
+- Следующий функциональный участок для аудита: Storage и загрузка изображений — пройти upload flow от UI до Storage/metadata и cleanup, сначала только исследование, без изменений кода до подтверждения дефекта и необходимого согласования.
