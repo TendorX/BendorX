@@ -809,6 +809,8 @@ GitHub Actions run `47654578156` завершился success: 177/177 unit test
 
 В рабочей ветке подтверждено несоответствие: soft archive помечает community через `deleted_at`, `tx_resolve_report` запрещает обработку жалобы по архивной записи (`TX006`), но `tx_report_queue_page` не исключает архивированные communities. Поэтому pending report остаётся видимым, но неразрешимым.
 
+Дополнительно проверен API путь: `supabase/functions/api/handlers/moderation-queue.ts` получает `tx_report_queue_page` и использует `reportPage.items` без дополнительной фильтрации по `deleted_at`. Значит, исправление должно находиться в SQL queue RPC, а не в локальном UI/handler фильтре; это сохраняет единый контракт для всех клиентов очереди.
+
 Предлагаемое исправление — фильтр `c.deleted_at is null` в report queue без изменения report status. После восстановления сообщества жалоба снова появится. Нужен pgTAP тест на archive → hidden from queue → restore → visible again.
 
 Исправление пока не внесено: требуется создать forward migration через `supabase migration new` и проверить её на локальном Supabase. В текущем окружении нет Supabase CLI, Docker и сетевого доступа для checkout; старые migrations не редактировались. Production и `main` не затрагивались.
