@@ -9,23 +9,22 @@
 
 - Репозиторий: `TendorX/BendorX`.
 - Рабочая ветка: `fix/refactor-stability`.
-- Актуальный branch HEAD после последнего обновления журнала: `2f799574f57ef3e7cc0cbebb8883dd8d8aa2d1dc` (документационная запись с результатами lifecycle-аудита Storage). Последний кодовый commit остаётся `f26661a79fcee582c84d1fda3628be194ded079c`.
-- Последний кодовый commit: `f26661a79fcee582c84d1fda3628be194ded079c` — статические regression tests, запрещающие автоматическое воздействие на сообщество при подаче жалобы.
-- GitHub Actions run `47668890144` для этого HEAD завершился `completed / success`.
+- Branch HEAD перед этой записью: `99d753a47d600d0e6a17a7380f616488981e8437`; эта запись синхронизирует верхний блок с завершённой работой.
+- Последний кодовый commit Storage patch/test: `ef2ec3f41f9b7dca216881312087923cad2df074`.
+- GitHub Actions run `47670403259` завершился `completed / success` на code state, включённом в doc HEAD `820a1a8b6c146180031ea2ab360c9cfa140d9440`.
   - Frontend production build — success.
-  - Unit tests — **179 passed, 0 failed**.
+  - Unit tests — **182 passed, 0 failed**; в том числе тесты owner avatar lookup и admin avatar exact-object validation.
   - Deno type-check Supabase Edge Functions — success.
-  - Локальный Supabase запущен; все migrations применены к чистой локальной БД.
-  - AUDIT-029 concurrency regression — success: `no 40P01; purge committed; concurrent resolve returned TX006`.
+  - Local Supabase start и применение всех migrations к чистой локальной БД — success.
+  - AUDIT-029 concurrency regression — success: no 40P01; purge committed; concurrent resolve returned TX006.
   - pgTAP — **14 files / 131 tests, Result: PASS**.
   - Build output verification — success.
-- Добавленный `tests/community-report-no-auto-action.test.js` включён в успешный unit-test run; оба статических теста защищают разделение подачи жалобы и ручного решения администрации.
-- **Правило жалоб подтверждено и защищено тестами:** подача жалобы только создаёт pending report и уведомляет администрацию; сообщество не замораживается, не архивируется, не скрывается и не меняет статус автоматически. Любое действие возможно только при ручном рассмотрении уполномоченным администратором/модератором.
-- **AUDIT-016, AUDIT-027, AUDIT-029 и AUDIT-030 — закрыты в пределах зафиксированных проверок.** Не повторять без изменения файлов, CI regression или конкретного сообщения о проблеме.
-- В этой сессии выполнено только восстановление контекста и проверка CI; код не менялся. Журнал обновлён этим commit.
-- **Не изменялись:** `main`, production DB, Telegram webhook и deployment. Никакого merge или deploy не выполнялось.
-- **Storage и загрузка изображений — В РАБОТЕ (исследование, без изменений кода).** Цель: определить полный пользовательский upload flow (UI → handler → Storage policies/buckets → metadata/DB → cleanup), найти реальные места загрузки/чтения/удаления, проверить ограничения и соседние сценарии. Критерий: карта файлов и потоков, подтверждённые дефекты отдельно от рисков/неизвестного, предложение минимальных правок при необходимости. Не менять UX и бизнес-правила без согласования; не удалять файлы и не менять production Storage.
-- Ручной Telegram WebView E2E, live production concurrency и реальные платежные сценарии этим CI не подтверждаются.
+- **Storage admin avatar validation — ИСПРАВЛЕНО И ПРОВЕРЕНО.** Административное редактирование теперь проверяет существование нового загруженного объекта до RPC; существующие аватары владельцев под другим TID и явное удаление сохранены.
+- **Storage lifecycle — ЧАСТИЧНО ПРОВЕРЕНО.** Подтверждены остаточные риски: пользовательский upload backend не проверяет JPEG magic bytes; после failed submit, rejected edit и замены старого avatar могут оставаться неиспользуемые объекты; ошибки Storage remove при purge/promotion remove только логируются. Удаление файлов без полного reference scan и grace period запрещено.
+- Текущая карта потоков и lifecycle findings записаны ниже в разделах Storage-аудита. Проверены community submit/edit/admin edit, Telegram profile/chat photo cache, community purge/archive и promotion references. Legacy channel_avatar_path writer в текущей ветке не подтверждён; не удалять legacy код/данные по догадке.
+- Следующий шаг: представить владельцу короткий план для оставшегося Storage hardening (серверная проверка JPEG bytes + безопасная уборка orphan objects с reference scan/grace period). До согласования не менять эти механизмы и не удалять файлы.
+- **Не изменялись:** `main`, production DB, hosted Storage, Telegram webhook и deployment. Никакого merge или deploy не выполнялось.
+- Ручной Telegram WebView E2E, тест реального hosted Storage bucket и live production операции не выполнялись.
 
 
 ## Как пользоваться документацией — без повторного чтения всего репозитория
