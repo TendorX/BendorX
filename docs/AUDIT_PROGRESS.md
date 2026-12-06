@@ -585,3 +585,22 @@ Bendor-X уже работает. Цель — не переписывать в�
 - CI относится только к тестовой локальной базе. Это не проверка реального Telegram E2E и не нагрузочный тест конкурентных DB-сессий.
 - Сверка `main...fix/refactor-stability`: diverged, 1306 commits ahead / 198 behind. Это не основание для merge; интеграция требует отдельного выборочного плана.
 - `main`, production deployment, production database и Telegram webhook не изменялись.
+
+### Подтверждённая проблема
+
+- `tx_admin_delete_with_reason` переводит сообщество в архив (`status = 'deleted'`, `deleted_at = now()`), не закрывая связанные pending reports.
+- `tx_report_queue_page` в `20261206130000_moderation_queue_keyset_pagination.sql` соединяет reports с communities, но не фильтрует `c.deleted_at`.
+- `tx_resolve_report` в актуальной цепочке миграций отклоняет обработку, если `v_community.deleted_at is not null`.
+- Следствие: жалоба на архивированное сообщество остаётся pending и показывается модератору, но решение по ней завершается `TX006`. Это подтверждённое несоответствие очереди и обработчика.
+
+### Предлагаемое исправление
+
+- Сохранить саму жалобу и её pending status: не удалять историю и не подменять решение модератора.
+- Исключить архивированные сообщества из `tx_report_queue_page` условием `c.deleted_at is null`, по аналогии с очередями заявок и редакций. После восстановления сообщества pending жалоба снова появится в очереди.
+- Добавить pgTAP regression test: pending report остаётся в базе, не попадает в очередь во время архивации, снова появляется после восстановления; проверить, что обычные pending reports продолжают возвращаться.
+
+### Статус
+
+- Исправление пока не внесено: для новой forward migration требуется `supabase migration new` и локальный Supabase CLI/checkout. В текущем рабочем окружении CLI и Docker отсутствуют, а доступ к GitHub из локального shell недоступен. Не создавал migration filename вручную и не изменял старые migrations.
+- До появления корректной локальной среды не запускать миграции на production и не обходить этот процесс GitHub-only правкой SQL.
+- `main`, production database, Telegram webhook и deployment не изменялись.
