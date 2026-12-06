@@ -784,3 +784,8 @@ GitHub Actions run `47652295135` для code HEAD `bfed600b1afb8ddfc15b57bd30d75
 Не проверялись конкурентные вызовы двух модераторов в реальной нагрузке, ручной Telegram workflow и уведомления в живом боте. Следующий этап должен добавить повторное одобрение одной revision/гонку двух модераторов и проверить сохранение website_url/avatar для legacy payload.
 
 Production, `main`, production database, Telegram webhook и deployment не менялись.
+
+
+## AUDIT-026 — legacy avatar preservation
+
+См. `docs/AUDIT_PROGRESS.md`, раздел AUDIT-026. Forward migration `20261206170000_preserve_legacy_community_avatar_on_edit.sql` сохраняет текущий avatar_path, если ключ отсутствует в старом payload, но сохраняет семантику явного JSON null для удаления аватара. Regression test: `supabase/tests/community_edit_legacy_avatar.test.sql`. CI run `47653773145` ожидает завершения; production не изменялся.
