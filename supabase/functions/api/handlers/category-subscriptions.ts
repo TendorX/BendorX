@@ -26,7 +26,7 @@ export async function handleCategorySubscriptionAction(
       }
       const activeCategories = await rpc("tx_categories", {});
       const categorySlugById = new Map<number, string>(
-        (activeCategories || []).map((category: any) => [
+        (activeCategories || []).map((category: any): [number, string] => [
           Number(category.id),
           String(category.slug || ""),
         ]),
