@@ -59,12 +59,12 @@ export default function CatalogPage({
       <div id="catalog-results" className="categories-results-anchor">
         <div className="section-head categories-community-heading">
           <div><div className="eyebrow">РЕЗУЛЬТАТЫ</div><h2>{activeTitle}</h2></div>
-          {!isAll && <button className="text-action" onClick={()=>onSelectCategory('all')}>Все категории <X size={14}/></button>}
+          {!isAll && <button className="text-action" onClick={()=>onSelectCategory('all', catalogType)}>Все категории <X size={14}/></button>}
         </div>
         <div className="search-box">
           <Search size={18}/>
           <input value={query} onChange={(event)=>onQueryChange(event.target.value)} onKeyDown={(event)=>event.key==='Enter'&&onSearchSubmit(event.target.value, catalogType)} placeholder={catalogType === 'bots' ? 'Поиск ботов и @username' : 'Поиск каналов, чатов и @username'}/>
-          <button onClick={onSearchClick}><ArrowRight size={17}/></button>
+          <button onClick={() => onSearchClick(catalogType)}><ArrowRight size={17}/></button>
         </div>
         {visibleItems.length
           ? <div className="community-list categories-community-list">{visibleItems.map(item=><CommunityCard {...communityCardProps} key={item.id} item={item}/>)}</div>
