@@ -155,8 +155,14 @@ export async function handleModerationEditAction(
             const oldCategories = [...(beforeEdit.category_ids ?? [])].map(Number).sort((a: number, b: number) => a - b);
             const newCategories = [...(proposedEdit.category_ids ?? [])].map(Number).sort((a: number, b: number) => a - b);
             if (JSON.stringify(oldCategories) !== JSON.stringify(newCategories)) changedFields.push("категории");
-            if (String(beforeEdit.avatar_path ?? "") !== String(proposedEdit.avatar_path ?? "")) changedFields.push("аватар");
-            if (String(beforeEdit.website_url ?? "") !== String(proposedEdit.website_url ?? "")) changedFields.push("ссылка на сайт");
+            const proposedAvatarPath = Object.prototype.hasOwnProperty.call(proposedEdit, "avatar_path")
+              ? proposedEdit.avatar_path
+              : beforeEdit.avatar_path;
+            const proposedWebsiteUrl = Object.prototype.hasOwnProperty.call(proposedEdit, "website_url")
+              ? proposedEdit.website_url
+              : beforeEdit.website_url;
+            if (String(beforeEdit.avatar_path ?? "") !== String(proposedAvatarPath ?? "")) changedFields.push("аватар");
+            if (String(beforeEdit.website_url ?? "") !== String(proposedWebsiteUrl ?? "")) changedFields.push("ссылка на сайт");
           }
           const changesLine = changedFields.length
             ? `Изменено: ${changedFields.join(", ")}`
