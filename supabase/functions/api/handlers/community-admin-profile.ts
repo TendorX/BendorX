@@ -118,7 +118,7 @@ export async function handleCommunityAdminProfileAction(
         // Existing owner avatars live under the owner's TID and remain valid unchanged.
         if (avatarPath && avatarPath.startsWith("a/" + tid + "/")) {
           const filename = avatarPath.split("/")[2];
-          if (!/^[0-9a-f-]{36}\\.jpg$/.test(filename)) {
+          if (!/^[0-9a-f-]{36}\.jpg$/.test(filename)) {
             throw new ApiError(400, "Некорректное изображение");
           }
           const { data: uploadedFiles, error: avatarLookupError } = await db.storage
