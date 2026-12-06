@@ -658,3 +658,28 @@ Bendor-X уже работает. Цель — не переписывать в�
 - Тест-план pgTAP: две pending жалобы на разных сообществах; архивировать первое, проверить сохранение первой жалобы pending и отсутствие её в очереди, при этом вторая остаётся видимой; восстановить первое и проверить, что обе жалобы снова видны.
 - Исполнение заблокировано отсутствием Supabase CLI/Docker и локального checkout в текущем окружении. По правилам Supabase migration нельзя создавать с выдуманным именем через GitHub API; требуется `supabase migration new`, затем clean local migration reset и pgTAP. Поэтому код пока не менялся.
 - Production, `main`, production database, Telegram webhook и deployment не менялись.
+
+## AUDIT-030 — статическая проверка жизненного цикла Telegram Stars (6 декабря 2026)
+
+### Что уже просмотрено — не повторять без новых изменений или конкретного сигнала
+
+- `supabase/migrations/20261202084205_durable_promotion_payment_ledger.sql`: структура private ledger/events/outbox, перенос старых платежей, RPC создания заказа, фиксации invoice failure, обработки successful payment, выдачи/завершения возврата и outbox, grants/REVOKE.
+- `supabase/migrations/20261205080440_harden_telegram_stars_payment_ledger.sql`: дополнительное ужесточение платёжного ledger; просмотрено в рамках текущего прохода.
+- `supabase/functions/bot-webhook/payments.ts`: pre-checkout validation, продление резерва слота, settlement, idempotency/conflicting charge handling, refund claim/reconciliation через Telegram Star history, outbox delivery и повторные попытки.
+- `supabase/functions/promotion-maintenance/index.ts`: POST-only maintenance endpoint, проверка timestamp/HMAC signature и вызов refund/outbox workers.
+- `supabase/migrations/20261130142012_create_five_slot_promotion_carousel.sql`, `20261130142206_secure_promotion_slot_trigger_search_path.sql`, `20261130153027_allow_custom_promotion_durations.sql`, `20261130160101_order_promotion_slots_for_admin_banner.sql`: назначение/освобождение пяти слотов, приоритет admin slot №4, preemption и возврат вытеснённого admin banner.
+- `supabase/migrations/20261202084249_audit_admin_promotion_removal.sql`: атомарные admin create/update/remove RPC и audit log.
+- `supabase/tests/telegram_stars_payments.test.sql`: существующий pgTAP набор сценариев activation, duplicate/conflicting charge, amount mismatch, expired order/refund, slot reuse, unavailable community, invoice failure, refund/outbox transitions и ACL.
+
+### Результат текущего прохода
+
+- Статический просмотр не подтвердил конкретный новый дефект в проверенных сценариях; изменение кода не выполнялось.
+- Подтверждённые тестовые сценарии в существующем pgTAP файле перечислены выше. Полный CI run `47660199608` ранее завершился success и включал `telegram_stars_payments.test.sql ... ok`; это подтверждает тесты на том CI code HEAD, но не заменяет ручной Telegram Stars E2E и не является проверкой реальных конкурентных сессий.
+- Не проверялись реальный платёж/возврат в Telegram, доставка уведомлений в живые чаты, maintenance invocation из внешнего scheduler, а также нагрузочные гонки одновременного checkout/slot preemption/refund claims.
+- Это статический аудит указанных файлов и сценариев, а не заявление о полном подтверждении платёжной системы в production.
+
+### Следующая точка аудита
+
+Продолжать с соседнего домена, не перечитывая перечисленные выше файлы повторно. Возвращаться к AUDIT-030 только при изменении этих файлов, новом CI regression, конкретной жалобе или отдельном разрешении на E2E/concurrency тестирование.
+
+Production, `main`, production database, Telegram webhook и deployment не изменялись.
