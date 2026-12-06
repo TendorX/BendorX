@@ -3,6 +3,7 @@
 import { ApiError } from "../../_shared/http.ts";
 import { cleanText, positiveInteger } from "../../_shared/validation.ts";
 import type { SupportContext } from "./support-context.ts";
+import { groupSupportMessages } from "./support-message-groups.js";
 
 /** Пользовательские обращения в техподдержку. */
 export async function handleSupportUserAction(
@@ -55,15 +56,8 @@ export async function handleSupportUserAction(
           throw new ApiError(500, "Не удалось загрузить данные переписки.");
         }
         const profileMap = new Map((profiles ?? []).map((profile: any) => [Number(profile.tid), profile]));
-        const messagesByTicket = new Map<number, any[]>();
-        const lastStaffMessageByTicket = new Map<number, any>();
-        for (const message of messages ?? []) {
-          const ticketId = Number(message.ticket_id);
-          const ticketMessages = messagesByTicket.get(ticketId) ?? [];
-          ticketMessages.push(message);
-          messagesByTicket.set(ticketId, ticketMessages);
-          if (message.sender_role === "staff") lastStaffMessageByTicket.set(ticketId, message);
-        }
+        const { messagesByTicket, lastMessageByTicket: lastStaffMessageByTicket } =
+          groupSupportMessages(messages ?? [], "staff");
         data = (tickets ?? []).map((ticket: any) => {
           const ticketId = Number(ticket.id);
           const ticketMessages = messagesByTicket.get(ticketId) ?? [];

@@ -3,6 +3,7 @@
 import { ApiError } from "../../_shared/http.ts";
 import { cleanText, positiveInteger } from "../../_shared/validation.ts";
 import type { SupportContext } from "./support-context.ts";
+import { groupSupportMessages } from "./support-message-groups.js";
 
 /** Административная очередь, ответы и статусы обращений. */
 export async function handleSupportAdminAction(
@@ -58,15 +59,8 @@ export async function handleSupportAdminAction(
           throw new ApiError(500, "Не удалось загрузить переписку обращений.");
         }
         const profileMap = new Map((profiles ?? []).map((profile: any) => [Number(profile.tid), profile]));
-        const messagesByTicket = new Map<number, any[]>();
-        const lastUserMessageByTicket = new Map<number, any>();
-        for (const message of messages ?? []) {
-          const ticketId = Number(message.ticket_id);
-          const ticketMessages = messagesByTicket.get(ticketId) ?? [];
-          ticketMessages.push(message);
-          messagesByTicket.set(ticketId, ticketMessages);
-          if (message.sender_role === "user") lastUserMessageByTicket.set(ticketId, message);
-        }
+        const { messagesByTicket, lastMessageByTicket: lastUserMessageByTicket } =
+          groupSupportMessages(messages ?? [], "user");
         data = (tickets ?? []).map((ticket: any) => {
           const owner: any = profileMap.get(Number(ticket.user_tid));
           const ticketId = Number(ticket.id);
