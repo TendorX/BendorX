@@ -3,6 +3,7 @@
 import { ApiError } from "../../_shared/http.ts";
 import { validateCategoryKind } from "./category-kind-validation.js";
 import { cleanText, cleanWebsiteUrl, positiveInteger } from "../../_shared/validation.ts";
+import { validateCommunityAvatarObject } from "../../_shared/community-avatar.ts";
 
 import type { CommunitySubmissionContext } from "./community-submissions-context.ts";
 
@@ -28,15 +29,7 @@ export async function handleCommunitySubmissionEditAction(
           if (!avatar.startsWith(prefix) || !/^[0-9a-f-]{36}\.jpg$/.test(avatar.slice(prefix.length))) {
             throw new ApiError(400, "Некорректное изображение");
           }
-          const filename = avatar.split("/")[2];
-          const found: any = await db.storage.from("community-media").list("a/" + tid, { search: filename });
-          if (found.error) {
-            console.error("Edit avatar lookup failed:", found.error.code);
-            throw new ApiError(500, "Не удалось проверить загруженное изображение.");
-          }
-          if (!found.data?.some((file: any) => file.name === filename)) {
-            throw new ApiError(400, "Изображение не загружено, попробуйте ещё раз");
-          }
+          await validateCommunityAvatarObject(db, avatar);
         }
         const submittedEditPayload = {
           title: cleanText(body.title, 80),

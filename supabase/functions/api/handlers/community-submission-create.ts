@@ -4,6 +4,7 @@ import { ApiError } from "../../_shared/http.ts";
 import { validateCategoryKind } from "./category-kind-validation.js";
 import { sendCategorySubscriptionNotifications } from "./category-subscription-notifications.ts";
 import { cleanText, cleanWebsiteUrl, positiveInteger } from "../../_shared/validation.ts";
+import { validateCommunityAvatarObject } from "../../_shared/community-avatar.ts";
 
 const ALLOWED_CARD_THEMES = new Set(['violet','ocean','sunset','emerald','ruby','gold','blue','midnight','crimson','coral','pink','lavender','ice','turquoise','lime','forest','amber','copper','graphite','plum','mint','sand','aurora','galaxy','tropical','default']);
 const ALLOWED_CARD_FRAMES = new Set(['none','claws','thorns','chain','royal']);
@@ -129,17 +130,7 @@ export async function handleCommunitySubmissionCreateAction(
           if (!new RegExp("^a/" + tid + "/[0-9a-f-]{36}\\.jpg$").test(avatar)) {
             throw new ApiError(400, "Некорректное изображение");
           }
-          const filename = avatar.split("/")[2];
-          const { data: uploadedFiles, error: avatarLookupError } = await db.storage
-            .from("community-media")
-            .list("a/" + tid, { search: filename });
-          if (avatarLookupError) {
-            console.error("Avatar lookup failed:", avatarLookupError.code);
-            throw new ApiError(500, "Не удалось проверить загруженное изображение.");
-          }
-          if (!uploadedFiles?.some((file: any) => file.name === filename)) {
-            throw new ApiError(400, "Изображение не загружено, попробуйте ещё раз");
-          }
+          await validateCommunityAvatarObject(db, avatar);
         }
 
         const submission = await rpc("tx_submit_multi_complete", {

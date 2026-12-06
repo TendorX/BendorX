@@ -3,6 +3,7 @@
 import { ApiError } from "../../_shared/http.ts";
 import { validateCategoryKind } from "./category-kind-validation.js";
 import { cleanText, cleanWebsiteUrl, positiveInteger } from "../../_shared/validation.ts";
+import { validateCommunityAvatarObject } from "../../_shared/community-avatar.ts";
 import type { CommunityAdminContext } from "./community-admin-context.ts";
 
 /** Подтверждение владельцев, аналитика и административное редактирование профиля. */
@@ -121,15 +122,15 @@ export async function handleCommunityAdminProfileAction(
           if (!/^[0-9a-f-]{36}\.jpg$/.test(filename)) {
             throw new ApiError(400, "Некорректное изображение");
           }
-          const { data: uploadedFiles, error: avatarLookupError } = await db.storage
-            .from("community-media")
-            .list("a/" + tid, { search: filename });
-          if (avatarLookupError) {
-            console.error("Admin avatar lookup failed:", avatarLookupError.code);
-            throw new ApiError(500, "Не удалось проверить загруженное изображение.");
+          const { data: currentCommunity, error: currentCommunityError } = await db.from("communities")
+            .select("avatar_path").eq("id", communityId).maybeSingle();
+          if (currentCommunityError) {
+            console.error("Admin avatar current-path lookup failed:", currentCommunityError.code);
+            throw new ApiError(500, "Не удалось проверить текущее изображение сообщества.");
           }
-          if (!uploadedFiles?.some((file: any) => file.name === filename)) {
-            throw new ApiError(400, "Изображение не загружено, попробуйте ещё раз");
+          if (!currentCommunity) throw new ApiError(404, "Сообщество не найдено.");
+          if (avatarPath !== currentCommunity.avatar_path) {
+            await validateCommunityAvatarObject(db, avatarPath);
           }
         }
         const websiteUrl = cleanWebsiteUrl(body.website_url);
