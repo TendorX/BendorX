@@ -8,7 +8,9 @@ export function categoriesMatchKind(categoryRows, categoryIds, kind) {
     return false;
   }
 
-  const expectedBot = String(kind || '').toLowerCase() === 'bot';
+  const normalizedKind = String(kind || '');
+  if (!['channel', 'group', 'supergroup', 'bot'].includes(normalizedKind)) return false;
+  const expectedBot = normalizedKind === 'bot';
   const rowsById = new Map(categoryRows.map((category) => [Number(category.id), category]));
 
   return categoryIds.every((id) => {
