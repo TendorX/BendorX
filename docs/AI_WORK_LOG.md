@@ -18,7 +18,7 @@
 - Не менять `main`, production DB, Telegram webhook; не деплоить и не мержить без прямого разрешения пользователя.
 - Не начинать новый случайный аудит, пока не продвинут AUDIT-027 или пока не выяснено, что его блокер снят.
 - AUDIT-027 закрыт после полного успешного CI.
-- Текущий участок `В РАБОТЕ`: AUDIT-029 — проверить потенциальный deadlock между `tx_resolve_report` и `tx_admin_purge_with_reason`. Сначала проследить фактический lock order и схему FK cascade; затем спроектировать изолированный двухсессионный тест на CI runner. До воспроизведения не менять SQL/lock order и не трогать production.
+- AUDIT-029: **ПОДТВЕРЖДЁННЫЙ DEADLOCK**. Production-order двухсессионный тест воспроизвёл `40P01` при разных staff actors. Предлагаемое исправление и тестовый план зафиксированы ниже; изменения SQL/CI ожидают согласования владельца согласно протоколу.
 
 ## Как пользоваться документацией — без повторного чтения всего репозитория
 
@@ -971,3 +971,37 @@ AUDIT-027 остаётся единственной активной задач�
 
 
 - Запускаю только одноразовый production-like concurrency harness: purge запускается с отдельным staff actor, затем resolve с другим staff actor, чтобы не было сериализации через одну profile row.
+
+
+## AUDIT-029 — подтверждённый production-order deadlock и план исправления (6 декабря 2026)
+
+### Подтверждение
+
+- Run `47667017765` завершился `success` как reproduction harness на изолированной локальной Supabase DB. Использовались разные staff actors: resolve `900000000000029`, purge `900000000000031`, reporter `900000000000030`; никаких ручных row locks перед RPC не выполнялось.
+- Purge запускался первым. Временный `BEFORE DELETE` trigger удерживал community row после того, как `tx_admin_purge_with_reason` получил её lock. Через 0.5 секунды запускался `tx_resolve_report` от другого actor.
+- PostgreSQL выдал `SQLSTATE 40P01: deadlock detected`. Detail: process 357 ждал transaction 1691, заблокирован process 359; process 359 ждал transaction 1658, заблокирован process 357. Context: `while deleting tuple ... in relation "community_reports"`; SQL — FK cascade `DELETE FROM ONLY public.community_reports WHERE community_id = ...`, вызванный `delete from public.communities` внутри `tx_admin_purge_with_reason`.
+- Актуальное определение обеих функций находится в `20261202084222_lock_staff_authorization_admin_actions.sql` (SHA `6106c720f5fa0c717a2cdfcc16f32fca908cc0ea`). Порядок: `tx_resolve_report` — actor profile → report row → community row; `tx_admin_purge_with_reason` — actor profile → community row → cascade report row. При разных actors профильные locks независимы, поэтому подтверждён цикл report/community.
+- Тест с одним actor не воспроизводил deadlock, потому что обе функции сериализуются на одной profile row. Искусственный pre-lock тест `47666682974` не считается production-like: он создал дополнительный цикл через profile row. Оба результата сохранены как диагностический контекст, но подтверждением является именно `47667017765`.
+
+### Минимальный предлагаемый фикс — ожидает согласования
+
+1. В новой миграции переопределить только `public.tx_resolve_report`.
+2. Сохранить первым lock actor profile (`FOR UPDATE`) для сериализации с изменением staff role/ban.
+3. Сначала прочитать `community_id` pending report без блокировки report row.
+4. Заблокировать community (`FOR UPDATE`, только если `deleted_at is null`), затем заблокировать pending report row (`FOR UPDATE`) и повторно проверить `id`, `status='pending'` и `community_id`.
+5. Остальную бизнес-логику оставить без изменений: resolve/dismiss, freeze/delete actions, audit log, atomic in-app notification, JSON contract, errors и grants. `tx_admin_purge_with_reason` не менять.
+
+Так обе операции используют общий порядок бизнес-строк `community → report`. Если purge уже держит community, resolve ждёт до cascade delete и после commit получает штатный `TX006`, не удерживая report row; если resolve первым захватил community, purge ждёт его завершения. Оба пути исключают цикл.
+
+### Регрессионная проверка
+
+- Перенести production-like двухсессионный сценарий в постоянный CI script: два разных staff actors, purge lock + задержка перед cascade, затем resolve.
+- После фикса ожидаемое поведение: purge завершается, resolve после ожидания получает `TX006` из-за удалённого сообщества/репорта; `40P01` отсутствует.
+- Подключить script к `refactor-check.yml` после clean local `supabase db reset`; оставить synthetic IDs и локальную БД. Повторить полный CI и сам concurrency test.
+
+### Согласование
+
+- Это изменение затрагивает SQL business logic, миграцию и CI; согласно разделу 9 `docs/AI_CHANGE_PROTOCOL.md` план сначала передан владельцу. До явного разрешения миграция и рабочие функции не изменяются.
+- Временный workflow `.github/workflows/audit-029-concurrency.yml` удалён после получения результата. Основной `refactor-check.yml` не менялся.
+- Production, `main`, Telegram webhook и deployment не затрагивались.
+- Branch HEAD до этой записи: `f15980727a1b83e301b4e485b663ce28efddbc19`.
