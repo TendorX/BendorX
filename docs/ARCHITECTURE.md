@@ -165,3 +165,11 @@ GitHub Actions workflow `.github/workflows/pages.yml` собирает Vite-пр
 - Feature orchestration вынесена в `useAppFeatureActions.js`, сервисы навигации/API/Telegram разделены по этапам инициализации.
 - `supabase/functions/api/index.ts` занимает около 641 строки и маршрутизирует 54 API-действия; `check_subscription` остаётся в точке входа, остальные сценарии делегируются доменным handlers.
 - Подробная актуальная карта frontend, API, базы, Telegram и CI находится в [TECHNICAL_MAP.md](TECHNICAL_MAP.md).
+
+
+## Каталог: серверное разделение типов и totals
+
+Публичная загрузка каталога проходит через `useCatalogData`:
+- `tx_catalog` принимает необязательный `p_kind` (`bot` / `community` / `null`) и фильтрует тип на стороне PostgreSQL до выдачи ограниченного списка;
+- `tx_catalog_counts()` возвращает точные totals одобренных и не удалённых записей отдельно для ботов и сообществ, без зависимости от `p_limit`;
+- состояние вкладки каталога хранится в `useCatalogState`, поэтому refresh/reload сохраняет выбранный тип; Home и глобальный поиск без фильтра типа получают оба типа.
