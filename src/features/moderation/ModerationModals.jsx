@@ -1,6 +1,11 @@
 import { CircleAlert, Send, ExternalLink, Users, MessageCircle, FileText, Check, X, ChevronRight, ChevronLeft, ShieldCheck, LoaderCircle } from 'lucide-react';
 
 export default function ModerationModals({ selectedQueueItem, setSelectedQueueItem, CFG, canModerate, reportReviewComment, setReportReviewComment, setReportActionItem, setReportActionChoice, setReportActionReason, openTelegram, openTelegramUser, categoryLabel, moderateEdit, moderate, setRejecting, setRejectReason, resolveCommunityReport, reportOpen, details, setReportOpen, reportSubmitting, reportMode, startOwnerCommunityRequest, setReportMode, REPORT_CATEGORIES, reportCategory, setReportCategory, reportReason, setReportReason, submitCommunityReport, rejecting, rejectReason, reportActionItem, reportActionChoice, reportActionReason, communityAction, communityActionSaving, setCommunityAction, communityActionReason, setCommunityActionReason, submitCommunityAction }) {
+  const proposedWebsiteUrl = selectedQueueItem?.proposed &&
+    Object.prototype.hasOwnProperty.call(selectedQueueItem.proposed, 'website_url')
+    ? selectedQueueItem.proposed.website_url
+    : selectedQueueItem?.current?.website_url;
+
   return (
     <>
       {selectedQueueItem && <div className="modal-backdrop queue-detail-backdrop" onClick={()=>setSelectedQueueItem(null)}>
@@ -68,7 +73,7 @@ export default function ModerationModals({ selectedQueueItem, setSelectedQueueIt
                     {selectedQueueItem.proposed?.avatar_path && <img className="queue-edit-avatar" src={CFG.url + '/storage/v1/object/public/community-media/' + selectedQueueItem.proposed.avatar_path} alt="Новый аватар"/>}
                     <b>{selectedQueueItem.proposed?.title}</b>
                     <p>{selectedQueueItem.proposed?.description || 'Описание не добавлено.'}</p>
-                    <small className="queue-edit-website">Сайт: {selectedQueueItem.proposed?.website_url ? <a href={selectedQueueItem.proposed.website_url} target="_blank" rel="noopener noreferrer">{selectedQueueItem.proposed.website_url}</a> : 'не указан'}</small>
+                    <small className="queue-edit-website">Сайт: {proposedWebsiteUrl ? <a href={proposedWebsiteUrl} target="_blank" rel="noopener noreferrer">{proposedWebsiteUrl}</a> : 'не указан'}</small>
                     <small>Категории: {(selectedQueueItem.proposed?.category_ids || []).map(categoryLabel).join(', ')}</small>
                   </div>
                 </div>}
