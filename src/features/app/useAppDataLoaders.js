@@ -84,10 +84,10 @@ export default function useAppDataLoaders({
 
   const loadAdmin = useCallback(async () => {
     if (!initData || !STAFF.includes(me?.role)) {
-      loadAdminRequestIdRef.current += 1;
       queueGenerationRef.current += 1;
       queueLoadingMoreRef.current = false;
       setQueueLoadingMore(false);
+      loadAdminRequestIdRef.current += 1;
       return;
     }
 
