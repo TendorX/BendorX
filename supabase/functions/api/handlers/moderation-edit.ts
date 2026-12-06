@@ -1,5 +1,7 @@
 // deno-lint-ignore-file no-explicit-any
 
+import { ApiError } from "../../_shared/http.ts";
+import { validateCategoryKind } from "./category-kind-validation.js";
 import { cleanText, positiveInteger } from "../../_shared/validation.ts";
 import type { ModerationContext } from "./moderation-context.ts";
 
@@ -18,25 +20,59 @@ export async function handleModerationEditAction(
       // Сравниваем исходный профиль с заявленной редакцией до применения решения.
       let beforeEdit: any = null;
       let proposedEdit: any = null;
+      let revisionLookupFailed = false;
       try {
         const { data: revisionRow, error: revisionError } = await db
           .from("community_edit_revisions")
           .select("community_id,payload")
           .eq("id", revisionId)
           .maybeSingle();
-        if (revisionError) console.warn("Edit report revision lookup failed", revisionError.code);
-        if (revisionRow) {
+        if (revisionError) {
+          revisionLookupFailed = true;
+          console.warn("Edit report revision lookup failed", revisionError.code);
+        } else if (revisionRow) {
           proposedEdit = revisionRow.payload ?? null;
-          const { data: originalCommunity, error: originalError } = await db
-            .from("communities")
-            .select("id,title,description,kind,category_ids,avatar_path,website_url")
-            .eq("id", revisionRow.community_id)
-            .maybeSingle();
-          if (originalError) console.warn("Edit report original community lookup failed", originalError.code);
-          beforeEdit = originalCommunity;
+          try {
+            const { data: originalCommunity, error: originalError } = await db
+              .from("communities")
+              .select("id,title,description,kind,category_ids,avatar_path,website_url")
+              .eq("id", revisionRow.community_id)
+              .maybeSingle();
+            if (originalError) console.warn("Edit report original community lookup failed", originalError.code);
+            beforeEdit = originalCommunity;
+          } catch (originalLookupError) {
+            console.warn("Edit report original community lookup failed", originalLookupError);
+          }
         }
       } catch (diffLookupError) {
+        revisionLookupFailed = true;
         console.warn("Edit report diff lookup failed", diffLookupError);
+      }
+
+      // Старые pending-редакции могли быть созданы до серверной проверки типа категорий.
+      // Не разрешаем применить их, пока payload не проверен повторно перед approval.
+      if (moderationStatus === "approved") {
+        if (revisionLookupFailed) {
+          throw new ApiError(500, "Не удалось проверить редакцию перед одобрением. Попробуй ещё раз.");
+        }
+        if (!proposedEdit) {
+          throw new ApiError(409, "Редакция уже обработана или не найдена. Обнови очередь.");
+        }
+        const categories = Array.isArray(proposedEdit.category_ids)
+          ? [...new Set(proposedEdit.category_ids.map((value: unknown) => positiveInteger(value)).filter(Boolean))]
+          : [];
+        const proposedKind = cleanText(proposedEdit.kind, 12);
+        if (categories.length < 1 || categories.length > 3) {
+          throw new ApiError(409, "В редакции некорректный набор категорий. Попроси владельца отправить изменения повторно.");
+        }
+        const categoryValidation = await validateCategoryKind(db, categories, proposedKind);
+        if (categoryValidation.error) {
+          console.error("Moderation edit category validation failed:", categoryValidation.error.code || "UNKNOWN");
+          throw new ApiError(500, "Не удалось проверить категории редакции. Попробуй ещё раз.");
+        }
+        if (!categoryValidation.valid) {
+          throw new ApiError(409, "Категории в редакции не соответствуют типу сообщества. Попроси владельца отправить изменения повторно.");
+        }
       }
 
       const result = await rpc("tx_review_community_edit", {
