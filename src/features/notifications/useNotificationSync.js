@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
 
+const NOTIFICATION_SYNC_INTERVAL_MS = 15_000;
+
 /** Отметка уведомлений прочитанными и фоновая синхронизация списка заметок. */
 export default function useNotificationSync({
   tab, initData, unreadNoteCount, api, notify, setMe, subscription, me,
@@ -38,7 +40,7 @@ export default function useNotificationSync({
     };
     const onVisible = () => { if (document.visibilityState === 'visible') syncNotes(); };
     syncNotes();
-    const interval = window.setInterval(syncNotes, 2000);
+    const interval = window.setInterval(syncNotes, NOTIFICATION_SYNC_INTERVAL_MS);
     window.addEventListener('focus', onVisible);
     document.addEventListener('visibilitychange', onVisible);
     return () => {

@@ -45,3 +45,14 @@ test('API limits request bodies while streaming instead of buffering an unbounde
   assert.ok(bodyRead > 0 && bodyRead < parser, 'API must use the bounded reader before parsing JSON');
   assert.doesNotMatch(source, /const rawBody = await req\.text\(\)/, 'unbounded req.text() must not be used');
 });
+
+
+test('notification polling uses a modest interval and still syncs immediately on return', async () => {
+  const source = await readFile(path.join(root, 'src/features/notifications/useNotificationSync.js'), 'utf8');
+
+  assert.match(source, /const NOTIFICATION_SYNC_INTERVAL_MS = 15_000/);
+  assert.match(source, /syncNotes\(\);[\s\S]*window\.setInterval\(syncNotes, NOTIFICATION_SYNC_INTERVAL_MS\)/);
+  assert.match(source, /window\.addEventListener\('focus', onVisible\)/);
+  assert.match(source, /document\.addEventListener\('visibilitychange', onVisible\)/);
+  assert.doesNotMatch(source, /setInterval\(syncNotes,\s*2000\)/);
+});
