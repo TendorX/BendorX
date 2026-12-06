@@ -117,7 +117,7 @@ export async function handleModerationQueueAction(
         if (refreshedReportersError) {
           console.error("Community reports reporter photos refresh failed", refreshedReportersError.code);
         } else {
-          const reporterMap = new Map((refreshedReporters ?? []).map((row: any) => [Number(row.tid), row]));
+          const reporterMap = new Map<number, any>((refreshedReporters ?? []).map((row: any) => [Number(row.tid), row] as const));
           for (const report of reportRows) {
             const reporter = reporterMap.get(Number(report.reporter_tid));
             if (reporter) {
