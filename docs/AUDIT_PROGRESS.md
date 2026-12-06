@@ -5,11 +5,11 @@
 ## Рабочая база
 
 - Репозиторий: `TendorX/BendorX`
-- Production-ветка: `main`; HEAD на контрольной точке: `a6438bf3d46091d5ffebdbf5b79c8ca988db5434`
-- Текущая проверяемая ветка: `fix/refactor-stability`; HEAD на контрольной точке: `09f6b0424c2aed0a9094b8aaaaa02bf20bfdda2e`
-- PR #6 — отдельный draft из `refactor/project-structure` в `main`; это не текущая рабочая ветка и не основание для автоматического переноса.
-- Сравнение `main...fix/refactor-stability` на 6 декабря 2026: diverged, 1201 commit ahead и 198 behind. Массовое объединение запрещено без отдельного плана и разрешения.
-- Последний CI для текущего HEAD: run `47642742032`, success по всем шагам.
+- Production-ветка: `main`; HEAD на 6 декабря 2026: `a6438bf3d46091d5ffebdbf5b79c8ca988db5434`
+- Текущая проверяемая ветка: `fix/refactor-stability`; последний завершённый HEAD: `4974a0bfbc85e2b07f55b30ddbf6ca2c5a403be5`
+- Сравнение `main...fix/refactor-stability`: diverged, 1203 commit ahead и 198 behind. Массовый merge/rebase запрещён без отдельного плана и разрешения.
+- PR #6 — отдельный draft из `refactor/project-structure` в `main`; он не является PR текущей рабочей ветки.
+- Последний завершённый полный CI: run `47643677768` для HEAD `4974a0bfbc85e2b07f55b30ddbf6ca2c5a403be5`, conclusion `success`.
 
 Работа продолжается только в `fix/refactor-stability`. `main`, production deployment, production database и Telegram webhook не изменяются без отдельного разрешения.
 
@@ -37,9 +37,9 @@
 | Тесты и CI | Проверки текущего head прошли | См. результаты ниже; реальные Telegram E2E не выполнялись |
 | Production Telegram E2E | Не выполнено | Требуется ручная проверка в реальном Mini App и с реальным ботом |
 
-## Проверки текущего commit
+## Проверки последнего завершённого CI
 
-GitHub Actions run `46715130069` для commit `47ee3e15c1c413d1d882a77a6a7980435045e3c3` завершился успешно.
+GitHub Actions run `47643677768` для commit `4974a0bfbc85e2b07f55b30ddbf6ca2c5a403be5` завершился успешно.
 
 Подтверждены шаги:
 - production build;
@@ -47,9 +47,10 @@ GitHub Actions run `46715130069` для commit `47ee3e15c1c413d1d882a77a6a798043
 - type-check Supabase Edge Functions;
 - запуск локального Supabase;
 - применение всех миграций к чистой локальной базе;
+- database regression tests (pgTAP);
 - проверка build output.
 
-Это не подтверждает поведение в реальном Telegram и не означает, что production изменялся. Production migrations не запускались.
+Это CI локальной тестовой среды. Он не подтверждает поведение в реальном Telegram и не означает, что production изменялся. Production migrations не запускались.
 
 ## Текущие замечания аудита
 
@@ -77,13 +78,14 @@ GitHub Actions run `46715130069` для commit `47ee3e15c1c413d1d882a77a6a798043
 
 ## Текущая точка остановки и следующий конкретный шаг
 
-- Последняя контрольная точка: 6 декабря 2026, frontend lifecycle — устранение повторной загрузки административных данных.
-- Последний завершённый до изменений HEAD: `09f6b0424c2aed0a9094b8aaaaa02bf20bfdda2e`; его полный CI run `47642742032` завершился success.
-- Текущие изменения: `useAppLifecycle.js`, `useStaffManagement.js`, `AppScreenRenderer.jsx`, regression test и этот журнал аудита.
-- Ожидаемый следующий шаг: проверить unit suite и полный CI на новом commit SHA. Если CI зелёный — продолжить проверку остальных lifecycle effects и callback dependencies.
-- Ветка diverged относительно `main` (1201 ahead / 198 behind на момент сверки); не выполнять merge/rebase автоматически. PR #6 относится к другой ветке.
+- Последний завершённый этап: устранена повторная загрузка административных данных при навигации; исправление и тесты находятся в HEAD `4974a0bfbc85e2b07f55b30ddbf6ca2c5a403be5`.
+- Полный CI для этого HEAD завершился success: run `47643677768` (build, unit tests, Deno type-check, clean local migration reset, pgTAP, build output).
+- Текущий этап: навигация Home/Catalog. Подтверждено дублирование `loadPublic()`: начальный Home effect дублировал загрузку из app refresh; переход `openHome` одновременно вызывал loader напрямую и запускал effect по смене вкладки.
+- Изменения текущего этапа: `src/features/navigation/useSectionNavigation.js`, новый regression test `tests/section-navigation-load-once.test.js`, `docs/AUDIT.md`, этот журнал.
+- Следующий шаг: проверить новый commit полным CI. Если он зелёный — продолжить аудит пользовательского сценария каталог → поиск/фильтры → рейтинг, не менять SQL и продуктовые правила без отдельной причины.
+- Ветка diverged относительно `main` (1203 ahead / 198 behind); не выполнять merge/rebase автоматически. PR #6 относится к другой ветке.
 - Не выполнено: ручной Telegram E2E, полный frontend/API/SQL/payment/storage audit, merge в `main` и production deploy.
- 
+
 ## Следующие участки
 
 1. Завершить проверку frontend-декомпозиции: состояния, hooks, зависимости эффектов, обработка ошибок и все основные пользовательские сценарии.
@@ -427,3 +429,26 @@ Bendor-X уже работает. Цель — не переписывать в�
 - Ручная проверка в Telegram Mini App не выполнялась.
 - `main`, production database, production deployment, Telegram webhook и продуктовые правила не изменялись.
 - Следующий конкретный шаг: проверить результат CI нового HEAD; затем продолжить аудит остальных lifecycle effects и их callback dependencies, не меняя пользовательские сценарии.
+
+
+## Контрольная точка — 6 декабря 2026: устранено дублирование загрузки каталога при навигации
+
+### Проверенный путь
+- `src/features/app/useAppRefresh.js` загружает публичный каталог при успешной проверке Telegram-доступа через `loadPublic()`.
+- Одновременно `src/features/navigation/useSectionNavigation.js` при первом render с `tab === 'home'` запускал второй `loadPublic()`. Состояние вкладки по умолчанию — `home`.
+- При вызове `openHome()` из другого раздела функция запускала `loadPublic()` напрямую, а смена `tab` на `home` повторно запускала тот же запрос из эффекта.
+- `loadPublic()` выполняет три RPC: `tx_categories`, `tx_catalog` и `tx_media`, поэтому эти дубли создавали лишние сетевые обращения.
+
+### Изменения
+- Начальная загрузка остаётся в едином app refresh flow; navigation effect запоминает предыдущую вкладку и реагирует только на реальный переход в `home`.
+- При переходе из другого раздела `openHome()` только сбрасывает фильтры и меняет вкладку; каталог загружается эффектом один раз.
+- Если пользователь уже находится на `home` и повторно нажимает Home, прямое обновление сохраняется, потому что смены вкладки и соответствующего эффекта не будет.
+- Ошибка прямого обновления в этом сценарии теперь обрабатывается через `notify`, а не остаётся необработанным Promise.
+- `openCategories()` не менялся: он по-прежнему явно загружает каталог один раз при переходе в каталог.
+- Добавлен `tests/section-navigation-load-once.test.js` на пропуск начального дубля, единичную загрузку при переходе и сохранение прямого обновления Home при повторном нажатии.
+
+### Проверки и ограничения
+- Предыдущий полный CI перед этим изменением: run `47643677768` на `4974a0bfbc85e2b07f55b30ddbf6ca2c5a403be5`, success.
+- Новый CI после commit обязателен; до него статус этого изменения — `ИСПРАВЛЕНО В РАБОЧЕЙ ВЕТКЕ, НУЖНА ПРОВЕРКА`.
+- Проверка не затрагивает бизнес-логику каталога, SQL RPC, голосование, подписку или права доступа.
+- Реальный Telegram E2E не выполнялся. `main`, production database, deployment и Telegram webhook не менялись.
