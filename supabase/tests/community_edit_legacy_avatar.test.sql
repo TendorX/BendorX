@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(4);
+select plan(5);
 
 insert into public.profiles (tid, name, role)
 values
@@ -92,6 +92,18 @@ select is(
    where cases.scenario = 'legacy_missing'),
   (select original_avatar from pg_temp.avatar_review_guard_cases where scenario = 'legacy_missing'),
   'legacy revision without avatar_path preserves the existing avatar'
+);
+
+select throws_ok(
+  format(
+    'select public.tx_review_community_edit(%s, %s, %L, NULL)',
+    930000000000103,
+    (select revision_id from pg_temp.avatar_review_guard_cases where scenario = 'legacy_missing'),
+    'approved'
+  ),
+  'TX006',
+  'Изменение уже обработано или не найдено',
+  'a second approval attempt cannot apply the same revision again'
 );
 
 select lives_ok(
