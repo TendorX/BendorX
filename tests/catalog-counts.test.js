@@ -21,7 +21,7 @@ test('catalog totals safely handle empty or malformed RPC results', () => {
 
 test('catalog fetch sends a server-side kind filter and loads exact totals', async () => {
   const hook = await readFile(path.join(root, 'src/features/catalog/useCatalogData.js'), 'utf8');
-  assert.match(hook, /const kind = opts\\.kind \\?\\? \\(tab === 'catalog'/);
+  assert.match(hook, /const kind = opts\.kind \?\? \(tab === 'catalog'/);
   assert.match(hook, /p_kind: kind/);
   assert.match(hook, /supabase\.rpc\('tx_catalog_counts'\)/);
   assert.match(hook, /setCatalogTotals\(normalizeCatalogTotals\(totalsResult\.data\)\)/);
