@@ -1,3 +1,6 @@
+import { fmt } from './format.js';
+export { fmt };
+
 export function telegramLink(username) { return `https://t.me/${String(username || '').replace(/^@/, '')}`; }
 
 export function isTelegramDestination(raw) {
