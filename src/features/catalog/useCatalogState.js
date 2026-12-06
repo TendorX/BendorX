@@ -4,6 +4,7 @@ import { useState } from 'react';
 export default function useCatalogState() {
   const [categories, setCategories] = useState([]);
   const [communities, setCommunities] = useState([]);
+  const [catalogTotals, setCatalogTotals] = useState({ communities: 0, bots: 0 });
   const [leaderboard, setLeaderboard] = useState([]);
   const [leaderboardMetric, setLeaderboardMetric] = useState('votes');
   const [leaderboardPeriod, setLeaderboardPeriod] = useState('all');
@@ -17,6 +18,7 @@ export default function useCatalogState() {
   return {
     categories, setCategories,
     communities, setCommunities,
+    catalogTotals, setCatalogTotals,
     leaderboard, setLeaderboard,
     leaderboardMetric, setLeaderboardMetric,
     leaderboardPeriod, setLeaderboardPeriod,
