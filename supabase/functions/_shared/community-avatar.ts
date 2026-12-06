@@ -1,3 +1,5 @@
+// deno-lint-ignore-file no-explicit-any
+
 import { ApiError } from "./http.ts";
 
 const MAX_COMMUNITY_AVATAR_BYTES = 8 * 1024 * 1024;
