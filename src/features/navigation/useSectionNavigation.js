@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 /** Переходы между главной и каталогом с единым сбросом фильтров. */
-export default function useSectionNavigation({ tab, query, loadPublic, notify, setTab, setQuery, setCategory, setSort }) {
+export default function useSectionNavigation({ tab, query, catalogType, loadPublic, notify, setTab, setQuery, setCategory, setSort }) {
   const previousTabRef = useRef(tab);
 
   const openHome = () => {
@@ -22,7 +22,7 @@ export default function useSectionNavigation({ tab, query, loadPublic, notify, s
     setQuery('');
     setCategory('all');
     setSort('top');
-    loadPublic({ query: '', category: 'all', sort: 'top', kind: 'community' });
+    loadPublic({ query: '', category: 'all', sort: 'top', kind: catalogType === 'bots' ? 'bot' : 'community' });
   };
 
   // Initial catalog loading belongs to the app refresh flow. This effect handles
