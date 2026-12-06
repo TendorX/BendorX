@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import HolidayEffects from '../components/common/HolidayEffects.jsx';
 import { CFG, supabase, tg } from '../services/supabase/client.js';
 import { STAFF, REPORT_CATEGORIES } from '../config/appConfig.js';
 import { fmt, parseTelegramLink } from '../utils/telegram.js';
@@ -125,6 +126,7 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      <HolidayEffects />
       <AppHeader
         openHome={openHome}
         searchOpen={searchOpen}
