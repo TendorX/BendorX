@@ -19,7 +19,8 @@ export default function useAppFeatureActions({
 
   const catalog = useAppCatalogFeatures({
     catalog: {
-      supabase, query: coreState.query, category: coreState.category, sort: coreState.sort,
+      supabase, tab, catalogType: coreState.catalogType,
+      query: coreState.query, category: coreState.category, sort: coreState.sort,
       leaderboardMetric: coreState.leaderboardMetric,
       leaderboardPeriod: coreState.leaderboardPeriod,
       leaderboardKind: coreState.leaderboardKind,
@@ -31,7 +32,7 @@ export default function useAppFeatureActions({
       setLeaderboardLoading: coreState.setLeaderboardLoading,
     },
     navigation: {
-      tab, query: coreState.query, notify,
+      tab, query: coreState.query, catalogType: coreState.catalogType, notify,
       setTab: coreState.setTab, setQuery: coreState.setQuery,
       setCategory: coreState.setCategory, setSort: coreState.setSort,
     },
