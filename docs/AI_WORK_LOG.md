@@ -921,3 +921,11 @@ AUDIT-027 остаётся единственной активной задач�
 
 
 - Для воспроизведения создан временный `.github/workflows/audit-029-concurrency.yml` в commit `4646f8a74038a0a75bf05c7c117dca093e0217b6`. Он ограничен веткой `fix/refactor-stability`, правами `contents: read`, локальным Supabase и synthetic fixtures; workflow запускается только при маркере `[audit-029-concurrency]`. Он будет удалён после получения результата. Следующий journal checkpoint содержит маркер для одноразового запуска.
+
+
+### AUDIT-029 — первая попытка concurrency harness: ошибка конфигурации клиента
+
+- Временный workflow run `47666131168` поднял Supabase локально, успешно выполнил clean `supabase db reset --local`, установил `psql` и создал synthetic fixtures/trigger.
+- Сам concurrency сценарий не стартовал: обе psql sessions получили `FATAL: permission denied to set parameter "deadlock_timeout"`, потому что этот параметр недоступен текущей роли через `PGOPTIONS`. Это ошибка harness, а не подтверждение/опровержение deadlock.
+- Исправление harness: убрать `deadlock_timeout` из `PGOPTIONS`, оставить только разрешённый `statement_timeout=15000ms`. Использовать штатный server default deadlock detection timeout; искусственная пауза trigger остаётся 5 секунд, чего достаточно для запуска обеих сессий.
+- Lock order и приложение не менялись. После повторного прогона удалить временный workflow и записать фактический результат.

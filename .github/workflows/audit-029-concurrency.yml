@@ -87,10 +87,10 @@ jobs:
           test -n "$REPORT_ID"
 
           set +e
-          PGOPTIONS='-c deadlock_timeout=100ms -c statement_timeout=15000ms' psql "$DB_URL" -v ON_ERROR_STOP=1 -v VERBOSITY=verbose -c "select public.tx_admin_purge_with_reason($ADMIN, $COMMUNITY_ID, 'AUDIT-029 concurrent purge test')" >/tmp/audit029-purge.log 2>&1 &
+          PGOPTIONS='-c statement_timeout=15000ms' psql "$DB_URL" -v ON_ERROR_STOP=1 -v VERBOSITY=verbose -c "select public.tx_admin_purge_with_reason($ADMIN, $COMMUNITY_ID, 'AUDIT-029 concurrent purge test')" >/tmp/audit029-purge.log 2>&1 &
           PURGE_PID=$!
           sleep 0.5
-          PGOPTIONS='-c deadlock_timeout=100ms -c statement_timeout=15000ms' psql "$DB_URL" -v ON_ERROR_STOP=1 -v VERBOSITY=verbose -c "select public.tx_resolve_report($ADMIN, $REPORT_ID, 'dismissed', 'AUDIT-029 concurrent resolve test', 'none', null)" >/tmp/audit029-resolve.log 2>&1 &
+          PGOPTIONS='-c statement_timeout=15000ms' psql "$DB_URL" -v ON_ERROR_STOP=1 -v VERBOSITY=verbose -c "select public.tx_resolve_report($ADMIN, $REPORT_ID, 'dismissed', 'AUDIT-029 concurrent resolve test', 'none', null)" >/tmp/audit029-resolve.log 2>&1 &
           RESOLVE_PID=$!
           wait "$PURGE_PID"
           PURGE_STATUS=$?
