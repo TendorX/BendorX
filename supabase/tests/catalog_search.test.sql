@@ -1,9 +1,11 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(4);
+select plan(7);
 
 insert into public.profiles (tid, name, role)
 values (990000000000001, 'Catalog Search Test Owner', 'user');
+
+create temporary table catalog_search_baseline as select * from public.tx_catalog_counts();
 
 create temporary table catalog_search_test_rows (
   id bigint primary key,
@@ -18,7 +20,8 @@ with inserted as (
     (990000000000001, 'search_typo_case', 'https://t.me/search_typo_case', 'Таншкент', 'Тест опечатки', 'channel', 'approved', now(), null),
     (990000000000001, 'search_username_case', 'https://t.me/search_username_case', 'Тестовый канал', 'Тест поиска по username', 'channel', 'approved', now(), null),
     (990000000000001, 'search_hidden_case', 'https://t.me/search_hidden_case', 'Ташкент', 'Скрытая запись', 'channel', 'hidden', null, null),
-    (990000000000001, 'search_deleted_case', 'https://t.me/search_deleted_case', 'Ташкент', 'Удалённая запись', 'channel', 'approved', now(), now())
+    (990000000000001, 'search_deleted_case', 'https://t.me/search_deleted_case', 'Ташкент', 'Удалённая запись', 'channel', 'approved', now(), now()),
+    (990000000000001, 'search_bot_case', 'https://t.me/search_bot_case', 'Тестовый бот', 'Тест фильтра ботов', 'bot', 'approved', now(), null)
   returning id, username
 )
 insert into pg_temp.catalog_search_test_rows (id, username)
@@ -62,6 +65,44 @@ select is(
   ),
   1,
   'search does not return hidden or soft-deleted communities'
+);
+
+select ok(
+  exists (
+    select 1
+    from public.tx_catalog(null, null, 'top', 1000, 'bot') result
+    join pg_temp.catalog_search_test_rows test_row on test_row.id = result.id
+    where test_row.username = 'search_bot_case'
+  )
+  and not exists (
+    select 1
+    from public.tx_catalog(null, null, 'top', 1000, 'bot') result
+    join pg_temp.catalog_search_test_rows test_row on test_row.id = result.id
+    where test_row.username in ('search_typo_case', 'search_username_case')
+  ),
+  'server-side bot filter returns bots and excludes communities'
+);
+
+select ok(
+  exists (
+    select 1
+    from public.tx_catalog(null, null, 'top', 1000, 'community') result
+    join pg_temp.catalog_search_test_rows test_row on test_row.id = result.id
+    where test_row.username = 'search_typo_case'
+  )
+  and not exists (
+    select 1
+    from public.tx_catalog(null, null, 'top', 1000, 'community') result
+    join pg_temp.catalog_search_test_rows test_row on test_row.id = result.id
+    where test_row.username = 'search_bot_case'
+  ),
+  'server-side community filter excludes bots'
+);
+
+select is(
+  (select bots from public.tx_catalog_counts()) - (select bots from pg_temp.catalog_search_baseline),
+  1::bigint,
+  'exact catalog totals include the newly approved bot'
 );
 
 select * from finish();
