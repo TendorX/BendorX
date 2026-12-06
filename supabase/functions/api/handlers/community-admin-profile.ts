@@ -114,6 +114,24 @@ export async function handleCommunityAdminProfileAction(
 
         const avatarProvided = body.avatar_path !== undefined;
         const avatarPath = avatarProvided ? (String(body.avatar_path || "").trim() || null) : null;
+        // New admin uploads must exist before the community row can reference them.
+        // Existing owner avatars live under the owner's TID and remain valid unchanged.
+        if (avatarPath && avatarPath.startsWith("a/" + tid + "/")) {
+          const filename = avatarPath.split("/")[2];
+          if (!/^[0-9a-f-]{36}\\.jpg$/.test(filename)) {
+            throw new ApiError(400, "Некорректное изображение");
+          }
+          const { data: uploadedFiles, error: avatarLookupError } = await db.storage
+            .from("community-media")
+            .list("a/" + tid, { search: filename });
+          if (avatarLookupError) {
+            console.error("Admin avatar lookup failed:", avatarLookupError.code);
+            throw new ApiError(500, "Не удалось проверить загруженное изображение.");
+          }
+          if (!uploadedFiles?.some((file: any) => file.name === filename)) {
+            throw new ApiError(400, "Изображение не загружено, попробуйте ещё раз");
+          }
+        }
         const websiteUrl = cleanWebsiteUrl(body.website_url);
         const result = await rpc("tx_admin_edit_community", {
           p_actor: tid,
