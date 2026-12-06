@@ -918,3 +918,6 @@ AUDIT-027 остаётся единственной активной задач�
 - Для детерминированного воспроизведения готовится одноразовый GitHub Actions workflow: локальный Supabase после clean reset, две независимые `psql` sessions, временный `BEFORE DELETE` trigger только на synthetic community, который задерживает purge после получения community lock. Session resolve в это окно блокирует pending report row и ждёт community; затем purge пытается каскадно удалить report row. Обе сессии используют короткий `deadlock_timeout` и ограниченный `statement_timeout`.
 - Harness использует только synthetic fixture IDs и local CI database; workflow будет удалён после теста. До воспроизведения никакие production-функции/lock order не меняются.
 - Начальный HEAD этой проверки: `3295c46bf5afb579315f8603085ce61577e513a5`.
+
+
+- Для воспроизведения создан временный `.github/workflows/audit-029-concurrency.yml` в commit `4646f8a74038a0a75bf05c7c117dca093e0217b6`. Он ограничен веткой `fix/refactor-stability`, правами `contents: read`, локальным Supabase и synthetic fixtures; workflow запускается только при маркере `[audit-029-concurrency]`. Он будет удалён после получения результата. Следующий journal checkpoint содержит маркер для одноразового запуска.
