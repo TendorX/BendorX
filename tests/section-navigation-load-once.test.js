@@ -59,6 +59,6 @@ test('global search does not issue a second load while switching to Home', async
   assert.ok(submitSearch, 'global search submit handler must exist');
   assert.match(submitSearch[1], /const alreadyOnHome = tab === 'home'/);
   assert.match(submitSearch[1], /if \(alreadyOnHome\)\s*\{\s*loadPublic\(/);
-  assert.doesNotMatch(submitSearch[1], /setTab\('home'\);[\s\S]*?loadPublic\(/);
+  assert.equal((submitSearch[1].match(/loadPublic\(/g) || []).length, 1);
   assert.match(app, /<AppHeader[\s\S]*?tab=\{tab\}[\s\S]*?setTab=\{setTab\}/);
 });

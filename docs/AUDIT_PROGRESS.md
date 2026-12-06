@@ -6,7 +6,7 @@
 
 - Репозиторий: `TendorX/BendorX`
 - Production-ветка: `main`; HEAD на 6 декабря 2026: `a6438bf3d46091d5ffebdbf5b79c8ca988db5434`
-- Текущая проверяемая ветка: `fix/refactor-stability`; последний завершённый HEAD: `c540ca45dfc5178cf3657b2c42fb0adfac83a72f`
+- Текущая проверяемая ветка: `fix/refactor-stability`; последний завершённый CI HEAD: `c540ca45dfc5178cf3657b2c42fb0adfac83a72f`; текущий рабочий HEAD до следующего commit: `a55695f39f606c599a352e7039f547006bd19779`
 - Сравнение `main...fix/refactor-stability`: diverged, 1203 commit ahead и 198 behind. Массовый merge/rebase запрещён без отдельного плана и разрешения.
 - PR #6 — отдельный draft из `refactor/project-structure` в `main`; он не является PR текущей рабочей ветки.
 - Последний завершённый полный CI: run `47645571391` для HEAD `c540ca45dfc5178cf3657b2c42fb0adfac83a72f`, conclusion `success`.
@@ -79,7 +79,7 @@ GitHub Actions run `47643677768` для commit `4974a0bfbc85e2b07f55b30ddbf6ca2c
 ## Текущая точка остановки и следующий конкретный шаг
 
 - Последний завершённый этап: устранён дубль загрузки каталога при первоначальном открытии и переходе на Home. Commit `c540ca45dfc5178cf3657b2c42fb0adfac83a72f`; полный CI run `47645571391` завершился success.
-- Текущий этап: единый поиск из верхней строки. Подтверждено, что отправка поиска с другой вкладки напрямую вызывала `loadPublic()`, а смена вкладки на Home запускала второй запрос в navigation effect.
+- Текущий этап: единый поиск из верхней строки; рабочий commit до уточнения regression test — `a55695f39f606c599a352e7039f547006bd19779`. Подтверждено, что отправка поиска с другой вкладки напрямую вызывала `loadPublic()`, а смена вкладки на Home запускала второй запрос в navigation effect.
 - Текущие изменения: `src/features/app/AppHeader.jsx`, `src/app/App.jsx`, `tests/section-navigation-load-once.test.js`, `docs/AUDIT.md`, этот журнал.
 - Следующий шаг: проверить новый commit полным CI; затем перейти к проверке поиска в каталоге и SQL-функции `tx_catalog` (включая typo-tolerant matching и фильтрацию недоступных записей).
 - Ветка diverged относительно `main` (1203 ahead / 198 behind на последней сверке); не выполнять merge/rebase автоматически. PR #6 относится к другой ветке.
