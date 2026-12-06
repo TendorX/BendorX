@@ -62,7 +62,7 @@ export async function handleModerationEditAction(
           ? proposedEdit.category_ids.map((value: unknown) => positiveInteger(value)).filter(Boolean)
           : [];
         const categories = rawCategoryIds as number[];
-        const proposedKind = cleanText(proposedEdit.kind, 12).toLowerCase();
+        const proposedKind = cleanText(proposedEdit.kind, 12);
         if (
           !["channel", "group", "supergroup", "bot"].includes(proposedKind) ||
           !Array.isArray(proposedEdit.category_ids) ||
