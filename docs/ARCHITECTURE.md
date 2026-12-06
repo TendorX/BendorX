@@ -173,3 +173,8 @@ GitHub Actions workflow `.github/workflows/pages.yml` собирает Vite-пр
 - `tx_catalog` принимает необязательный `p_kind` (`bot` / `community` / `null`) и фильтрует тип на стороне PostgreSQL до выдачи ограниченного списка;
 - `tx_catalog_counts()` возвращает точные totals одобренных и не удалённых записей отдельно для ботов и сообществ, без зависимости от `p_limit`;
 - состояние вкладки каталога хранится в `useCatalogState`, поэтому refresh/reload сохраняет выбранный тип; Home и глобальный поиск без фильтра типа получают оба типа.
+
+
+## Модерация редакций: атомарная проверка категорий
+
+`moderate_edit` проверяет proposed payload в API handler, а `tx_review_community_edit` повторно валидирует его внутри транзакции. RPC блокирует revision/community и активные category rows до применения. Поддерживаемые kind: `channel`, `group`, `supergroup`, `bot`; bot-категории распознаются по slug с префиксом `bot-`. Ошибка проверки отменяет всю транзакцию, оставляя revision в `pending`.
