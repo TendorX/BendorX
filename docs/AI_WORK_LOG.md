@@ -1126,3 +1126,11 @@ AUDIT-027 остаётся единственной активной задач�
 - Минимальный план: в community-admin-profile.ts до RPC проверять наличие точного файла только для avatar_path в папке текущего actor a/{tid}/; это сохраняет возможность оставить существующий аватар владельца (его путь имеет другой TID) и оставляет SQL-проверку ownership/формата неизменной. Пустой/null avatar_path по-прежнему означает явное удаление изображения.
 - Добавить regression test в tests/community-edit-avatar-storage.test.js: проверка ошибки list, exact filename match и порядок проверки до tx_admin_edit_community. Никакие UX, SQL signatures, роли, moderation semantics и Storage policies не менять.
 - Статус: ИСПРАВЛЯЕТСЯ. Файлы кода: supabase/functions/api/handlers/community-admin-profile.ts; tests/community-edit-avatar-storage.test.js. Проверки: unit tests и полный CI. Rollback — revert точечного handler/test commit; данные и файлы в Storage не изменяются.
+
+### Storage — admin avatar validation patch (6 декабря 2026)
+
+- Изменён supabase/functions/api/handlers/community-admin-profile.ts: перед tx_admin_edit_community проверяется точное наличие нового объекта, если путь относится к текущему admin TID a/{tid}/. Проверяется UUID filename, Storage list error и точное совпадение имени файла.
+- Существующий аватар владельца (путь под другим TID) не проходит через новую проверку и остаётся допустимым без изменения. Пустой путь по-прежнему означает явное удаление. SQL RPC, сигнатура, авторизация, продуктовые правила и UI не менялись.
+- Обновлён tests/community-edit-avatar-storage.test.js: добавлена регрессионная проверка проверки exact object до admin edit RPC; существующий тест owner edit сохранён.
+- Коммиты правки handler: 7fb13dc5cc76be566ebd2382ffc4035228c451b1 и исправление regex 864ff95f6f91f50753b9c66c36ae1d6b2b3b7de1. Коммит теста: ef2ec3f41f9b7dca216881312087923cad2df074.
+- Статус: ИСПРАВЛЕНО, НУЖНА ПРОВЕРКА. Следующий шаг — полный CI на актуальном HEAD; затем проверить фактические unit test output, Deno check и SQL suite. Код не считается проверенным до результата CI.
