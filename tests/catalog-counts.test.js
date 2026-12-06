@@ -32,9 +32,13 @@ test('catalog navigation and search pass the selected kind to the server', async
   const page = await readFile(path.join(root, 'src/features/catalog/CatalogPage.jsx'), 'utf8');
   const renderer = await readFile(path.join(root, 'src/features/app/AppScreenRenderer.jsx'), 'utf8');
   const navigation = await readFile(path.join(root, 'src/features/navigation/useSectionNavigation.js'), 'utf8');
+  const state = await readFile(path.join(root, 'src/features/catalog/useCatalogState.js'), 'utf8');
+  const actions = await readFile(path.join(root, 'src/features/app/useAppFeatureActions.js'), 'utf8');
   assert.match(page, /onSelectCategory\('all', nextType\)/);
   assert.match(page, /onSearchSubmit\(event\.target\.value, catalogType\)/);
   assert.match(page, /onSearchClick\(catalogType\)/);
   assert.match(renderer, /kind: catalogType === 'bots' \? 'bot' : 'community'/);
-  assert.match(navigation, /kind: 'community'/);
+  assert.match(navigation, /kind: catalogType === 'bots' \? 'bot' : 'community'/);
+  assert.match(state, /const \[catalogType, setCatalogType\] = useState\('communities'\)/);
+  assert.match(actions, /catalogType: coreState\.catalogType/);
 });
