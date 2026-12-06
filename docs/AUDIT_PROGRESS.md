@@ -6,10 +6,10 @@
 
 - Репозиторий: `TendorX/BendorX`
 - Production-ветка: `main`; HEAD на 6 декабря 2026: `a6438bf3d46091d5ffebdbf5b79c8ca988db5434`
-- Текущая проверяемая ветка: `fix/refactor-stability`; последний завершённый CI HEAD: `ca9f533d3cbbb5cafa0d803ce4504269af722a8a`; CI run `47645927085` завершился success.
-- Сравнение `main...fix/refactor-stability`: diverged, 1203 commit ahead и 198 behind. Массовый merge/rebase запрещён без отдельного плана и разрешения.
+- Текущая проверяемая ветка: `fix/refactor-stability`; последний проверенный code HEAD: `fa69ecc87eb255a4dc93e2efd240377cb30d1634`; CI run `47646510914` завершился success.
+- Сравнение `main...fix/refactor-stability`: diverged, 1208 commit ahead и 198 behind. Массовый merge/rebase запрещён без отдельного плана и разрешения.
 - PR #6 — отдельный draft из `refactor/project-structure` в `main`; он не является PR текущей рабочей ветки.
-- Последний завершённый полный CI: run `47645927085` для HEAD `ca9f533d3cbbb5cafa0d803ce4504269af722a8a`, conclusion `success`. Последующий run `47646240513` на первом варианте forward migration остановился при чистом migration reset из-за устаревшего return shape; см. текущую контрольную точку.
+- Последний завершённый полный CI: run `47646510914` для HEAD `fa69ecc87eb255a4dc93e2efd240377cb30d1634`, conclusion `success`. Первый вариант migration остановился в run `47646240513` на return-shape mismatch; исправленная migration прошла clean reset и pgTAP.
 
 Работа продолжается только в `fix/refactor-stability`. `main`, production deployment, production database и Telegram webhook не изменяются без отдельного разрешения.
 
@@ -34,21 +34,23 @@
 | История SQL migrations | Локальная чистая установка проверена; production ledger ранее сверялся read-only | Не применять production migrations; отдельно проверять legacy-файлы и порядок |
 | Платежи, ledger, refunds, outbox | Частично проверено | Не менять подтверждённо работающую логику без доказанной причины |
 | Storage и загрузка изображений | Частично проверено | Остались проверки валидации содержимого и очистки orphan-файлов |
-| Тесты и CI | Проверки текущего head прошли | См. результаты ниже; реальные Telegram E2E не выполнялись |
+| Тесты и CI | Проверено для HEAD `fa69ecc87eb255a4dc93e2efd240377cb30d1634` | Полный build/unit/type-check/clean migration reset/pgTAP/build output прошли; Telegram E2E отдельно не выполнялся |
 | Production Telegram E2E | Не выполнено | Требуется ручная проверка в реальном Mini App и с реальным ботом |
 
 ## Проверки последнего завершённого CI
 
-GitHub Actions run `47643677768` для commit `4974a0bfbc85e2b07f55b30ddbf6ca2c5a403be5` завершился успешно.
+GitHub Actions run `47646510914` для commit `fa69ecc87eb255a4dc93e2efd240377cb30d1634` завершился успешно.
 
 Подтверждены шаги:
 - production build;
 - unit tests;
 - type-check Supabase Edge Functions;
 - запуск локального Supabase;
-- применение всех миграций к чистой локальной базе;
-- database regression tests (pgTAP);
+- применение всех миграций к чистой локальной базе, включая `20261206140000_fix_catalog_username_search.sql`;
+- database regression tests (pgTAP), включая `supabase/tests/catalog_search.test.sql`;
 - проверка build output.
+
+Отдельно подтверждено, что SQL regression suite завершился с `All tests successful / Result: PASS`, а файл `catalog_search.test.sql` отмечен как `ok`.
 
 Это CI локальной тестовой среды. Он не подтверждает поведение в реальном Telegram и не означает, что production изменялся. Production migrations не запускались.
 
@@ -78,11 +80,11 @@ GitHub Actions run `47643677768` для commit `4974a0bfbc85e2b07f55b30ddbf6ca2c
 
 ## Текущая точка остановки и следующий конкретный шаг
 
-- Последний полностью успешный CI до SQL-изменения: run `47645927085` на HEAD `ca9f533d3cbbb5cafa0d803ce4504269af722a8a`.
-- Первый вариант поиска по username сохранён в commit `f5b75fa686f4189a4aa4ade728c95090a7ad7771`, но run `47646240513` остановился на миграции: `tx_catalog` уже возвращает дополнительный `kind` и учитывает `category_ids`; старая версия `CREATE OR REPLACE` не совпала с текущим return type. Unit tests и build на этом commit прошли, migration reset не завершился, pgTAP не запускался.
-- Текущая задача: исправить новую forward migration так, чтобы она сохраняла актуальный контракт из `20261205080435_fix_telegram_bot_kind_validation.sql` (включая `kind`, `category_ids`, ACL и публичные фильтры) и добавляла только нормализацию username.
-- Следующий шаг: повторный полный CI на новом commit. Особое внимание — clean migration reset и `supabase/tests/catalog_search.test.sql`.
-- Уже применённые миграции не редактировать; текущая миграция `20261206140000` ещё не прошла ни одного успешного reset и не применялась к production, поэтому её исправление допустимо.
+- Последний завершённый этап: исправлен поиск сообществ по Telegram username. Code HEAD `fa69ecc87eb255a4dc93e2efd240377cb30d1634`; полный CI run `47646510914` завершился success.
+- CI подтвердил build, все unit tests, Deno type-check, clean local migration reset, pgTAP и build output. `supabase/tests/catalog_search.test.sql` прошёл; проверены typo search, `@username`, partial username и исключение hidden/soft-deleted записей.
+- Первый вариант migration в run `47646240513` не совпал с текущим return shape `tx_catalog`; migration была приведена к контракту из `20261205080435_fix_telegram_bot_kind_validation.sql`, включая `kind` и multi-category `category_ids`. Исправленный вариант прошёл полный CI.
+- Следующий конкретный этап: проверить цепочку каталога и рейтинга — локальный фильтр ботов/сообществ и категорий в `CatalogPage.jsx`, клиентские параметры `useCatalogData.loadPublic/loadLeaderboard`, затем SQL `tx_leaderboard` (фильтр kind/period/metric, исключение soft-deleted и корректность сортировки).
+- Ветка diverged относительно `main` (1208 ahead / 198 behind); не выполнять merge/rebase автоматически. PR #6 относится к другой ветке.
 - Не выполнено: ручной Telegram E2E, полный frontend/API/SQL/payment/storage audit, merge в `main` и production deploy.
 
 ## Следующие участки
@@ -489,3 +491,13 @@ Bendor-X уже работает. Цель — не переписывать в�
 - Первый вариант новой migration был скопирован из более ранней версии функции и не включал `kind`/multi-category контракт. Это ошибка новой миграции, не дефект production и не ошибка pgTAP.
 - Новая migration `20261206140000_fix_catalog_username_search.sql` обновлена так, чтобы сохранять актуальный return shape, выборку `kind`, фильтрацию по `category_ids`, действующие сортировки, security definer/search_path и grants; добавлены только username normalization/exact/substring/fuzzy matching.
 - Migration reset в CI не завершился, pgTAP test не запускался. Требуется повторная полная проверка на новом commit.
+
+
+## Контрольная точка — 6 декабря 2026: поиск по Telegram username проверен CI
+
+- Исправленная migration `20261206140000_fix_catalog_username_search.sql` сохраняет актуальный контракт `tx_catalog`: дополнительное поле `kind`, фильтр по `category_ids`, публичный статус/soft-delete фильтры, существующие сортировки и ACL.
+- CI run `47646510914` для code HEAD `fa69ecc87eb255a4dc93e2efd240377cb30d1634` завершился success по всем шагам.
+- Clean local migration reset прошёл, включая новую migration. pgTAP завершился `All tests successful / Result: PASS`; файл `supabase/tests/catalog_search.test.sql` отмечен как `ok`.
+- Четыре регрессионных сценария подтверждены: поиск по опечатке в названии, поиск с ведущим `@`, частичный username без `@`, исключение hidden и soft-deleted записей.
+- Первый неуспешный run `47646240513` зафиксирован как история исправления миграции; его причина — несовпадающий return type старой копии `tx_catalog`. Исправление прошло на последующем полном run.
+- Production, `main`, Telegram webhook и реальные данные не изменялись. Ручной Telegram E2E не выполнялся.

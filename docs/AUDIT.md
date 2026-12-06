@@ -606,18 +606,12 @@ Loader выполняет RPC `tx_categories`, `tx_catalog` и `tx_media`, по�
 
 ### AUDIT-021 — неполная нормализация поиска по Telegram username (6 декабря 2026)
 
-**Статус: новая migration уточнена после CI-ошибки return type; повторная CI-проверка обязательна.**
+**Статус: ПРОВЕРЕНО в рабочей ветке.**
 
 UI каталога обещает поиск по `@username`, однако SQL `tx_catalog` не имела отдельного точного/частичного сравнения username после удаления ведущего `@`. Fuzzy matching срабатывал только для запросов длиной не менее пяти символов и не гарантировал поиск коротких usernames или обычное частичное совпадение.
 
-Исправление выполняется отдельной forward migration `20261206140000_fix_catalog_username_search.sql`; уже применённые миграции не изменялись. Первый CI-проход показал, что текущая функция также возвращает `kind` и фильтрует по `category_ids`. Новая migration приведена к этому актуальному контракту; первый reset не прошёл и pgTAP пока не запускался. Новая версия функции:
-- нормализует username query, удаляя один ведущий `@`;
-- выполняет case-insensitive exact и substring matching;
-- сохраняет fuzzy matching для более длинных запросов;
-- повышает exact/substring username matches в поисковой сортировке;
-- сохраняет ограничения по статусу, soft-delete, категории, сортировкам и лимиту.
+Исправление выполнено отдельной forward migration `20261206140000_fix_catalog_username_search.sql`; уже применённые миграции не изменялись. Migration сохраняет текущий return shape с полем `kind`, фильтр по массиву `category_ids`, существующие публичные ограничения и ACL. Она нормализует username query, выполняет case-insensitive exact/substring matching и сохраняет fuzzy matching для длинных запросов.
 
-Добавлен `supabase/tests/catalog_search.test.sql` с pgTAP-проверками typo matching, username с `@`, partial username и исключения hidden/soft-deleted строк. CI должен подтвердить миграцию и тесты до отметки «ПРОВЕРЕНО».
+Добавлен `supabase/tests/catalog_search.test.sql` с pgTAP-проверками typo matching, `@username`, partial username и исключения hidden/soft-deleted строк.
 
-
-**CI-замечание:** первый run `47646240513` завершился ошибкой `cannot change return type of existing function` при попытке заменить более ранний return shape без поля `kind`. Migration обновлена до текущего return shape; считать её проверенной можно только после нового успешного clean reset и pgTAP.
+**Проверка:** GitHub Actions run `47646510914` для code HEAD `fa69ecc87eb255a4dc93e2efd240377cb30d1634` завершился success. Clean migration reset прошёл; pgTAP suite завершился `All tests successful / Result: PASS`, файл `catalog_search.test.sql` отмечен как `ok`. Первый run `47646240513` выявил несовпадение return type старой копии функции; оно исправлено до успешного run. Ручной Telegram E2E не выполнялся.
