@@ -788,4 +788,4 @@ Production, `main`, production database, Telegram webhook и deployment не м�
 
 ## AUDIT-026 — legacy avatar preservation
 
-См. `docs/AUDIT_PROGRESS.md`, раздел AUDIT-026. Forward migration `20261206170000_preserve_legacy_community_avatar_on_edit.sql` сохраняет текущий avatar_path, если ключ отсутствует в старом payload, но сохраняет семантику явного JSON null для удаления аватара. Regression test: `supabase/tests/community_edit_legacy_avatar.test.sql`. CI run `47653773145` ожидает завершения; production не изменялся.
+См. `docs/AUDIT_PROGRESS.md`, раздел AUDIT-026. Forward migration `20261206171000_preserve_legacy_community_avatar_on_edit.sql` сохраняет текущий avatar_path, если ключ отсутствует в старом payload, но сохраняет семантику явного JSON null для удаления аватара. Regression test: `supabase/tests/community_edit_legacy_avatar.test.sql`. CI run `47653975950` прошёл frontend build, 177 unit tests и Deno type-check, но миграции не дошли до применения из-за конфликта duplicate migration version (timestamp занят другой миграцией). Timestamp исправлен на `20261206171000`; требуется повторный полный CI. Production не изменялся.
