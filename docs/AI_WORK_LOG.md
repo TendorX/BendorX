@@ -9,7 +9,7 @@
 
 - Репозиторий: `TendorX/BendorX`.
 - Рабочая ветка: `fix/refactor-stability`.
-- Актуальный branch HEAD после последнего обновления журнала: `9b8a1942ec2afe4481c713ac7c5179ec22c621c0` (документационная запись с первичной картой Storage-потоков). Последний кодовый commit остаётся `f26661a79fcee582c84d1fda3628be194ded079c`.
+- Актуальный branch HEAD после последнего обновления журнала: `2f799574f57ef3e7cc0cbebb8883dd8d8aa2d1dc` (документационная запись с результатами lifecycle-аудита Storage). Последний кодовый commit остаётся `f26661a79fcee582c84d1fda3628be194ded079c`.
 - Последний кодовый commit: `f26661a79fcee582c84d1fda3628be194ded079c` — статические regression tests, запрещающие автоматическое воздействие на сообщество при подаче жалобы.
 - GitHub Actions run `47668890144` для этого HEAD завершился `completed / success`.
   - Frontend production build — success.
