@@ -125,7 +125,7 @@ test('community avatar is validated before the submission RPC', async () => {
   );
 
   const avatarValidation = source.indexOf('const avatar = typeof body.avatar');
-  const avatarLookup = source.indexOf('.list("a/" + tid, { search: filename })');
+  const avatarLookup = source.indexOf('validateCommunityAvatarObject(db, avatar)');
   const submitRpc = source.indexOf('rpc("tx_submit_multi_complete"');
   const avatarArgument = source.indexOf('p_avatar_path: avatar || null');
 
@@ -133,8 +133,8 @@ test('community avatar is validated before the submission RPC', async () => {
   assert.notEqual(avatarLookup, -1);
   assert.notEqual(submitRpc, -1);
   assert.notEqual(avatarArgument, -1);
-  assert.ok(avatarValidation < avatarLookup, 'avatar path must be validated before storage lookup');
-  assert.ok(avatarLookup < submitRpc, 'uploaded file must be verified before creating the community');
+  assert.ok(avatarValidation < avatarLookup, 'avatar path must be validated before downloading the object');
+  assert.ok(avatarLookup < submitRpc, 'uploaded file bytes must be verified before creating the community');
   assert.ok(submitRpc < avatarArgument, 'verified avatar path must be persisted by the atomic submission RPC');
 });
 

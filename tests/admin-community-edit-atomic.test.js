@@ -28,6 +28,8 @@ test('admin community edit authorizes, updates, and audits atomically', async ()
     handler.indexOf('default:', handler.indexOf('case "admin_edit_community"')),
   );
   assert.match(action, /rpc\("tx_admin_edit_community"/);
-  assert.doesNotMatch(action, /from\("profiles"\)|from\("communities"\)|from\("audit_log"\)/);
+  assert.match(action, /db\.from\("communities"\)[\s\S]*?\.select\("avatar_path"\)/, "read-only current-avatar lookup is allowed for validation");
+  assert.doesNotMatch(action, /db\.from\("profiles"\)|db\.from\("audit_log"\)|db\.from\("communities"\)[\s\S]*?\.(?:insert|update|delete)\(/);
+  assert.ok(action.indexOf('select("avatar_path")') < action.indexOf('rpc("tx_admin_edit_community"'), "read-only lookup must precede the atomic edit RPC");
   assert.match(action, /changed_fields/);
 });

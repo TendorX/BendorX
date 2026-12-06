@@ -24,7 +24,7 @@ test('new community submission validates uploaded bytes before the atomic submit
   const rpcIndex = submit.indexOf('rpc("tx_submit_multi_complete"');
   assert.ok(validationIndex >= 0);
   assert.ok(rpcIndex > validationIndex);
-  assert.match(submit, /avatar\.split\("\/"\)\[2\]/);
+  assert.match(submit, /new RegExp\("\^a\/" \+ tid/);
 });
 
 test('owner edit validates only a newly selected avatar and preserves an unchanged path', async () => {
