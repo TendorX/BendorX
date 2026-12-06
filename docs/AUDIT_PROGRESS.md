@@ -648,3 +648,14 @@ Bendor-X уже работает. Цель — не переписывать в�
 - Permanent purge закономерно удаляет связанные reports через FK cascade; пока считаем это следствием физического окончательного удаления, не меняем retention semantics без отдельного продуктового решения.
 - Предлагаемое направление: унифицировать порядок блокировок в `tx_resolve_report` как community → report с повторной проверкой статуса жалобы после получения блокировок; добавить локальный concurrency regression test против purge. Не реализовывать без штатного локального Supabase CLI/DB среды.
 - `main`, production database, deployment и Telegram webhook не изменялись.
+
+
+### AUDIT-027 — уточнение после проверки archive/restore и соседних очередей
+
+- Прочитана migration `20261130055406_community_archive_restore_and_permanent_purge.sql`: soft archive ставит `deleted_at`, restore возвращает `status='approved'` и `deleted_at=null`; обе операции сохраняют существующие reports.
+- Сопоставлены все три актуальных keyset RPC: `tx_queue_page` уже фильтрует `m.deleted_at is null`; `tx_edit_queue_page` уже фильтрует `c.deleted_at is null`; только `tx_report_queue_page` пропускает архивные communities. API handler не добавляет дополнительной фильтрации.
+- Существующая migration `20261205180000_hide_archived_community_edits_from_queue.sql` уже реализует аналогичную семантику для pending owner edits: запись сохраняется, скрывается на время архива и снова доступна после restore.
+- Уточнённый минимальный SQL diff: добавить `and c.deleted_at is null` только в WHERE CTE `page` функции `tx_report_queue_page`. Не менять report status, выдаваемый JSON, cursor ordering, лимит, остальные queue streams или purge behavior.
+- Тест-план pgTAP: две pending жалобы на разных сообществах; архивировать первое, проверить сохранение первой жалобы pending и отсутствие её в очереди, при этом вторая остаётся видимой; восстановить первое и проверить, что обе жалобы снова видны.
+- Исполнение заблокировано отсутствием Supabase CLI/Docker и локального checkout в текущем окружении. По правилам Supabase migration нельзя создавать с выдуманным именем через GitHub API; требуется `supabase migration new`, затем clean local migration reset и pgTAP. Поэтому код пока не менялся.
+- Production, `main`, production database, Telegram webhook и deployment не менялись.
