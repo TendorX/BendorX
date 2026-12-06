@@ -1,0 +1,32 @@
+name: Temporary AUDIT-029 migration filename generator
+
+on:
+  push:
+    branches:
+      - fix/refactor-stability
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    if: contains(github.event.head_commit.message, '[audit-029-migration-name]')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+      - name: Generate migration filename using Supabase CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase --version
+          supabase migration new audit_029_report_purge_lock_order
+          FILE="$(find supabase/migrations -maxdepth 1 -type f -name '*_audit_029_report_purge_lock_order.sql' -print -quit)"
+          test -n "$FILE"
+          echo "CLI_GENERATED_MIGRATION=$FILE"
+          test -f "$FILE"
+          test ! -s "$FILE"
