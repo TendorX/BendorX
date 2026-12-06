@@ -1,5 +1,5 @@
 import { useCallback, useRef } from 'react';
-import { countCatalogKinds } from './catalogCounts.js';
+import { normalizeCatalogTotals } from './catalogCounts.js';
 
 /**
  * Загрузка публичного каталога и рейтинга.
@@ -34,16 +34,22 @@ export default function useCatalogData({
     const searchQuery = opts.query ?? query;
     const selectedCategory = opts.category ?? category;
     const order = opts.sort ?? sort;
+    const kind = opts.kind ?? null;
+    const shouldLoadTotals = !searchQuery.trim() && selectedCategory === 'all';
 
-    const [categoriesResult, catalogResult, mediaResult] = await Promise.all([
+    const [categoriesResult, catalogResult, mediaResult, totalsResult] = await Promise.all([
       supabase.rpc('tx_categories'),
       supabase.rpc('tx_catalog', {
         p_q: searchQuery.trim() || null,
         p_cat: selectedCategory === 'all' ? null : Number(selectedCategory),
         p_sort: order,
         p_limit: 1000,
+        p_kind: kind,
       }),
       supabase.rpc('tx_media'),
+      shouldLoadTotals
+        ? supabase.rpc('tx_catalog_counts')
+        : Promise.resolve({ data: null, error: null }),
     ]);
 
     // Более старый запрос не должен перезаписывать результат нового выбора.
@@ -51,12 +57,11 @@ export default function useCatalogData({
 
     if (categoriesResult.error) throw categoriesResult.error;
     if (catalogResult.error) throw catalogResult.error;
+    if (totalsResult.error) throw totalsResult.error;
 
     setCategories(categoriesResult.data || []);
     setCommunities(catalogResult.data || []);
-    if (!searchQuery.trim() && selectedCategory === 'all') {
-      setCatalogTotals(countCatalogKinds(catalogResult.data || []));
-    }
+    if (shouldLoadTotals) setCatalogTotals(normalizeCatalogTotals(totalsResult.data));
 
     const mediaMap = {};
     (mediaResult.data || []).forEach((item) => {
