@@ -32,7 +32,7 @@ export default function useAppFeatureActions({
       setLeaderboardLoading: coreState.setLeaderboardLoading,
     },
     navigation: {
-      tab, query: coreState.query, catalogType: coreState.catalogType,
+      tab, query: coreState.query,
       setCatalogType: coreState.setCatalogType, notify,
       setTab: coreState.setTab, setQuery: coreState.setQuery,
       setCategory: coreState.setCategory, setSort: coreState.setSort,
