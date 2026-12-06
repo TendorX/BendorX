@@ -909,3 +909,12 @@ AUDIT-027 остаётся единственной активной задач�
 - План: (1) повторно сверить точные тела текущих функций и lock order в migrations; (2) выяснить, доступны ли в локальном Supabase CI необходимые средства для двух независимых psql sessions; (3) подготовить детерминированный тестовый harness с synthetic rows; (4) воспроизвести либо опровергнуть deadlock; (5) только при воспроизведении предложить минимальную нормализацию lock order и regression test.
 - Критерий: фактическое воспроизведение `40P01` при конкурирующих операциях либо доказанное отсутствие deadlock в детерминированном сценарии. До этого никаких изменений lock order.
 - Начальный branch HEAD: `a63de67a7537d158a15f0b2c4f3bc3a5793ece91`.
+
+
+### AUDIT-029 — фактический lock order и временный CI harness
+
+- Повторно проверены актуальные migration definitions: `tx_resolve_report` сначала делает `SELECT community_reports ... FOR UPDATE`, затем `SELECT communities ... FOR UPDATE`; `tx_admin_purge_with_reason` сначала делает `SELECT communities ... FOR UPDATE`, затем `DELETE FROM communities`.
+- `community_reports.community_id` имеет FK `REFERENCES public.communities(id) ON DELETE CASCADE`. Следовательно, purge после блокировки community удаляет связанные report rows, а resolve держит report row до получения блокировки community — потенциальный цикл подтверждён статически, но runtime deadlock ещё не воспроизведён.
+- Для детерминированного воспроизведения готовится одноразовый GitHub Actions workflow: локальный Supabase после clean reset, две независимые `psql` sessions, временный `BEFORE DELETE` trigger только на synthetic community, который задерживает purge после получения community lock. Session resolve в это окно блокирует pending report row и ждёт community; затем purge пытается каскадно удалить report row. Обе сессии используют короткий `deadlock_timeout` и ограниченный `statement_timeout`.
+- Harness использует только synthetic fixture IDs и local CI database; workflow будет удалён после теста. До воспроизведения никакие production-функции/lock order не меняются.
+- Начальный HEAD этой проверки: `3295c46bf5afb579315f8603085ce61577e513a5`.
