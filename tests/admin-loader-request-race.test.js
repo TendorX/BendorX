@@ -31,7 +31,8 @@ test('role loss invalidates pending admin and staff requests', async () => {
     'utf8',
   );
 
-  assert.ok(lifecycle.includes('  }, [me?.role, tab]);'));
+  assert.ok(lifecycle.includes('  }, [isStaff, me?.role, tab, loadAdmin, loadStaff, notify]);'));
+  assert.match(lifecycle, /if \(!isStaff \|\| tab === 'admin'\)\s*\{\s*loadAdmin\(\)/);
   assert.match(lifecycle, /else if \(me\?\.role !== 'master_admin'\)\s*\{\s*loadStaff\(\)\.catch/);
   assert.match(staff, /if \(!initData \|\| me\?\.role !== 'master_admin'\) \{\s*staffSearchRequestIdRef\.current \+= 1;\s*staffLoadingRequestIdRef\.current \+= 1;/);
 });
