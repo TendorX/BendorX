@@ -34,7 +34,7 @@
 
 ### Подтверждение CI после последнего документационного этапа
 
-- GitHub Actions run `47660199608` завершился `success` для последнего документационного commit на `fix/refactor-stability`.
+- GitHub Actions run `47660199608` завершился `success` для code state до последующих документационных уточнений. После этого сделаны только doc commits `72b65b503e5099c273f58588c07c61487a432ccf` (`AUDIT_PROGRESS.md`) и `5895d52ec0b9bbd856ef0e7f2cba9e51e733fe61` (`AUDIT.md`); код не менялся.
 - Успешны: production build, unit tests, Deno type-check, запуск локального Supabase, clean migration reset, database regression tests и build output verification.
 - CI подтверждает состояние кода на проверенном commit; он не подтверждает ручной Telegram E2E или реальную двухсессионную concurrency проверку.
 
