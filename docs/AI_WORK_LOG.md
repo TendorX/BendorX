@@ -9,7 +9,7 @@
 
 - Репозиторий: `TendorX/BendorX`.
 - Рабочая ветка: `fix/refactor-stability`.
-- HEAD перед итоговым изменением AUDIT-027: `1f5d8dc6090ad49e40818bb2062fda010f8c156e` (сверен через GitHub 6 декабря 2026).
+- Code HEAD AUDIT-027: `df99a47f1d6dc6f6c755e4de17683509a18af865` (сверен через GitHub 6 декабря 2026); последующая запись журнала меняет только документацию.
 - Последний записанный этап аудита: **AUDIT-030 — статическая проверка Telegram Stars**. Его файлы и сценарии перечислены ниже в историческом журнале. Не повторять эту проверку без изменения файлов, нового CI-сбоя, конкретной жалобы или отдельного разрешения на E2E/concurrency.
 - Последний полный CI: run `47665128529`, success на commit `286c20979a43e8645d694be6ba19f7917dbad3d3`; сборка, unit, Edge Functions, clean local Supabase reset и pgTAP прошли. Это не ручной Telegram E2E.
 - **Главная незакрытая задача: AUDIT-027.** Подтверждено: pending-жалоба на архивированное сообщество остаётся видна в `tx_report_queue_page`, но `tx_resolve_report` отклоняет её с `TX006`. Предложенное минимальное исправление: фильтровать `c.deleted_at is null` в report queue, сохранив саму жалобу; добавить pgTAP тест archive → hidden → restore → visible.
@@ -883,5 +883,8 @@ AUDIT-027 остаётся единственной активной задач�
 
 ### Ограничения до CI
 
-- SQL и тест добавлены в рабочую ветку; итоговый clean reset и pgTAP ещё не подтверждены на этом commit.
+- SQL и тест добавлены в рабочую ветку commit `df99a47f1d6dc6f6c755e4de17683509a18af865`; итоговый clean reset и pgTAP ещё не подтверждены. Временный generator workflow удалён в этом же commit.
 - Production, `main`, webhook и deployment не затрагивались.
+
+
+- После атомарного code+docs commit `df99a47f1d6dc6f6c755e4de17683509a18af865` повторно проверены через GitHub обе новые SQL-страницы и diff: миграция содержит ровно требуемый фильтр в CTE до `limit`; тест содержит `plan(7)` и все семь archive/restore assertions. Временный `.github/workflows/audit-027-generate-migration.yml` удалён; основной CI workflow восстановлен без изменений. Следующий commit этого журнала только фиксирует checkpoint и инициирует полный CI для того же code tree.
