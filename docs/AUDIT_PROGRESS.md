@@ -568,3 +568,12 @@ Bendor-X уже работает. Цель — не переписывать в�
 - Build output verification success.
 - Исправление аватара подтверждено тестом: отсутствующий ключ сохраняет старый путь, явный JSON null удаляет его.
 - Production, `main`, production database, Telegram webhook и deployment не менялись.
+
+
+### Проверка защиты от повторного решения и административного конфликта
+- Расширен `supabase/tests/community_edit_legacy_avatar.test.sql` до 6 проверок.
+- Добавлена проверка: административное редактирование отклоняется с `TX409`, пока у сообщества есть ожидающая owner revision.
+- Добавлена проверка: повторное одобрение уже обработанной revision отклоняется с `TX006`.
+- GitHub Actions run `47654578156` завершился success: build success, 177/177 unit tests, Deno type-check success, clean migration reset success, новый тест `community_edit_legacy_avatar.test.sql ... ok`, полный pgTAP suite `All tests successful / Result: PASS`, build output verification success.
+- Эти проверки подтверждают сериализацию конфликтующих операций и защиту от повторного применения. Отдельный тест с двумя одновременно работающими DB-сессиями ещё не выполнялся; это остаётся отдельным concurrency stress test.
+- Production, `main`, production database, Telegram webhook и deployment не менялись.
