@@ -11,6 +11,11 @@ export async function handleSupportUserAction(
 ): Promise<{ handled: boolean; data?: any }> {
   let data: any;
   switch (action) {
+      case "support_unread": {
+        data = await rpc("tx_support_user_unread", { p_tid: tid });
+        break;
+      }
+
       case "support_list": {
         const { data: tickets, error: ticketsError } = await db.from("support_tickets")
           .select("id,user_tid,subject,category,status,created_at,updated_at,closed_at,user_read_at,staff_read_at")

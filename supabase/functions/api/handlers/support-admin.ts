@@ -11,6 +11,11 @@ export async function handleSupportAdminAction(
 ): Promise<{ handled: boolean; data?: any }> {
   let data: any;
   switch (action) {
+      case "support_admin_unread": {
+        data = await rpc("tx_support_staff_unread", { p_tid: tid });
+        break;
+      }
+
       case "support_admin_list": {
         const { data: actor, error: actorError } = await db.from("profiles").select("role,banned").eq("tid", tid).maybeSingle();
         if (actorError || !actor || actor.banned || !["master_admin", "admin", "moderator"].includes(actor.role)) {

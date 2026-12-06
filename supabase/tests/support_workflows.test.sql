@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(22);
 
 insert into public.profiles (tid, name, role)
 values
@@ -32,6 +32,20 @@ select is(
   'support creation creates exactly one initial message'
 );
 
+select is(
+  (select unread from public.tx_support_user_unread(900000000000003)
+   where ticket_id = (select id from pg_temp.support_test_ticket)),
+  false,
+  'a new user ticket has no unread staff reply'
+);
+
+select is(
+  (select unread from public.tx_support_staff_unread(900000000000005)
+   where ticket_id = (select id from pg_temp.support_test_ticket)),
+  true,
+  'the initial user message is unread for staff'
+);
+
 select lives_ok(
   format(
     'select public.tx_support_admin_reply(900000000000005, %s, %L)',
@@ -39,6 +53,23 @@ select lives_ok(
     'Ответ поддержки'
   ),
   'authorized staff can reply to a support ticket'
+);
+
+select is(
+  (select unread from public.tx_support_user_unread(900000000000003)
+   where ticket_id = (select id from pg_temp.support_test_ticket)),
+  true,
+  'a staff reply becomes unread for the ticket owner'
+);
+
+update public.support_tickets set user_read_at = now()
+where id = (select id from pg_temp.support_test_ticket);
+
+select is(
+  (select unread from public.tx_support_user_unread(900000000000003)
+   where ticket_id = (select id from pg_temp.support_test_ticket)),
+  false,
+  'marking the ticket read clears the user unread summary'
 );
 
 select is(
@@ -92,6 +123,23 @@ select lives_ok(
     'Проблема всё ещё актуальна'
   ),
   'ticket owner can reply after resolution to reopen the conversation'
+);
+
+select is(
+  (select unread from public.tx_support_staff_unread(900000000000005)
+   where ticket_id = (select id from pg_temp.support_test_ticket)),
+  true,
+  'a new user reply becomes unread for staff'
+);
+
+update public.support_tickets set staff_read_at = now()
+where id = (select id from pg_temp.support_test_ticket);
+
+select is(
+  (select unread from public.tx_support_staff_unread(900000000000005)
+   where ticket_id = (select id from pg_temp.support_test_ticket)),
+  false,
+  'marking the ticket read clears the staff unread summary'
 );
 
 select is(

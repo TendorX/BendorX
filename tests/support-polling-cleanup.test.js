@@ -19,7 +19,12 @@ test('support polling pauses in background and resumes immediately without overl
   assert.match(source, /window\.addEventListener\('focus', onVisible\)/);
   assert.match(source, /document\.addEventListener\('visibilitychange', onVisible\)/);
   assert.match(source, /return \(\) => \{\s+active = false;\s+window\.clearInterval\(timer\);\s+window\.removeEventListener\('focus', onVisible\);\s+document\.removeEventListener\('visibilitychange', onVisible\);\s+\};/);
-  assert.match(source, /const tickets = await api\('support_list'\)|let tickets = await api\('support_list'\)/);
-  assert.match(source, /if \(!active\) return;\s+setSupportTickets\(tickets\)/);
-  assert.match(source, /if \(!active\) return;\s+setSupportAdminTickets\(staffTickets\)/);
+  assert.match(source, /if \(supportSelectedTicketId\) \{\s+let tickets = await api\('support_list'\)/);
+  assert.match(source, /const unreadRows = await api\('support_unread'\) \|\| \[\]/);
+  assert.match(source, /setSupportTickets\(current => current\.map\(ticket => \(\{/);
+  assert.match(source, /if \(supportAdminSelectedId\) \{\s+let staffTickets = await api\('support_admin_list'\)/);
+  assert.match(source, /const unreadRows = await api\('support_admin_unread'\) \|\| \[\]/);
+  assert.match(source, /setSupportAdminTickets\(current => current\.map\(ticket => \(\{/);
+  assert.match(source, /setSupportUnread\(unreadRows\.some\(row => row\.unread\)\)/);
+  assert.match(source, /setSupportAdminUnread\(unreadRows\.some\(row => row\.unread\)\)/);
 });

@@ -156,27 +156,47 @@ export default function useSupportActions({
       if (!active || busy || document.visibilityState !== 'visible') return;
       busy = true;
       try {
-        let tickets = await api('support_list') || [];
-        if (!active) return;
-        if (supportSelectedTicketId && tickets.some(ticket => Number(ticket.id) === Number(supportSelectedTicketId) && ticket.unread_for_user)) {
-          await api('support_mark_read', { ticket_id: supportSelectedTicketId });
+        if (supportSelectedTicketId) {
+          let tickets = await api('support_list') || [];
           if (!active) return;
-          tickets = tickets.map(ticket => Number(ticket.id) === Number(supportSelectedTicketId) ? { ...ticket, unread_for_user: false } : ticket);
-        }
-        if (!active) return;
-        setSupportTickets(tickets);
-        setSupportUnread(tickets.some(ticket => ticket.unread_for_user));
-        if (isStaff) {
-          let staffTickets = await api('support_admin_list') || [];
-          if (!active) return;
-          if (supportAdminSelectedId && staffTickets.some(ticket => Number(ticket.id) === Number(supportAdminSelectedId) && ticket.unread_for_staff)) {
-            await api('support_admin_mark_read', { ticket_id: supportAdminSelectedId });
+          if (tickets.some(ticket => Number(ticket.id) === Number(supportSelectedTicketId) && ticket.unread_for_user)) {
+            await api('support_mark_read', { ticket_id: supportSelectedTicketId });
             if (!active) return;
-            staffTickets = staffTickets.map(ticket => Number(ticket.id) === Number(supportAdminSelectedId) ? { ...ticket, unread_for_staff: false } : ticket);
+            tickets = tickets.map(ticket => Number(ticket.id) === Number(supportSelectedTicketId) ? { ...ticket, unread_for_user: false } : ticket);
           }
           if (!active) return;
-          setSupportAdminTickets(staffTickets);
-          setSupportAdminUnread(staffTickets.some(ticket => ticket.unread_for_staff));
+          setSupportTickets(tickets);
+          setSupportUnread(tickets.some(ticket => ticket.unread_for_user));
+        } else {
+          const unreadRows = await api('support_unread') || [];
+          if (!active) return;
+          const unreadIds = new Set(unreadRows.filter(row => row.unread).map(row => Number(row.ticket_id)));
+          setSupportTickets(current => current.map(ticket => ({
+            ...ticket, unread_for_user: unreadIds.has(Number(ticket.id)),
+          })));
+          setSupportUnread(unreadRows.some(row => row.unread));
+        }
+        if (isStaff) {
+          if (supportAdminSelectedId) {
+            let staffTickets = await api('support_admin_list') || [];
+            if (!active) return;
+            if (staffTickets.some(ticket => Number(ticket.id) === Number(supportAdminSelectedId) && ticket.unread_for_staff)) {
+              await api('support_admin_mark_read', { ticket_id: supportAdminSelectedId });
+              if (!active) return;
+              staffTickets = staffTickets.map(ticket => Number(ticket.id) === Number(supportAdminSelectedId) ? { ...ticket, unread_for_staff: false } : ticket);
+            }
+            if (!active) return;
+            setSupportAdminTickets(staffTickets);
+            setSupportAdminUnread(staffTickets.some(ticket => ticket.unread_for_staff));
+          } else {
+            const unreadRows = await api('support_admin_unread') || [];
+            if (!active) return;
+            const unreadIds = new Set(unreadRows.filter(row => row.unread).map(row => Number(row.ticket_id)));
+            setSupportAdminTickets(current => current.map(ticket => ({
+              ...ticket, unread_for_staff: unreadIds.has(Number(ticket.id)),
+            })));
+            setSupportAdminUnread(unreadRows.some(row => row.unread));
+          }
         }
       } catch { /* Индикаторы обновятся при следующей проверке. */ }
       finally { busy = false; }
