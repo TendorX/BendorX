@@ -942,3 +942,13 @@ AUDIT-027 остаётся единственной активной задач�
 
 
 - Следующий push запускает повторный deterministic harness: сначала report row lock в resolve session, затем community row lock в purge session; временные `pg_sleep` создают контролируемое перекрытие удерживаемых locks.
+
+
+### AUDIT-029 — deadlock воспроизведён, фактический lock graph требует уточнения
+
+- Deterministic concurrency run `47666682974` завершился `success` как harness: он обнаружил PostgreSQL `SQLSTATE 40P01` при двух одновременных транзакциях на изолированной локальной Supabase базе.
+- В error detail: `Process 346 waits for ShareLock on transaction 1658; blocked by process 355`; `Process 355 waits for ShareLock on transaction 1645; blocked by process 346`. Контекст — `while locking tuple ... in relation "profiles"`; SQL statement — `SELECT ... FROM public.profiles ... FOR UPDATE` внутри фактически исполнявшейся `public.tx_resolve_report`.
+- Это уточняет первоначальную статическую гипотезу: просмотренная migration `20261130055625` содержит старое тело `tx_resolve_report` без `FOR UPDATE` профиля, но runtime доказывает, что актуальная функция была переопределена более поздней миграцией. Нельзя менять lock order, пока не найдено последнее определение и не разобран точный цикл (вероятная связь — профильная FK-блокировка при вставке `audit_log` плюс report row lock, но это пока гипотеза).
+- Предыдущий harness attempt `47666384318` deadlock не воспроизвёл из-за недостаточно детерминированного порядка старта; его результат не считается опровержением. Второй harness предварительно блокирует report row и community row в разных транзакциях, затем вызывает обе функции; только этот run дал `40P01`.
+- Ветка перед следующим исследованием: `f14834f6d04962fce424dc300a961e2af9d4c495`.
+- Следующий шаг: найти все последующие определения `tx_resolve_report` и `tx_admin_purge_with_reason`, проверить FK/trigger блокировки `audit_log.actor_tid`, восстановить точный цикл по телам текущих функций. До этого не менять продуктовый SQL.
