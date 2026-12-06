@@ -181,7 +181,7 @@ test('community edit notifications include website URL changes', async () => {
   assert.match(submissionSource, /website_url: cleanWebsiteUrl\(body\.website_url\)/);
   assert.match(submissionSource, /changed_fields[\s\S]*changesLabel/);
   assert.match(moderationSource, /select\("id,title,description,kind,category_ids,avatar_path,website_url"\)/);
-  assert.match(moderationSource, /beforeEdit\.website_url[\s\S]*proposedEdit\.website_url[\s\S]*ссылка на сайт/);
+  assert.match(moderationSource, /beforeEdit\.website_url[\s\S]*proposedWebsiteUrl[\s\S]*ссылка на сайт/);
 });
 
 
