@@ -59,7 +59,7 @@ export async function handleModerationApplicationAction(
                 ? [
                     "🎉 Ваша публикация одобрена!",
                     "",
-                    `Ваш ${kindLabel} «${publicationTitle}» успешно прошёл модерацию и теперь доступен в каталоге Bender X.`,
+                    `Ваш ${kindLabel} «${publicationTitle}» успешно прошёл модерацию и теперь доступен в каталоге Bendor-X.`,
                     publicationLink ? `Открыть: https://t.me/${publicationLink.replace(/^@/, "")}` : "",
                     "",
                     "Спасибо, что развиваетесь вместе с нами! 🚀",

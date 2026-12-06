@@ -162,7 +162,7 @@ export async function handleCommunityReportsAction(
           ...(actionLine ? ["Действие: " + actionLine] : []),
           ...(actionComment ? ["Обоснование действия: " + actionComment] : []),
           ...(reviewComment ? ["", "Комментарий модератора: " + reviewComment] : []),
-          "", "Спасибо, что помогаете поддерживать порядок в Bender X.",
+          "", "Спасибо, что помогаете поддерживать порядок в Bendor-X.",
         ].join("\n");
         try {
           const userResponse = await fetch(`https://api.telegram.org/bot${verifiedBotToken}/sendMessage`, {
