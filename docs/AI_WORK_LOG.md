@@ -9,15 +9,15 @@
 
 - Репозиторий: `TendorX/BendorX`.
 - Рабочая ветка: `fix/refactor-stability`.
-- Актуальный HEAD ветки перед одноразовым запуском CLI generator: `9ed5b8f5c530cde811ad52eabf8112e524abfde8` (сверен через GitHub 6 декабря 2026).
+- HEAD перед итоговым изменением AUDIT-027: `1f5d8dc6090ad49e40818bb2062fda010f8c156e` (сверен через GitHub 6 декабря 2026).
 - Последний записанный этап аудита: **AUDIT-030 — статическая проверка Telegram Stars**. Его файлы и сценарии перечислены ниже в историческом журнале. Не повторять эту проверку без изменения файлов, нового CI-сбоя, конкретной жалобы или отдельного разрешения на E2E/concurrency.
 - Последний полный CI: run `47665128529`, success на commit `286c20979a43e8645d694be6ba19f7917dbad3d3`; сборка, unit, Edge Functions, clean local Supabase reset и pgTAP прошли. Это не ручной Telegram E2E.
 - **Главная незакрытая задача: AUDIT-027.** Подтверждено: pending-жалоба на архивированное сообщество остаётся видна в `tx_report_queue_page`, но `tx_resolve_report` отклоняет её с `TX006`. Предложенное минимальное исправление: фильтровать `c.deleted_at is null` в report queue, сохранив саму жалобу; добавить pgTAP тест archive → hidden → restore → visible.
-- AUDIT-027: локальный контейнер не имеет checkout/CLI/Docker, но найден безопасный альтернативный путь — существующий `.github/workflows/refactor-check.yml` запускается на `ubuntu-latest`, устанавливает Supabase CLI, поднимает локальный Supabase и выполняет `supabase db reset --local` и `supabase test db`. Run `47665128529` для commit `286c20979a43e8645d694be6ba19f7917dbad3d3` завершился `success`: build, unit tests, Deno checks, local Supabase start, clean migrations reset, pgTAP database tests и build output verification прошли. Production не используется. Следующий технический шаг — временно добавить в этот же workflow CLI-команду `supabase migration new` и загрузку пустого сгенерированного файла как artifact; затем использовать точное имя CLI-generated migration и убрать временный workflow instrumentation из итогового commit. Не придумывать timestamp.
+- AUDIT-027: блокер локальной среды снят через изолированный GitHub Actions runner. Baseline run `47665128529` прошёл полностью; временный generator run `47665585961` также завершился `success` и создал migration skeleton штатной командой Supabase CLI 3.5.0. CLI-generated filename: `20261206151335_audit_027_hide_archived_reports_from_queue.sql`; timestamp подтверждён артефактом, не придуман вручную. Он идёт после источника функции `20261206130000` и перед независимыми edit-queue migrations `20261206160000`/`170000`/`171000`. В текущем итоговом изменении добавляются только фильтр `c.deleted_at is null` в report queue и pgTAP archive → hidden → pending preserved → restore → visible. Временный workflow generator удаляется в этом же commit.
 - **AUDIT-029** — отдельный потенциальный deadlock между resolve report и permanent purge из-за обратного порядка блокировок. Инцидент не воспроизведён; нужен двухсессионный concurrency test. Не менять порядок блокировок без такого теста.
 - Не менять `main`, production DB, Telegram webhook; не деплоить и не мержить без прямого разрешения пользователя.
 - Не начинать новый случайный аудит, пока не продвинут AUDIT-027 или пока не выяснено, что его блокер снят.
-- Текущий участок `В РАБОТЕ`: получить timestamp и skeleton migration через `supabase migration new` на изолированном GitHub Actions runner; добавить SQL-фильтр и pgTAP archive → hidden → restore → visible; вернуть workflow к исходному виду и проверить итоговый commit полным CI.
+- Текущий участок `ИСПРАВЛЕНО, НУЖНА ПРОВЕРКА`: новая migration и pgTAP regression добавлены в `fix/refactor-stability`; временный generator workflow удалён. Следующий шаг — дождаться полного CI для итогового code commit и проверить, что все 7 pgTAP assertions проходят.
 
 ## Как пользоваться документацией — без повторного чтения всего репозитория
 
@@ -858,3 +858,30 @@ AUDIT-027 остаётся единственной активной задач�
 
 
 - Техническая отметка: временный workflow добавлен commit `9ed5b8f5c530cde811ad52eabf8112e524abfde8`. Его job намеренно запускается только при наличии маркера `[audit-027-generate]` в сообщении push-коммита; следующий небольшой commit журнала содержит этот маркер и запускает ровно одноразовую генерацию. Само добавление workflow без маркера не запускает job.
+
+
+## AUDIT-027 — исправление очереди жалоб для архивированных сообществ (6 декабря 2026)
+
+### CLI-generated migration
+
+- Supabase CLI 3.5.0 установлен на одноразовом GitHub Actions runner.
+- Команда `supabase migration new --help` выполнена успешно; затем выполнена `supabase migration new audit_027_hide_archived_reports_from_queue`.
+- Artifact run `47665585961` содержал пустой skeleton `20261206151335_audit_027_hide_archived_reports_from_queue.sql`; путь и timestamp извлечены из фактически созданного CLI-файла.
+- Временный workflow `.github/workflows/audit-027-generate-migration.yml` после получения artifact удалён из итогового изменения. Основной `.github/workflows/refactor-check.yml` не менялся.
+
+### Изменение
+
+- В CLI-generated migration полностью переопределена только `public.tx_report_queue_page(...)` на базе действующей функции из `20261206130000_moderation_queue_keyset_pagination.sql`.
+- В CTE `page`, до сортировки/лимита, добавлен предикат `and c.deleted_at is null`. Архивированные сообщества больше не попадают в actionable queue и не занимают места/курсор страницы.
+- Запись `community_reports` не удаляется и её статус не меняется: pending-жалоба сохраняется и вновь становится видимой после восстановления сообщества.
+- Сохранены функция, параметры, `SECURITY DEFINER`, пустой `search_path`, сортировка/keyset cursor, JSON contract и execute grants только для `service_role`; добавлен schema reload.
+
+### Regression test
+
+- Новый `supabase/tests/report_queue_archived_community.test.sql`, 7 pgTAP assertions: видна до архивации; archive RPC succeeds; скрыта в очереди; остаётся pending; restore RPC succeeds; снова видна; остаётся pending.
+- Тест использует только synthetic fixtures и завершает работу `rollback`.
+
+### Ограничения до CI
+
+- SQL и тест добавлены в рабочую ветку; итоговый clean reset и pgTAP ещё не подтверждены на этом commit.
+- Production, `main`, webhook и deployment не затрагивались.
