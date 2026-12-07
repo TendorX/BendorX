@@ -59,7 +59,7 @@ test('preemption preserves the original slot and restoration metadata for the ex
 test('the existing user purchase and admin creation API contracts remain unchanged', async () => {
   const [api, adminActions, composer] = await Promise.all([
     read('../supabase/functions/api/index.ts'),
-    read('../src/utils/promotionAdminActions.js'),
+    read('../src/features/promotions/usePromotionAdminManagement.js'),
     read('../src/components/PromotionComposer.jsx'),
   ]);
 
@@ -67,6 +67,5 @@ test('the existing user purchase and admin creation API contracts remain unchang
   assert.match(api, /invoice_payload: "bendorx_admin_manual_"/);
   assert.match(api, /case "promotion_invoice":/);
   assert.match(api, /stars_amount: starsAmount, invoice_payload: invoicePayload, status: "pending"/);
-  assert.match(adminActions, /api\("promotion_admin_create", \{ community_id: Number\(promotionAdminCommunityId\), duration_days: Number\(promotionAdminDuration\)/);
-  assert.match(composer, /onClick=\{async\(\)=>\{if\(await createPromotion\(\)\)onClose\(\);\}\}/);
+  assert.match(adminActions, /api\('promotion_admin_create', \{[\s\S]*?community_id: Number\(promotionAdminCommunityId\)[\s\S]*?duration_days: Number\(promotionAdminDuration\)/);\n  assert.match(composer, /onClick=\{async\(\)=>\{if\(await createPromotion\(\)\)onClose\(\);\}\}/);
 });
