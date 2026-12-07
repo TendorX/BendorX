@@ -431,9 +431,9 @@ UI и параметры не менялись; цель проверки — у
 
 ### Реализация исправления распределения рекламных слотов — 7 декабря 2026
 
-- Статус: код и additive-миграция добавлены в `main`; GitHub Actions run `47823136707` завершился успешно: regression tests, production build, output verification и GitHub Pages deployment — success. Production migration не применялась.
+- Статус: код и additive-миграция добавлены в `main`; GitHub Actions run `47823136707` завершился успешно: regression tests, production build, output verification и GitHub Pages deployment — success. Production migration применена в production Supabase project `jbqyndtrbqmvzghqihak` через `apply_migration`; версия в migration history: `20261207124628_fix_admin_promotion_slot_allocation`. Проверка `pg_get_functiondef` подтвердила новую реализацию; счётчик активных размещений до/после остался 2, занятые слоты `[1, 4]`.
 - Исправлен только общий SQL allocator; frontend-компоненты, форма администратора, Edge API actions, покупка Stars и пользовательский UX не менялись.
-- Новая миграция `supabase/migrations/20261207124343_fix_admin_promotion_slot_allocation.sql` снимает привязку admin banner к слоту № 4. Все новые размещения сначала получают любой свободный слот 1–5. Если свободных мест нет, только платная пользовательская покупка может временно вытеснить активный admin banner с `allow_paid_replacement=true`. Admin create не вытесняет существующие размещения. Сохранены advisory lock, return slot, preemption metadata и контракт существующего restore trigger.
+- Новая миграция `supabase/migrations/20261207124628_fix_admin_promotion_slot_allocation.sql` снимает привязку admin banner к слоту № 4. Все новые размещения сначала получают любой свободный слот 1–5. Если свободных мест нет, только платная пользовательская покупка может временно вытеснить активный admin banner с `allow_paid_replacement=true`. Admin create не вытесняет существующие размещения. Сохранены advisory lock, return slot, preemption metadata и контракт существующего restore trigger.
 - Добавлен `tests/promotion-slot-allocation.test.js`: регрессионные проверки контракта SQL allocator, порядка free-slot/preemption, ограничений admin replacement и метаданных возврата; также проверяется, что API/UI контракты создания admin и user promotion остались прежними.
 - Обновлён `ARCHITECTURE.md` с описанием нового allocator и важным статусом production migration.
 - Коммиты: уточнение плана `202b7855773eb17f7bc4a83de5b4b1c73ad46fb3`; уточнение рабочего промпта `20dce422b6166f18c3d9c072c0898aeab9926c23`; SQL migration `6f79f060cdbe1efc74beab2ebe34086b2f154281`; regression test `a0f6e0eb6dbd596b9cd91d6d67f49b44c1d3cfac`; correction test assertion `93f0bf9855d8e72d83d3a0a67b37a7e84da64ed5`; architecture `0fd040c1d9eaf724f662ddaf09cbf5ba6afd1290`.
@@ -441,3 +441,15 @@ UI и параметры не менялись; цель проверки — у
 - Push в `main` запускает GitHub Pages workflow. Это публикует текущий frontend, который в этой задаче не менялся; SQL migration автоматически не применяется.
 
 **Следующий шаг:** дождаться финального GitHub Actions run на последнем commit. Затем отдельно запросить подтверждение перед применением SQL migration к production Supabase. После применения проверить admin create через плюсик в свободных местах и обычную пользовательскую покупку; затем остановиться и дождаться ручной проверки пользователя.
+
+
+### Применение исправления к production — 7 декабря 2026
+
+- Пользователь явно подтвердил применение миграции к рабочей базе.
+- Проект `jbqyndtrbqmvzghqihak` имел статус `ACTIVE_HEALTHY`.
+- Перед применением прочитаны фактические определения `assign_promotion_slot()` и `restore_preempted_promotion()` и триггеры таблицы `promotions`. Подтверждено, что существующий restore trigger возвращает displaced admin banner, сдвигает `ends_at` на время замещения и запускает BEFORE trigger распределения слота.
+- `apply_migration` завершился `success: true`. Версия в Supabase migration history: `20261207124628`, имя `fix_admin_promotion_slot_allocation`.
+- После применения `pg_get_functiondef('public.assign_promotion_slot()')` подтвердил новую реализацию: общая выдача слотов 1–5, paid replacement только после проверки свободных мест, только для активного admin banner с `allow_paid_replacement=true`.
+- Read-only проверка текущих размещений: 2 active rows, 2 назначенных слота — `[1, 4]`. Данные баннеров не изменялись.
+- Файл миграции в GitHub переименован под фактическую версию Supabase: `supabase/migrations/20261207124628_fix_admin_promotion_slot_allocation.sql`; тест и документация синхронизированы.
+- Следующий шаг: ручная проверка пользователем — админ добавляет баннер через плюсик в свободный слот; затем обычный пользовательский сценарий «Разместить сообщество» остаётся автоматическим. Не запускать искусственную покупку или тестовую вставку в production.
