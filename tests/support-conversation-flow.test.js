@@ -1,62 +1,58 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { getSupportUserReplyTransition } from '../supabase/functions/api/supportConversationFlow.js';
+import {
+  shouldNotifySupportCounterpart,
+  SUPPORT_NOTIFICATION_QUIET_PERIOD_MS,
+} from '../supabase/functions/api/supportConversationFlow.js';
 
 const apiPath = new URL('../supabase/functions/api/index.ts', import.meta.url);
+const apiText = () => readFile(apiPath, 'utf8');
 
-test('new user messages do not restart an already-open or actively handled ticket', () => {
-  assert.deepEqual(getSupportUserReplyTransition('open'), {
-    nextStatus: 'open',
-    shouldNotifyStaff: false,
-  });
-  assert.deepEqual(getSupportUserReplyTransition('in_progress'), {
-    nextStatus: 'in_progress',
-    shouldNotifyStaff: false,
-  });
+test('support notifications use a five-minute quiet period', () => {
+  const now = Date.parse('2026-12-07T12:05:00.000Z');
+  assert.equal(SUPPORT_NOTIFICATION_QUIET_PERIOD_MS, 5 * 60 * 1000);
+  assert.equal(shouldNotifySupportCounterpart('2026-12-07T12:00:01.000Z', now), false);
+  assert.equal(shouldNotifySupportCounterpart('2026-12-07T12:00:00.000Z', now), true);
+  assert.equal(shouldNotifySupportCounterpart(null, now), true);
 });
 
-test('a user reply after a staff response reopens the same ticket and alerts moderators once', () => {
-  assert.deepEqual(getSupportUserReplyTransition('waiting_user'), {
-    nextStatus: 'open',
-    shouldNotifyStaff: true,
-  });
-});
-
-test('a user reply reopens a resolved or closed ticket', () => {
-  for (const status of ['resolved', 'closed']) {
-    assert.deepEqual(getSupportUserReplyTransition(status), {
-      nextStatus: 'open',
-      shouldNotifyStaff: true,
-    });
-  }
-});
-
-test('support_reply sends a moderation report only after a real ticket-state transition', async () => {
-  const api = await readFile(apiPath, 'utf8');
+test('user replies notify moderators only after a quiet period and an atomic activity claim', async () => {
+  const api = await apiText();
   const start = api.indexOf('case "support_reply":');
   const end = api.indexOf('case "support_admin_list":', start);
   assert.ok(start >= 0 && end > start, 'support reply API case must exist');
   const replyCase = api.slice(start, end);
 
-  assert.match(replyCase, /select\("id,status,updated_at"\)/);
-  assert.match(replyCase, /getSupportUserReplyTransition\(currentTicket\.status\)/);
-  assert.match(replyCase, /\.eq\("status", currentTicket\.status\)/);
-  assert.match(replyCase, /\.eq\("updated_at", currentTicket\.updated_at\)/);
-  assert.match(replyCase, /if \(shouldNotifyStaff\) \{[\s\S]*?sendAdminReport\("support_user_reply"/);
+  assert.match(replyCase, /select\("created_at"\)[\s\S]*?order\("created_at", \{ ascending: false \}\)/);
+  assert.match(replyCase, /shouldNotifySupportCounterpart\(lastMessage\?\.created_at\)/);
+  assert.match(replyCase, /\.eq\("updated_at", ticket\.updated_at\)/);
+  assert.match(replyCase, /Boolean\(activityClaim\) && shouldNotifyAfterPause/);
+  assert.match(replyCase, /sendAdminReport\("support_user_reply"/);
   assert.match(replyCase, /Это продолжение переписки, не новое обращение\./);
-  assert.ok(replyCase.includes('.join("\\n")'), "report lines must be joined with newline characters");
-  assert.ok(!replyCase.includes('.join("\\\\n")'), "report must not contain literal backslash-n separators");
-  assert.doesNotMatch(replyCase, /const nextStatus = \["resolved", "closed"\]/);
+  assert.doesNotMatch(replyCase, /status:\s*"waiting_user"/);
+});
+
+test('staff replies notify the user through the existing notification center only after a quiet period', async () => {
+  const api = await apiText();
+  const start = api.indexOf('case "support_admin_reply":');
+  const end = api.indexOf('case "support_mark_read":', start);
+  assert.ok(start >= 0 && end > start, 'support admin reply API case must exist');
+  const replyCase = api.slice(start, end);
+
+  assert.match(replyCase, /shouldNotifySupportCounterpart\(lastMessage\?\.created_at\)/);
+  assert.match(replyCase, /Boolean\(activityClaim\) && shouldNotifyAfterPause/);
+  assert.match(replyCase, /db\.from\("notifications"\)\.insert/);
+  assert.match(replyCase, /title:\s*"Ответ техподдержки"/);
+  assert.doesNotMatch(replyCase, /status:\s*"waiting_user"/);
 });
 
 test('creating a support ticket still sends the one initial moderation notification', async () => {
-  const api = await readFile(apiPath, 'utf8');
+  const api = await apiText();
   const start = api.indexOf('case "support_create":');
   const end = api.indexOf('case "support_reply":', start);
   assert.ok(start >= 0 && end > start, 'support create API case must exist');
   const createCase = api.slice(start, end);
-
   assert.match(createCase, /\.from\("support_tickets"\)\s*\.insert/);
   assert.match(createCase, /\.from\("support_messages"\)\s*\.insert/);
   assert.match(createCase, /sendAdminReport\("support_ticket_created"/);
@@ -64,7 +60,7 @@ test('creating a support ticket still sends the one initial moderation notificat
 });
 
 test('taking a support ticket into work sends one Telegram event with the acting staff identity', async () => {
-  const api = await readFile(apiPath, 'utf8');
+  const api = await apiText();
   const start = api.indexOf('case "support_admin_status":');
   const end = api.indexOf('case "admin_set_owner_verified":', start);
   assert.ok(start >= 0 && end > start, 'support admin status API case must exist');
