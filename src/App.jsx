@@ -59,6 +59,8 @@ import { createTelegramNavigationActions } from './utils/telegramNavigationActio
 import { createPromoPostActions } from './utils/promoPostActions.js';
 import { createCommunityAdminModerationActions } from './utils/communityAdminModerationActions.js';
 import { categoryLabel, categoryNames, categoryCountLabel } from './utils/categories.js';
+import useSuggestionState from './features/suggestions/useSuggestionState.js';
+import useSuggestionActions from './features/suggestions/useSuggestionActions.js';
 
 const CFG = window.CFG || {};
 const supabase = CFG.url && CFG.anon ? createClient(CFG.url, CFG.anon, {
@@ -217,8 +219,7 @@ export default function App() {
   const [supportAdminView, setSupportAdminView] = useState('active');
   const [supportAdminReplyDraft, setSupportAdminReplyDraft] = useState('');
   const [supportAdminSending, setSupportAdminSending] = useState(false);
-  const [suggestionDraft, setSuggestionDraft] = useState('');
-  const [suggestionSending, setSuggestionSending] = useState(false);
+  const { suggestionDraft, setSuggestionDraft, suggestionSending, setSuggestionSending } = useSuggestionState();
 
   const initData = tg?.initData || '';
   const telegramUser = tg?.initDataUnsafe?.user || null;
@@ -313,6 +314,10 @@ export default function App() {
     if (!response.ok) throw new Error(result.error || result.message || `Ошибка сервера (${response.status})`);
     return result.data;
   }, [initData]);
+
+  const { submitSuggestion: submitImprovementSuggestion } = useSuggestionActions({
+    api, notify, setTab, suggestionDraft, setSuggestionDraft, suggestionSending, setSuggestionSending,
+  });
 
   useEffect(() => {
     if (tab !== 'notifications' || !initData || unreadNoteCount === 0) return;
@@ -1276,19 +1281,7 @@ export default function App() {
   );
 
 
-  const submitImprovementSuggestion = async (event) => {
-    event.preventDefault();
-    const message = suggestionDraft.trim();
-    if (!message || suggestionSending) return;
-    setSuggestionSending(true);
-    try {
-      const result = await api('suggestion_create', { message });
-      setSuggestionDraft('');
-      notify(`Предложение №${result.id} отправлено. Спасибо за помощь в развитии Bendor-X!`);
-      setTab('profile');
-    } catch (err) { notify(err.message || 'Не удалось отправить предложение. Попробуй ещё раз.'); }
-    finally { setSuggestionSending(false); }
-  };
+
 
   const renderCategorySubscriptions = () => <CategorySubscriptionsPage PageHeader={PageHeader} TelegramGate={TelegramGate} initData={initData} categories={categories} api={api} notify={notify}/>;
 
