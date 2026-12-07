@@ -98,3 +98,42 @@
 - Ручная проверка в Telegram Mini App остаётся обязательной и не считается выполненной автоматически.
 - После этапа записать commit SHA и результаты; остановиться до ручной проверки пользователя.
 
+### Результат этапа 1 — отправка пользовательских предложений
+
+- Статус: кодовый этап завершён; автоматические проверки и production deployment успешны; ручная проверка в Telegram Mini App ожидает пользователя.
+- Вынесено в `src/features/suggestions/useSuggestionState.js`: `suggestionDraft` и `suggestionSending`.
+- Вынесено в `src/features/suggestions/useSuggestionActions.js`: отправка через существующий `suggestion_create`, очистка draft только после успешного ответа, toast, возврат в профиль, обработка ошибок и защита от повторного submit через in-flight ref.
+- `src/App.jsx` подключает оба hook-модуля; прежний inline-handler и локальные объявления двух состояний удалены.
+- `src/components/SuggestionsPage.jsx` оставлен без изменений: верстка и поведение поля не менялись.
+- Backend/API/DB не менялись: `supabase/functions/api/index.ts`, action `suggestion_create`, миграция `20261204213000_create_improvement_suggestions.sql`, таблица `improvement_suggestions` и RLS остались прежними.
+- Добавлен `tests/suggestion-actions.test.js`; в `package.json` добавлен script `test: node --test`; production workflow теперь запускает `npm test` перед сборкой.
+- `ARCHITECTURE.md` обновлён: указано новое разделение ответственности формы и hooks.
+
+**Изменённые файлы этапа:**
+- `src/App.jsx`
+- `src/features/suggestions/useSuggestionState.js` (новый)
+- `src/features/suggestions/useSuggestionActions.js` (новый)
+- `tests/suggestion-actions.test.js` (новый)
+- `package.json`
+- `.github/workflows/pages.yml`
+- `ARCHITECTURE.md`
+- `docs/AI_WORK_LOG.md`
+
+**Проверки:**
+- GitHub Actions run `47808928156` — `success`.
+- Шаг `Run regression tests` — success.
+- Шаг `Build production app` — success.
+- Шаг `Verify production output` — success.
+- Шаг `Deploy to GitHub Pages` — success; push в `main` автоматически запустил настроенную production-публикацию.
+- Фактический пользовательский сценарий внутри Telegram Mini App ещё не проверен; не отмечать его как пройденный.
+
+**Коммиты этапа:**
+- Hook состояния: `bb7eb6a8a5f53c1259adef1c9216ac8eb4c858e4`.
+- Hook отправки: `7d881190ba57f23a02a2deb211bbbaa9fb18c30e`.
+- Подключение в App: `811d490f6c746b3333185a056322de6aa7a06dfa`.
+- Regression test: `c1390ccdd7a73f5ae2c60e3faddff93b4e0dbaa1`.
+- Test runner: `6c90e2707d6eca7311c392e875a60fc464ce7932`.
+- CI test step: `976c269af9c8b5b3235e8f07522af90cc934f393`.
+- Architecture map: `d515bf543ee3eb100371d2572bf6566f8895830c`.
+
+**Следующий шаг:** остановиться на этом этапе. Пользователь проверяет отправку предложения в опубликованном Telegram Mini App: открыть профиль → «Предложения по улучшению» → отправить тестовый текст → убедиться, что появляется подтверждение с номером и приложение возвращается в профиль. Проверить также пустое поле/disabled кнопку и повторный быстрый тап. До подтверждения пользователя следующую функцию не переносить.
