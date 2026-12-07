@@ -477,3 +477,6 @@ UI и параметры не менялись; цель проверки — у
 
 
 **Результат CI для исправления уведомления:** GitHub Actions run `47824804327` (commit `5ccd0b040fd0ffb7cf6ed04d1c5d87d0a73ec9d7`): установка зависимостей, `npm test`, production build и проверка dist завершились успешно. Последующий docs-only push отменил ожидавшийся Pages deploy job; frontend в этой задаче не менялся. Это не является деплоем Supabase Edge Function. Код исправления находится в main, но production API пока не обновлён.
+
+
+**Production deployment completed:** after explicit user approval, deployed Supabase Edge Function `api` to production project `jbqyndtrbqmvzghqihak`. New active version: `138` (previously `137`), `verify_jwt=false` preserved. Retrieved deployed function source after deployment and confirmed `sendAdminReport("promotion_added", ...)` is present with community title/type/link, community and placement IDs, slot, duration, replacement flag, admin identity, and Moscow timestamp. Production deploy succeeded; no DB schema/data changes were made. User should now test adding an admin banner in Telegram Mini App and confirm the report arrives in the admin chat.
