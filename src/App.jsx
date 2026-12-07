@@ -483,10 +483,8 @@ export default function App() {
 
   const loadMe = useCallback(async () => {
     if (!initData) { setMe(null); return; }
-    const [data, edits, tickets] = await Promise.all([api('me'), api('my_edits'), api('support_list')]);
+    const [data, edits] = await Promise.all([api('me'), api('my_edits')]);
     setMe(data ? { ...data, community_edits: edits || [] } : null);
-    setSupportTickets(tickets || []);
-    setSupportUnread((tickets || []).some(ticket => ticket.unread_for_user));
   }, [api, initData]);
 
   const { deleteAllNotes } = useNotificationActions({ api, loadMe, notify, setNotesDeleting });
