@@ -2837,8 +2837,11 @@ Deno.serve(async (req: Request) => {
       }
 
       case "support_admin_conversation": {
-        const actor = await rpc("tx_support_admin_list",{p_tid:tid,p_limit:1,p_offset:0});
-        void actor;
+        const { data: actor, error: actorError } = await db.from("profiles")
+          .select("role,banned").eq("tid",tid).maybeSingle();
+        if (actorError || !actor || actor.banned || !["master_admin","admin","moderator","analyst"].includes(actor.role)) {
+          throw new ApiError(403,"Недостаточно прав.");
+        }
         const ticketId = positiveInteger(body.ticket_id);
         const beforeId = body.before_message_id ? positiveInteger(body.before_message_id) : null;
         const { data: ticket,error: ticketError } = await db.from("support_tickets").select("id")
