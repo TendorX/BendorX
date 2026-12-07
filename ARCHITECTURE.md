@@ -144,7 +144,7 @@ Bendor-X — Telegram Mini App для поиска и продвижения Tel
 | `src/utils/adminCommunityActions.js` | просмотр истории сообщества, подтверждение владельца, админское редактирование |
 | `src/utils/promoPostActions.js` | выбор подключённого чата и публикация рекламного поста |
 | `src/features/support/useSupportState.js` | состояние пользовательского и административного центра поддержки |\n| `src/features/support/useSupportActions.js` | создание/открытие обращений, ответы, постраничная загрузка тикетов/сообщений, read watermark и single-flight polling: 5 секунд при открытом диалоге, 30 секунд вне него |
-| `supabase/functions/api/supportConversationFlow.js` | чистая проверка пятиминутного интервала тишины для уведомлений; атомарное решение о доставке выполняют support RPC |
+| `supabase/functions/api/supportConversationFlow.js` | изолированный unit-test helper для пятиминутного интервала; production-решение о доставке выполняют транзакционные support RPC |
 | `supabase/functions/api/index.ts` (`support_admin_status`) | системный Telegram-отчёт о взятии обращения в работу/возврате из архива с именем и ролью сотрудника; повторные и конкурентные переходы дедуплицируются |
 
 | `src/utils/support.js` | подписи статусов и категорий поддержки |
@@ -703,4 +703,4 @@ Telegram `my_chat_member` → webhook → `bot_connected_chats` → `my_connecte
 - `support_conversation` и `support_admin_conversation` загружают только выбранную переписку: до 50 сообщений за запрос, более ранняя история запрашивается по ID курсору.
 - Polling использует single-flight guard; в каждом цикле обновляет короткие списки и только выбранные диалоги. Интервалы: 5 секунд при открытой переписке, 30 секунд в остальное время.
 - Автор staff-сообщения отображается по имени профиля; Telegram ID не передаётся в интерфейс.
-- SQL-реализация и порядок миграций: `20261207165659_harden_support_transactions.sql`, `20261207165725_support_paged_lists.sql`.
+- SQL-реализация и порядок миграций: `20261207165659_harden_support_transactions.sql`, `20261207165725_support_paged_lists.sql`, `20261207170508_validate_support_rpc_inputs.sql`, `20261207170845_support_use_wall_clock_timestamps.sql`.
