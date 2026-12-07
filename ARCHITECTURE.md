@@ -143,7 +143,7 @@ Bendor-X — Telegram Mini App для поиска и продвижения Tel
 | `src/utils/communityAdminModerationActions.js` | заморозка, восстановление, архивирование и окончательное удаление сообщества |
 | `src/utils/adminCommunityActions.js` | просмотр истории сообщества, подтверждение владельца, админское редактирование |
 | `src/utils/promoPostActions.js` | выбор подключённого чата и публикация рекламного поста |
-| `src/features/support/useSupportState.js` | состояние пользовательского и административного центра поддержки |\n| `src/features/support/useSupportActions.js` | создание/открытие обращений, ответы, изменение статуса и 30-секундное обновление unread-индикаторов |
+| `src/features/support/useSupportState.js` | состояние пользовательского и административного центра поддержки |\n| `src/features/support/useSupportActions.js` | создание/открытие обращений, ответы, изменение статуса и polling unread/переписки: 5 секунд при открытом диалоге, 30 секунд вне него |
 | `supabase/functions/api/supportConversationFlow.js` | пятиминутный интервал тишины для уведомлений в обе стороны; дедупликация параллельных ответов через маркер активности обращения |
 | `supabase/functions/api/index.ts` (`support_admin_status`) | системный Telegram-отчёт о взятии обращения в работу/возврате из архива с именем и ролью сотрудника; повторные и конкурентные переходы дедуплицируются |
 
