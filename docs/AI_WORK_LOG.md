@@ -162,3 +162,42 @@
 - Учитывать, что push в `main` автоматически запускает production GitHub Pages workflow.
 
 **HEAD main перед этапом 2:** `cc8b9a43c286a5c13e6717eb1062d2f1f4df25fe`.
+
+
+### Результат этапа 2 — удаление всех уведомлений
+
+- Статус: кодовый этап завершён; регрессионные тесты, production build, проверка артефактов и GitHub Pages deployment успешны; ручная проверка пользователя ожидается.
+- Новый модуль: `src/features/notifications/useNotificationActions.js`.
+- Из `src/App.jsx` удалён inline-handler `deleteAllNotes`; вместо него App вызывает hook и передаёт компоненту полученный callback.
+- Сохранены подтверждение через `window.confirm`, существующий API action `notes_delete_all`, обновление профиля через `loadMe()`, прежние тексты уведомлений об успехе/ошибке и управление `notesDeleting`.
+- Добавлена защита от повторного запуска через `useRef` на время выполнения запроса.
+- UI `src/components/NotificationsPage.jsx` не менялся.
+- Фоновая синхронизация уведомлений и отметка прочтения не менялись; в частности, текущий интервал синхронизации 2 секунды сохранён.
+- Backend не менялся: action `notes_delete_all` в `supabase/functions/api/index.ts`, проверка пользователя, удаление только его строк из `notifications` и формат ответа остались прежними. SQL/RPC, миграции, RLS и конфигурация не менялись.
+- Добавлен `tests/notification-actions.test.js` с проверками изоляции hook, API-контракта, повторного запуска, обновления профиля, сообщений и очистки loading/in-flight.
+- `ARCHITECTURE.md` обновлён: зафиксировано, что действие удаления уведомлений находится в feature hook.
+
+**Изменённые файлы этапа 2:**
+- `src/App.jsx`
+- `src/features/notifications/useNotificationActions.js` (новый)
+- `tests/notification-actions.test.js` (новый)
+- `ARCHITECTURE.md`
+- `docs/AI_WORK_LOG.md`
+- `docs/MAIN_STAGED_MIGRATION.md`
+
+**Проверки и публикация:**
+- GitHub Actions run `47812444619` — `success`.
+- Regression tests — success.
+- Production build — success.
+- Production output verification — success.
+- GitHub Pages deployment — success; push в `main` автоматически опубликовал приложение.
+
+**Коммиты этапа 2:**
+- Feature hook: `5c88c45ee81e0de73869b2c0c76a6ee361b4ef67`.
+- Regression test: `6758f4d09bd5172f7ddd7b7504d02529414ea65b`.
+- App wiring: `e93dff793a3a7643882e9e64c7e8aa04ff07fe3b`.
+- Architecture map: `d0868c5296c951cc4c01433a5e7bfa3b5996612e`.
+
+**Ручная проверка пользователя:** ещё не выполнена. Для проверки нужно открыть Telegram Mini App → «Центр уведомлений» → нажать «Удалить все уведомления» и подтвердить действие. Важно: это удаляет все текущие уведомления этого пользователя из рабочей базы, а не только тестовую запись. Пользователь должен выполнять этот шаг только если согласен очистить свой текущий список уведомлений. После подтверждения проверить, что список обновился, появилось сообщение с количеством удалённых уведомлений, а повторные нажатия не запускают параллельные запросы.
+
+**Следующий шаг:** остановиться до ручной проверки этапа 2 пользователем. Следующую функцию не выбирать и не переносить до подтверждения.
