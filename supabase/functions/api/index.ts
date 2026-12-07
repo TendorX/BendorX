@@ -6,6 +6,7 @@
 // Service Role Key и токен бота хранятся только в Secrets Supabase.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { getSupportUserReplyTransition } from "./supportConversationFlow.js";
 
 const HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -2836,26 +2837,66 @@ Deno.serve(async (req: Request) => {
         const message = cleanText(body.message, 4000);
         if (message.length < 2) throw new ApiError(400, "Напиши сообщение.");
         const { data: ticket, error: ticketError } = await db.from("support_tickets")
-          .select("id,status").eq("id", ticketId).eq("user_tid", tid).maybeSingle();
+          .select("id,status,updated_at").eq("id", ticketId).eq("user_tid", tid).maybeSingle();
         if (ticketError || !ticket) throw new ApiError(404, "Обращение не найдено.");
         const { data: saved, error: saveError } = await db.from("support_messages")
           .insert({ ticket_id: ticketId, sender_tid: tid, sender_role: "user", body: message })
           .select("id,created_at").single();
         if (saveError) throw new ApiError(500, "Не удалось отправить сообщение.");
-        const nextStatus = ["resolved", "closed"].includes(ticket.status) ? "open" : "open";
-        const { error: updateError } = await db.from("support_tickets")
-          .update({ status: nextStatus, updated_at: saved.created_at, closed_at: null }).eq("id", ticketId).eq("user_tid", tid);
-        if (updateError) throw new ApiError(500, "Сообщение отправлено, но статус обращения не обновился.");
-        await sendAdminReport("support_user_reply", [
-          "💬 Новое сообщение в обращении Bendor-X",
-          "",
-          "Обращение №" + ticketId,
-          "Пользователь: " + displayName + (user.username ? " @" + cleanText(user.username, 32) : ""),
-          "Telegram ID: " + tid,
-          "",
-          message,
-        ].join("\n"));
-        data = { id: saved.id, created_at: saved.created_at, status: nextStatus };
+
+        // Повторные сообщения остаются в том же обращении. Уведомляем модерацию
+        // только когда пользователь отвечает на реплику поддержки или повторно
+        // открывает уже решённое обращение.
+        let currentTicket = ticket;
+        let shouldNotifyStaff = false;
+        let ticketUpdated = false;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const transition = getSupportUserReplyTransition(currentTicket.status);
+          let updateQuery = db.from("support_tickets")
+            .update({
+              ...(transition.shouldNotifyStaff ? { status: transition.nextStatus, closed_at: null } : {}),
+              updated_at: saved.created_at,
+            })
+            .eq("id", ticketId)
+            .eq("user_tid", tid)
+            .eq("status", currentTicket.status);
+          if (currentTicket.updated_at) updateQuery = updateQuery.eq("updated_at", currentTicket.updated_at);
+          const { data: updatedTicket, error: updateError } = await updateQuery.select("id").maybeSingle();
+          if (updateError) throw new ApiError(500, "Сообщение отправлено, но статус обращения не обновился.");
+          if (updatedTicket) {
+            ticketUpdated = true;
+            shouldNotifyStaff = transition.shouldNotifyStaff;
+            currentTicket = { ...currentTicket, status: transition.nextStatus };
+            break;
+          }
+
+          // Если модератор успел ответить/изменить статус параллельно,
+          // перечитываем актуальное состояние и не перетираем более новое действие.
+          const { data: latestTicket, error: latestError } = await db.from("support_tickets")
+            .select("id,status,updated_at").eq("id", ticketId).eq("user_tid", tid).maybeSingle();
+          if (latestError || !latestTicket) throw new ApiError(500, "Не удалось обновить состояние обращения.");
+          if (new Date(latestTicket.updated_at).getTime() > new Date(saved.created_at).getTime()) {
+            currentTicket = latestTicket;
+            ticketUpdated = true;
+            break;
+          }
+          currentTicket = latestTicket;
+        }
+        if (!ticketUpdated) throw new ApiError(409, "Сообщение сохранено, но обращение одновременно изменилось. Обнови страницу.");
+
+        if (shouldNotifyStaff) {
+          await sendAdminReport("support_user_reply", [
+            "🔔 Пользователь ответил в существующем обращении",
+            "",
+            "Обращение №" + ticketId,
+            "Это продолжение переписки, не новое обращение.",
+            "Пользователь: " + displayName + (user.username ? " @" + cleanText(user.username, 32) : ""),
+            "Telegram ID: " + tid,
+            "",
+            message,
+          ].join("\\n"));
+        }
+        data = { id: saved.id, created_at: saved.created_at, status: currentTicket.status };
         break;
       }
 
