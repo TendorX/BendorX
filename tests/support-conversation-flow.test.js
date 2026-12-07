@@ -70,7 +70,7 @@ test('status transitions and close notification are atomic and idempotent', asyn
 
 test('read markers stop at the last message actually loaded, so newer arrivals remain unread', async () => {
   const [api, sql] = await Promise.all([apiText(), migrationText()]);
-  assert.match(api, /read_through = String\(body\.read_through/);
+  assert.match(api, /readThrough=String\(body\.read_through/);
   assert.match(api, /tx_support_user_mark_read/);
   assert.match(api, /tx_support_staff_mark_read/);
   assert.match(sql, /greatest\(coalesce\(user_read_at,'-infinity'::timestamptz\),p_read_through\)/);
