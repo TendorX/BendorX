@@ -480,3 +480,17 @@ UI и параметры не менялись; цель проверки — у
 
 
 **Production deployment completed:** after explicit user approval, deployed Supabase Edge Function `api` to production project `jbqyndtrbqmvzghqihak`. New active version: `138` (previously `137`), `verify_jwt=false` preserved. Retrieved deployed function source after deployment and confirmed `sendAdminReport("promotion_added", ...)` is present with community title/type/link, community and placement IDs, slot, duration, replacement flag, admin identity, and Moscow timestamp. Production deploy succeeded; no DB schema/data changes were made. User should now test adding an admin banner in Telegram Mini App and confirm the report arrives in the admin chat.
+
+## Инцидент 7 декабря 2026 — восстановление API авторизации
+
+- Причина недоступности Mini App: после добавления уведомления `promotion_added` в обработчике `promotion_admin_create` повторно объявлялась переменная `actor` в одной области видимости. Edge Runtime не мог скомпилировать файл API; запросы приложения завершались ошибкой доступности backend.
+- Исправление: переменная проверки прав администратора переименована в `adminProfile`; получение подписи администратора для уведомления оставлено в `actor`. Поведение авторизации и бизнес-логика не менялись.
+- Добавлена регрессионная проверка, фиксирующая раздельные имена переменных.
+- Коммит исправления API: `88ea8bb0807ec7a097f0e5f76fd0bc42a710c0b8`.
+- Коммит регрессионного теста: `078e33abfa98a66ecc6b814d5662577224c4a1f4`.
+- CI run `47826152704`: regression tests, production build и GitHub Pages deploy — success.
+- Production Supabase Edge Function `api`: развёрнута версия **139** из актуального `main`; `verify_jwt=false` и `import_map=false` сохранены.
+- Повторное чтение production Function подтвердило статус `ACTIVE`, версию 139 и исправленный блок `promotion_admin_create`.
+- Старые ошибки worker boot в логах относятся к версии 138 до исправления. Новых записей об ошибке после публикации в проверенной выборке нет.
+- Ручное подтверждение входа пользователем в Telegram Mini App ещё ожидается.
+
