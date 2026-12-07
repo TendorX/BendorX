@@ -13,6 +13,7 @@ const listMigrationText = () => read('../supabase/migrations/20261207165725_supp
 const readWatermarkMigrationText = () => read('../supabase/migrations/20261207171313_validate_support_read_watermarks.sql');
 const unreadMigrationText = () => read('../supabase/migrations/20261207171113_support_global_unread_flags.sql');
 const paginationIndexMigrationText = () => read('../supabase/migrations/20261207171437_support_queue_and_message_pagination_indexes.sql');
+const readAuthMigrationText = () => read('../supabase/migrations/20261207171543_support_read_watermark_authorization_order.sql');
 
 test('support notifications use a five-minute quiet period', () => {
   const now = Date.parse('2026-12-07T12:05:00.000Z');
@@ -72,7 +73,7 @@ test('status transitions and close notification are atomic and idempotent', asyn
 });
 
 test('read markers stop at the last message actually loaded, so newer arrivals remain unread', async () => {
-  const [api, sql, watermarkSql] = await Promise.all([apiText(), migrationText(), readWatermarkMigrationText()]);
+  const [api, sql, watermarkSql, authSql] = await Promise.all([apiText(), migrationText(), readWatermarkMigrationText(), readAuthMigrationText()]);
   assert.match(api, /readThrough=String\(body\.read_through/);
   assert.match(api, /tx_support_user_mark_read/);
   assert.match(api, /tx_support_staff_mark_read/);
@@ -80,6 +81,7 @@ test('read markers stop at the last message actually loaded, so newer arrivals r
   assert.match(sql, /greatest\(coalesce\(staff_read_at,'-infinity'::timestamptz\),p_read_through\)/);
   assert.match(watermarkSql, /m\.ticket_id=p_ticket_id and m\.created_at=p_read_through/);
   assert.match(watermarkSql, /Граница прочитанных сообщений не найдена/);
+  assert.ok(authSql.indexOf('t.id=p_ticket_id and t.user_tid=p_tid') < authSql.indexOf('m.ticket_id=p_ticket_id and m.created_at=p_read_through'));
 });
 
 test('support queues are paginated and return unread state without loading message bodies', async () => {
