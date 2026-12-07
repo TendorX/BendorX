@@ -674,3 +674,5 @@ UI и параметры не менялись; цель проверки — у
 - Добавлен regression test на серверный запрет ответа до взятия в работу и доступность ответа всей команде после перехода.
 
 **Статус:** изменения кода и regression tests внесены в `main`. GitHub Pages CI должен подтвердить тесты и сборку. Supabase Edge Function `api` содержит новый серверный guard в исходниках, но production deployment этой версии ещё не выполнялся; для его публикации требуется отдельное подтверждение пользователя. До публикации серверной функции backend-защита ещё не активна в production.
+
+**Production deployment completed:** Supabase Edge Function `api` deployed to project `jbqyndtrbqmvzghqihak`, version **144**. Preserved `verify_jwt=false`. Post-deployment read-back confirmed both deployed files (`index.ts`, `supportConversationFlow.js`), the server-side `in_progress` guard and the five-minute notification helper. No SQL, migrations, schema, RLS, secrets, or production data were changed.
