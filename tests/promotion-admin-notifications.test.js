@@ -17,6 +17,7 @@ test('admin banner creation sends a report after the database insert succeeds', 
   assert.ok(reportAt > insertAt, 'admin report must be sent only after successful insert');
   assert.ok(createCase.includes('const { data: adminProfile, error: actorError }'), 'permission profile uses a distinct variable');
   assert.ok(createCase.includes('const actor = await getAdminActorLabel()'), 'notification actor label is declared separately');
+  assert.ok(createCase.includes("📣 Администратор добавил баннер"), "report heading uses natural administrator wording");
   assert.match(createCase, /"Сообщество: " \+ communityTitle/);
   assert.match(createCase, /"Размещение №: " \+ created\.id/);
   assert.match(createCase, /"Рекламный слот: " \+ \(created\.slot_number/);
