@@ -6,7 +6,6 @@
 // Service Role Key и токен бота хранятся только в Secrets Supabase.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { shouldNotifySupportCounterpart } from "./supportConversationFlow.js";
 
 const HEADERS = {
   "Access-Control-Allow-Origin": "*",
