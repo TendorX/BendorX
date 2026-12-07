@@ -5,9 +5,10 @@ import { readFile } from 'node:fs/promises';
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
 test('admin promotion rows and loader are isolated in the promotions feature hook', async () => {
-  const [hook, app] = await Promise.all([
+  const [hook, app, actions] = await Promise.all([
     read('../src/features/promotions/usePromotionAdminData.js'),
     read('../src/App.jsx'),
+    read('../src/utils/promotionAdminActions.js'),
   ]);
 
   assert.match(hook, /useState\(\[\]\)/);
@@ -21,7 +22,7 @@ test('admin promotion rows and loader are isolated in the promotions feature hoo
   assert.doesNotMatch(app, /const \[promotionAdminRows, setPromotionAdminRows\] = useState/);
   assert.doesNotMatch(app, /const loadPromotionAdmin = useCallback/);
   assert.match(app, /loadPromotionAdmin\(\)\.catch\(\(\) => \{\}\)/);
-  assert.match(app, /loadPromotionAdmin\(\), loadPromotions\(\)/);
+  assert.match(actions, /loadPromotionAdmin\(\), loadPromotions\(\)/);
   assert.match(app, /promotionAdminRows\.filter\(row/);
 });
 
