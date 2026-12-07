@@ -143,8 +143,8 @@ Bendor-X — Telegram Mini App для поиска и продвижения Tel
 | `src/utils/communityAdminModerationActions.js` | заморозка, восстановление, архивирование и окончательное удаление сообщества |
 | `src/utils/adminCommunityActions.js` | просмотр истории сообщества, подтверждение владельца, админское редактирование |
 | `src/utils/promoPostActions.js` | выбор подключённого чата и публикация рекламного поста |
-| `src/utils/supportActions.js` | создание обращения и ответы пользователя/администратора |
-| `src/utils/supportTicketActions.js` | открытие обращений, отметка прочтения и изменение статуса |
+| `src/features/support/useSupportState.js` | состояние пользовательского и административного центра поддержки |\n| `src/features/support/useSupportActions.js` | создание/открытие обращений, ответы, изменение статуса и 30-секундное обновление unread-индикаторов |
+
 | `src/utils/support.js` | подписи статусов и категорий поддержки |
 
 **Правило:** если меняется аргумент фабрики или возвращаемый ею handler, одновременно проверяются:
@@ -292,7 +292,7 @@ Storage bucket: `community-media`. Frontend получает подписанн�
 Админское создание/продление/удаление размещений использует отдельные `promotion_admin_*` actions и `promotion_remove`.
 
 ### Поддержка
-`SupportPage` и `SupportAdminModal` → `supportActions/supportTicketActions` → support API actions → `support_tickets/support_messages` → обновление списков, unread-флагов и статусов.
+`SupportPage` и `SupportAdminModal` → `src/features/support/useSupportState.js` + `useSupportActions.js` → support API actions → `support_tickets/support_messages` → обновление списков, unread-флагов и статусов.
 
 ### Подключённые чаты и рекламный пост
 Telegram `my_chat_member` → webhook → `bot_connected_chats` → `my_connected_communities` → выбор чата в форме или `PromoPostWizard` → `publish_promo_post` → Telegram Bot API.
