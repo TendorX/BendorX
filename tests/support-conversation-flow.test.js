@@ -8,8 +8,8 @@ import {
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 const apiText = () => read('../supabase/functions/api/index.ts');
-const migrationText = () => read('../supabase/migrations/20261207160000_harden_support_transactions.sql');
-const listMigrationText = () => read('../supabase/migrations/20261207161000_support_paged_lists.sql');
+const migrationText = () => read('../supabase/migrations/20261207165659_harden_support_transactions.sql');
+const listMigrationText = () => read('../supabase/migrations/20261207165725_support_paged_lists.sql');
 
 test('support notifications use a five-minute quiet period', () => {
   const now = Date.parse('2026-12-07T12:05:00.000Z');
