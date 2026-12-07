@@ -1,15 +1,12 @@
-const STAFF_REPLY_WAITING_STATUSES = new Set(["waiting_user", "resolved", "closed"]);
+export const SUPPORT_NOTIFICATION_QUIET_PERIOD_MS = 5 * 60 * 1000;
 
 /**
- * A user reply is activity in the same ticket, never a new ticket.
- * Notify moderators only when the user responds after staff or reopens a finished ticket.
+ * Notify the other side only when the previous message is at least five
+ * minutes old. The current message is inserted after this check.
  */
-export function getSupportUserReplyTransition(status) {
-  const currentStatus = String(status || "open").toLowerCase();
-  const shouldNotifyStaff = STAFF_REPLY_WAITING_STATUSES.has(currentStatus);
-
-  return {
-    nextStatus: shouldNotifyStaff ? "open" : currentStatus,
-    shouldNotifyStaff,
-  };
+export function shouldNotifySupportCounterpart(lastMessageAt, now = Date.now()) {
+  if (!lastMessageAt) return true;
+  const lastMessageTime = Date.parse(lastMessageAt);
+  if (!Number.isFinite(lastMessageTime)) return true;
+  return now - lastMessageTime >= SUPPORT_NOTIFICATION_QUIET_PERIOD_MS;
 }
