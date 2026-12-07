@@ -143,8 +143,8 @@ Bendor-X — Telegram Mini App для поиска и продвижения Tel
 | `src/utils/communityAdminModerationActions.js` | заморозка, восстановление, архивирование и окончательное удаление сообщества |
 | `src/utils/adminCommunityActions.js` | просмотр истории сообщества, подтверждение владельца, админское редактирование |
 | `src/utils/promoPostActions.js` | выбор подключённого чата и публикация рекламного поста |
-| `src/features/support/useSupportState.js` | состояние пользовательского и административного центра поддержки |\n| `src/features/support/useSupportActions.js` | создание/открытие обращений, ответы, изменение статуса и polling unread/переписки: 5 секунд при открытом диалоге, 30 секунд вне него |
-| `supabase/functions/api/supportConversationFlow.js` | пятиминутный интервал тишины для уведомлений в обе стороны; дедупликация параллельных ответов через маркер активности обращения |
+| `src/features/support/useSupportState.js` | состояние пользовательского и административного центра поддержки |\n| `src/features/support/useSupportActions.js` | создание/открытие обращений, ответы, постраничная загрузка тикетов/сообщений, read watermark и single-flight polling: 5 секунд при открытом диалоге, 30 секунд вне него |
+| `supabase/functions/api/supportConversationFlow.js` | чистая проверка пятиминутного интервала тишины для уведомлений; атомарное решение о доставке выполняют support RPC |
 | `supabase/functions/api/index.ts` (`support_admin_status`) | системный Telegram-отчёт о взятии обращения в работу/возврате из архива с именем и ролью сотрудника; повторные и конкурентные переходы дедуплицируются |
 
 | `src/utils/support.js` | подписи статусов и категорий поддержки |
@@ -203,7 +203,7 @@ Service-role key и Telegram bot token должны оставаться тол�
 | Статистика | `stats` |
 | Административная реклама | `promotion_admin_list`, `promotion_admin_create`, `promotion_admin_update`, `promotion_remove` |
 | Уведомления | `notes_latest`, `notes_read`, `notes_delete_all` |
-| Поддержка | `support_list`, `support_create`, `support_reply`, `support_admin_list`, `support_admin_reply`, `support_mark_read`, `support_admin_mark_read`, `support_admin_status` |
+| Поддержка | `support_list`, `support_conversation`, `support_create`, `support_reply`, `support_admin_list`, `support_admin_conversation`, `support_admin_reply`, `support_mark_read`, `support_admin_mark_read`, `support_admin_status` |
 | Предложения | `suggestion_create` |
 | Управление сообществами | `admin_set_owner_verified`, `admin_community_insights`, `admin_edit_community`, `admin_freeze`, `admin_delete`, `admin_purge`, `admin_restore`, `admin_list` |
 | Сотрудники | `staff_list`, `staff_search`, `staff_set_role` |
@@ -691,3 +691,16 @@ Telegram `my_chat_member` → webhook → `bot_connected_chats` → `my_connecte
 - Unread-индикаторы и сообщения в открытом чате обновляются polling-запросом каждые 5 секунд; вне открытого диалога — каждые 30 секунд.
 - Сообщение пользователя в `resolved`/`closed` открывает тот же тикет повторно и уведомляет модерацию; для ответа сотруднику после этого снова требуется нажать «Вернуть в работу».
 - Переходы и уведомления используют сравнение текущих `status` и `updated_at`, чтобы параллельные действия не создавали дубли и не перезаписывали более свежую активность.
+
+
+## 14. Техподдержка: транзакции и загрузка данных
+
+- `tx_support_create` сериализует создание обращений блокировкой профиля пользователя. Проверка лимита пяти активных тикетов и вставка тикета с первым сообщением происходят в одной транзакции.
+- `tx_support_user_reply`, `tx_support_admin_reply` и `tx_support_admin_status` блокируют строку обращения на время операции. Сообщение, обновление активности/статуса и связанные in-app уведомления не могут расходиться из-за проигранного клиентского CAS.
+- Ответ сотрудника разрешён только при `in_progress`; общий доступ сохраняется для ролей `master_admin`, `admin`, `moderator`. Сам ответ не меняет статус обращения.
+- `tx_support_user_mark_read` и `tx_support_staff_mark_read` принимают watermark последнего фактически загруженного сообщения. Новые сообщения после watermark остаются непрочитанными.
+- `tx_support_user_list` и `tx_support_admin_list` возвращают страницы до 25 тикетов и unread-флаги, не загружая тела сообщений.
+- `support_conversation` и `support_admin_conversation` загружают только выбранную переписку: до 50 сообщений за запрос, более ранняя история запрашивается по ID курсору.
+- Polling использует single-flight guard; в каждом цикле обновляет короткие списки и только выбранные диалоги. Интервалы: 5 секунд при открытой переписке, 30 секунд в остальное время.
+- Автор staff-сообщения отображается по имени профиля; Telegram ID не передаётся в интерфейс.
+- SQL-реализация и порядок миграций: `20261207160000_harden_support_transactions.sql`, `20261207161000_support_paged_lists.sql`.
