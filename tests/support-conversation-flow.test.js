@@ -10,6 +10,8 @@ const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 const apiText = () => read('../supabase/functions/api/index.ts');
 const migrationText = () => read('../supabase/migrations/20261207165659_harden_support_transactions.sql');
 const listMigrationText = () => read('../supabase/migrations/20261207165725_support_paged_lists.sql');
+const readWatermarkMigrationText = () => read('../supabase/migrations/20261207173000_validate_support_read_watermarks.sql');
+const unreadMigrationText = () => read('../supabase/migrations/20261207171113_support_global_unread_flags.sql');
 
 test('support notifications use a five-minute quiet period', () => {
   const now = Date.parse('2026-12-07T12:05:00.000Z');
@@ -69,22 +71,25 @@ test('status transitions and close notification are atomic and idempotent', asyn
 });
 
 test('read markers stop at the last message actually loaded, so newer arrivals remain unread', async () => {
-  const [api, sql] = await Promise.all([apiText(), migrationText()]);
+  const [api, sql, watermarkSql] = await Promise.all([apiText(), migrationText(), readWatermarkMigrationText()]);
   assert.match(api, /readThrough=String\(body\.read_through/);
   assert.match(api, /tx_support_user_mark_read/);
   assert.match(api, /tx_support_staff_mark_read/);
   assert.match(sql, /greatest\(coalesce\(user_read_at,'-infinity'::timestamptz\),p_read_through\)/);
   assert.match(sql, /greatest\(coalesce\(staff_read_at,'-infinity'::timestamptz\),p_read_through\)/);
+  assert.match(watermarkSql, /m\.ticket_id=p_ticket_id and m\.created_at=p_read_through/);
+  assert.match(watermarkSql, /Граница прочитанных сообщений не найдена/);
 });
 
 test('support queues are paginated and return unread state without loading message bodies', async () => {
-  const [api, sql] = await Promise.all([apiText(), listMigrationText()]);
+  const [api, sql, unreadSql] = await Promise.all([apiText(), listMigrationText(), unreadMigrationText()]);
   assert.match(api, /tx_support_user_list/);
   assert.match(api, /tx_support_admin_list/);
   assert.match(sql, /limit p_limit\+1/);
   assert.match(sql, /offset p_offset/);
   assert.match(sql, /unread_for_user/);
   assert.match(sql, /unread_for_staff/);
+  assert.match(unreadSql, /'has_unread',v_has_unread/);
   assert.doesNotMatch(api.slice(api.indexOf('case "support_list":'), api.indexOf('case "support_conversation":')), /support_messages/);
   assert.doesNotMatch(api.slice(api.indexOf('case "support_admin_list":'), api.indexOf('case "support_admin_conversation":')), /support_messages/);
 });
