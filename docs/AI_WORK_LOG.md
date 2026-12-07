@@ -775,7 +775,7 @@ UI и параметры не менялись; цель проверки — у
 
 **Проверки и ограничения**
 - Regression tests переписаны под транзакционные RPC, пагинацию, read watermark, защиту polling и авторство сообщений.
-- GitHub Actions run #1081: regression tests, production build и verify production output завершились success. Edge Function `api` обновлена до version 145 и проверена read-back; актуальный Pages deploy отслеживается отдельно.
+- GitHub Actions run #1081: regression tests, production build и verify production output завершились success. Edge Function `api` обновлена до version 145 и проверена read-back. Frontend уже опубликован Pages run #1080; последующие коммиты затрагивали только SQL, regression tests и документацию.
 - Ручной тест в Telegram Mini App остаётся обязательным для подтверждения отображения, пагинации, ролей и уведомлений.
 
 
