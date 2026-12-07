@@ -1,212 +1,273 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
-/** Действия поддержки и периодическое обновление индикаторов непрочитанных ответов. */
-export default function useSupportActions({ api, notify, initData, isStaff, loadAdmin, state }) {
+const PAGE_SIZE = 25;
+
+function mergeTicketRows(current, incoming, append) {
+  const previous = new Map((current || []).map(ticket => [Number(ticket.id), ticket]));
+  const rows = (incoming || []).map(ticket => {
+    const old = previous.get(Number(ticket.id));
+    return old ? { ...ticket, messages: old.messages || [], messages_has_more: old.messages_has_more || false, messages_next_before: old.messages_next_before || null } : ticket;
+  });
+  if (!append) return rows;
+  const merged = [...(current || [])];
+  for (const row of rows) {
+    const index = merged.findIndex(ticket => Number(ticket.id) === Number(row.id));
+    if (index >= 0) merged[index] = { ...merged[index], ...row };
+    else merged.push(row);
+  }
+  return merged;
+}
+
+function updateConversation(setTickets, ticketId, conversation, prepend = false) {
+  setTickets(current => current.map(ticket => {
+    if (Number(ticket.id) !== Number(ticketId)) return ticket;
+    const oldMessages = ticket.messages || [];
+    const messages = prepend
+      ? [...conversation.messages, ...oldMessages.filter(old => !conversation.messages.some(item => Number(item.id) === Number(old.id)))]
+      : conversation.messages;
+    return { ...ticket, messages, messages_has_more: conversation.has_more, messages_next_before: conversation.next_before };
+  }));
+}
+
+export default function useSupportActions({ api, notify, initData, isStaff, state }) {
   const {
-    supportTickets, supportAdminTickets,
-    setSupportTickets, setSupportUnread,
-    setSupportAdminTickets, setSupportAdminUnread,
-    setSupportLoading, setSupportCreateOpen,
-    supportSubject, setSupportSubject,
-    supportCategory, supportMessage, setSupportMessage,
-    supportReplyDraft, setSupportReplyDraft,
-    supportSelectedTicketId, setSupportSelectedTicketId,
-    supportSending, setSupportSending,
-    supportAdminSelectedId, setSupportAdminSelectedId,
-    supportAdminReplyDraft, setSupportAdminReplyDraft,
-    supportAdminSending, setSupportAdminSending,
-    setSupportAdminView,
+    supportTickets, supportAdminTickets, supportSelectedTicketId, supportAdminSelectedId,
+    setSupportTickets, setSupportUnread, setSupportHasMore,
+    setSupportAdminTickets, setSupportAdminUnread, setSupportAdminHasMore,
+    setSupportLoading, setSupportCreateOpen, supportSubject, setSupportSubject,
+    supportCategory, supportMessage, setSupportMessage, supportReplyDraft, setSupportReplyDraft,
+    setSupportSending, setSupportAdminReplyDraft, supportAdminSending, setSupportAdminSending,
+    setSupportAdminSelectedId, setSupportSelectedTicketId, setSupportAdminView,
   } = state;
 
-  const loadSupportTickets = useCallback(async () => {
+  const pollInFlight = useRef(false);
+  const userOffset = useRef(0);
+  const staffOffset = useRef(0);
+
+  const loadSupportTickets = useCallback(async ({ append = false, quiet = false } = {}) => {
     if (!initData) return;
-    setSupportLoading(true);
+    if (!quiet) setSupportLoading(true);
     try {
-      const tickets = await api('support_list') || [];
-      setSupportTickets(tickets);
-      setSupportUnread(tickets.some(ticket => ticket.unread_for_user));
+      const offset = append ? userOffset.current : 0;
+      const result = await api('support_list', { offset });
+      const rows = result?.tickets || [];
+      setSupportTickets(current => mergeTicketRows(current, rows, append));
+      setSupportUnread(rows.some(ticket => ticket.unread_for_user) || (append && supportTickets.some(ticket => ticket.unread_for_user)));
+      setSupportHasMore(Boolean(result?.has_more));
+      userOffset.current = offset + rows.length;
     } finally {
-      setSupportLoading(false);
+      if (!quiet) setSupportLoading(false);
     }
-  }, [api, initData, setSupportLoading, setSupportTickets, setSupportUnread]);
+  }, [api, initData, setSupportLoading, setSupportTickets, setSupportUnread, setSupportHasMore, supportTickets]);
+
+  const loadAdminSupportTickets = useCallback(async ({ append = false, quiet = false } = {}) => {
+    if (!initData || !isStaff) return;
+    const offset = append ? staffOffset.current : 0;
+    const result = await api('support_admin_list', { offset });
+    const rows = result?.tickets || [];
+    setSupportAdminTickets(current => mergeTicketRows(current, rows, append));
+    setSupportAdminUnread(rows.some(ticket => ticket.unread_for_staff) || (append && supportAdminTickets.some(ticket => ticket.unread_for_staff)));
+    setSupportAdminHasMore(Boolean(result?.has_more));
+    staffOffset.current = offset + rows.length;
+    return rows;
+  }, [api, initData, isStaff, setSupportAdminTickets, setSupportAdminUnread, setSupportAdminHasMore, supportAdminTickets]);
+
+  const loadSupportConversation = useCallback(async (ticketId, beforeMessageId = null) => {
+    const result = await api('support_conversation', {
+      ticket_id: ticketId,
+      ...(beforeMessageId ? { before_message_id: beforeMessageId } : {}),
+    });
+    updateConversation(setSupportTickets, ticketId, result || { messages: [], has_more: false }, Boolean(beforeMessageId));
+    return result;
+  }, [api, setSupportTickets]);
+
+  const loadAdminSupportConversation = useCallback(async (ticketId, beforeMessageId = null) => {
+    const result = await api('support_admin_conversation', {
+      ticket_id: ticketId,
+      ...(beforeMessageId ? { before_message_id: beforeMessageId } : {}),
+    });
+    updateConversation(setSupportAdminTickets, ticketId, result || { messages: [], has_more: false }, Boolean(beforeMessageId));
+    return result;
+  }, [api, setSupportAdminTickets]);
 
   const openSupportTicket = async (ticketId) => {
+    setSupportSelectedTicketId(Number(ticketId));
+    setSupportReplyDraft('');
     try {
-      await api('support_mark_read', { ticket_id: ticketId });
-      setSupportTickets(current => current.map(ticket =>
-        Number(ticket.id) === Number(ticketId) ? { ...ticket, unread_for_user: false } : ticket
-      ));
-      setSupportUnread(supportTickets.some(ticket =>
-        Number(ticket.id) !== Number(ticketId) && ticket.unread_for_user
-      ));
+      const result = await loadSupportConversation(ticketId);
+      const latest = result?.messages?.at(-1);
+      if (latest?.created_at) await api('support_mark_read', { ticket_id: ticketId, read_through: latest.created_at });
+      setSupportTickets(current => current.map(ticket => Number(ticket.id) === Number(ticketId) ? { ...ticket, unread_for_user: false } : ticket));
+      setSupportUnread(supportTickets.some(ticket => Number(ticket.id) !== Number(ticketId) && ticket.unread_for_user));
     } catch (err) {
       notify(err.message || 'Не удалось открыть обращение.');
     }
-    setSupportSelectedTicketId(Number(ticketId));
-    setSupportReplyDraft('');
   };
 
   const openAdminSupportTicket = async (ticketId) => {
+    setSupportAdminSelectedId(Number(ticketId));
+    setSupportAdminReplyDraft('');
     try {
-      await api('support_admin_mark_read', { ticket_id: ticketId });
-      setSupportAdminTickets(current => current.map(ticket =>
-        Number(ticket.id) === Number(ticketId) ? { ...ticket, unread_for_staff: false } : ticket
-      ));
-      setSupportAdminUnread(supportAdminTickets.some(ticket =>
-        Number(ticket.id) !== Number(ticketId) && ticket.unread_for_staff
-      ));
+      const result = await loadAdminSupportConversation(ticketId);
+      const latest = result?.messages?.at(-1);
+      if (latest?.created_at) await api('support_admin_mark_read', { ticket_id: ticketId, read_through: latest.created_at });
+      setSupportAdminTickets(current => current.map(ticket => Number(ticket.id) === Number(ticketId) ? { ...ticket, unread_for_staff: false } : ticket));
+      setSupportAdminUnread(supportAdminTickets.some(ticket => Number(ticket.id) !== Number(ticketId) && ticket.unread_for_staff));
     } catch (err) {
       notify(err.message || 'Не удалось открыть обращение.');
     }
-    setSupportAdminSelectedId(Number(ticketId));
-    setSupportAdminReplyDraft('');
+  };
+
+  const loadMoreSupportMessages = async (ticketId) => {
+    const ticket = supportTickets.find(item => Number(item.id) === Number(ticketId));
+    if (!ticket?.messages_has_more || !ticket.messages_next_before) return;
+    try {
+      await loadSupportConversation(ticketId, ticket.messages_next_before);
+    } catch (err) { notify(err.message || 'Не удалось загрузить историю.'); }
+  };
+
+  const loadMoreAdminSupportMessages = async (ticketId) => {
+    const ticket = supportAdminTickets.find(item => Number(item.id) === Number(ticketId));
+    if (!ticket?.messages_has_more || !ticket.messages_next_before) return;
+    try {
+      await loadAdminSupportConversation(ticketId, ticket.messages_next_before);
+    } catch (err) { notify(err.message || 'Не удалось загрузить историю.'); }
   };
 
   const setAdminSupportStatus = async (ticketId, status) => {
     try {
       await api('support_admin_status', { ticket_id: ticketId, status });
-
       if (status === 'resolved' || status === 'closed') {
         setSupportAdminSelectedId(null);
         setSupportAdminReplyDraft('');
       } else if (status === 'in_progress') {
-        // Сразу сохраняем открытое обращение: обновление всей панели не должно закрыть диалог.
         setSupportAdminSelectedId(Number(ticketId));
         setSupportAdminView('active');
       }
-
-      // Обновляем только очередь поддержки, не перезагружая остальные разделы админ-панели.
-      setSupportAdminTickets(current => current.map(ticket =>
-        Number(ticket.id) === Number(ticketId) ? { ...ticket, status } : ticket
-      ));
-      try {
-        const refreshedTickets = await api('support_admin_list') || [];
-        setSupportAdminTickets(refreshedTickets);
-        setSupportAdminUnread(refreshedTickets.some(ticket => ticket.unread_for_staff));
-      } catch {
-        // Локальное состояние уже обновлено; список можно обновить вручную.
-      }
-
+      await loadAdminSupportTickets();
       notify(status === 'resolved' || status === 'closed'
         ? 'Обращение перемещено в архив.'
-        : status === 'in_progress'
-          ? 'Обращение взято в работу.'
-          : 'Статус обращения обновлён.');
-    } catch (err) {
-      notify(err.message || 'Не удалось изменить статус.');
-    }
+        : status === 'in_progress' ? 'Обращение взято в работу.' : 'Статус обращения обновлён.');
+    } catch (err) { notify(err.message || 'Не удалось изменить статус.'); }
   };
 
   const createSupportTicket = async (event) => {
     event.preventDefault();
-    if (supportSending) return;
+    if (state.supportSending) return;
     setSupportSending(true);
     try {
       const created = await api('support_create', {
-        subject: supportSubject.trim(),
-        category: supportCategory,
-        message: supportMessage.trim(),
+        subject: supportSubject.trim(), category: supportCategory, message: supportMessage.trim(),
       });
       setSupportSubject('');
       setSupportMessage('');
       setSupportCreateOpen(false);
+      userOffset.current = 0;
       await loadSupportTickets();
       setSupportSelectedTicketId(Number(created.id));
+      await loadSupportConversation(created.id);
       notify('Обращение отправлено. Мы ответим здесь.');
-    } catch (err) {
-      notify(err.message || 'Не удалось отправить обращение.');
-    } finally {
-      setSupportSending(false);
-    }
+    } catch (err) { notify(err.message || 'Не удалось отправить обращение.'); }
+    finally { setSupportSending(false); }
   };
 
   const replySupportTicket = async (event) => {
     event.preventDefault();
     const message = supportReplyDraft.trim();
-    if (!supportSelectedTicketId || message.length < 2 || supportSending) return;
+    if (!supportSelectedTicketId || message.length < 2 || state.supportSending) return;
     setSupportSending(true);
     try {
       await api('support_reply', { ticket_id: supportSelectedTicketId, message });
       setSupportReplyDraft('');
-      await loadSupportTickets();
+      await Promise.all([loadSupportTickets({ quiet: true }), loadSupportConversation(supportSelectedTicketId)]);
       notify('Сообщение отправлено.');
-    } catch (err) {
-      notify(err.message || 'Не удалось отправить сообщение.');
-    } finally {
-      setSupportSending(false);
-    }
+    } catch (err) { notify(err.message || 'Не удалось отправить сообщение.'); }
+    finally { setSupportSending(false); }
   };
 
   const replyAdminSupportTicket = async (event) => {
     event.preventDefault();
-    const message = supportAdminReplyDraft.trim();
+    const message = state.supportAdminReplyDraft.trim();
     if (!supportAdminSelectedId || message.length < 2 || supportAdminSending) return;
     setSupportAdminSending(true);
     try {
       await api('support_admin_reply', { ticket_id: supportAdminSelectedId, message });
       setSupportAdminReplyDraft('');
-      await loadAdmin();
+      await Promise.all([loadAdminSupportTickets({ quiet: true }), loadAdminSupportConversation(supportAdminSelectedId)]);
       notify('Ответ отправлен пользователю.');
-    } catch (err) {
-      notify(err.message || 'Не удалось отправить ответ.');
-    } finally {
-      setSupportAdminSending(false);
-    }
+    } catch (err) { notify(err.message || 'Не удалось отправить ответ.'); }
+    finally { setSupportAdminSending(false); }
   };
 
   useEffect(() => {
-    if (!initData) return;
-    const checkSupportUnread = async () => {
+    if (!initData) return undefined;
+    let active = true;
+    const check = async () => {
+      if (pollInFlight.current) return;
+      pollInFlight.current = true;
       try {
-        let tickets = await api('support_list') || [];
-        if (supportSelectedTicketId && tickets.some(ticket =>
-          Number(ticket.id) === Number(supportSelectedTicketId) && ticket.unread_for_user
-        )) {
-          await api('support_mark_read', { ticket_id: supportSelectedTicketId });
-          tickets = tickets.map(ticket =>
-            Number(ticket.id) === Number(supportSelectedTicketId)
-              ? { ...ticket, unread_for_user: false }
-              : ticket
-          );
+        const [userResult, staffResult] = await Promise.all([
+          api('support_list', { offset: 0 }),
+          isStaff ? api('support_admin_list', { offset: 0 }) : Promise.resolve(null),
+        ]);
+        if (!active) return;
+        const userRows = userResult?.tickets || [];
+        setSupportTickets(current => mergeTicketRows(current, userRows, false));
+        setSupportUnread(userRows.some(ticket => ticket.unread_for_user));
+        setSupportHasMore(Boolean(userResult?.has_more));
+        userOffset.current = userRows.length;
+        if (isStaff && staffResult) {
+          const staffRows = staffResult?.tickets || [];
+          setSupportAdminTickets(current => mergeTicketRows(current, staffRows, false));
+          setSupportAdminUnread(staffRows.some(ticket => ticket.unread_for_staff));
+          setSupportAdminHasMore(Boolean(staffResult?.has_more));
+          staffOffset.current = staffRows.length;
         }
-        setSupportTickets(tickets);
-        setSupportUnread(tickets.some(ticket => ticket.unread_for_user));
-        if (isStaff) {
-          let staffTickets = await api('support_admin_list') || [];
-          if (supportAdminSelectedId && staffTickets.some(ticket =>
-            Number(ticket.id) === Number(supportAdminSelectedId) && ticket.unread_for_staff
-          )) {
-            await api('support_admin_mark_read', { ticket_id: supportAdminSelectedId });
-            staffTickets = staffTickets.map(ticket =>
-              Number(ticket.id) === Number(supportAdminSelectedId)
-                ? { ...ticket, unread_for_staff: false }
-                : ticket
-            );
+        if (supportSelectedTicketId) {
+          const conversation = await api('support_conversation', { ticket_id: supportSelectedTicketId });
+          if (!active) return;
+          updateConversation(setSupportTickets, supportSelectedTicketId, conversation);
+          const latest = conversation?.messages?.at(-1);
+          if (latest?.created_at) {
+            await api('support_mark_read', { ticket_id: supportSelectedTicketId, read_through: latest.created_at });
+            if (!active) return;
+            setSupportTickets(current => current.map(ticket => Number(ticket.id) === Number(supportSelectedTicketId) ? { ...ticket, unread_for_user: false } : ticket));
+            setSupportUnread(userRows.some(ticket => Number(ticket.id) !== Number(supportSelectedTicketId) && ticket.unread_for_user));
           }
-          setSupportAdminTickets(staffTickets);
-          setSupportAdminUnread(staffTickets.some(ticket => ticket.unread_for_staff));
+        }
+        if (isStaff && supportAdminSelectedId) {
+          const conversation = await api('support_admin_conversation', { ticket_id: supportAdminSelectedId });
+          if (!active) return;
+          updateConversation(setSupportAdminTickets, supportAdminSelectedId, conversation);
+          const latest = conversation?.messages?.at(-1);
+          if (latest?.created_at) {
+            await api('support_admin_mark_read', { ticket_id: supportAdminSelectedId, read_through: latest.created_at });
+            if (!active) return;
+            setSupportAdminTickets(current => current.map(ticket => Number(ticket.id) === Number(supportAdminSelectedId) ? { ...ticket, unread_for_staff: false } : ticket));
+            setSupportAdminUnread(staffResult?.tickets?.some(ticket => Number(ticket.id) !== Number(supportAdminSelectedId) && ticket.unread_for_staff) || false);
+          }
         }
       } catch {
-        // Индикаторы обновятся при следующей проверке.
+        // Ошибки отдельного цикла не ломают следующий опрос.
+      } finally {
+        pollInFlight.current = false;
       }
     };
-    // В открытой переписке проверяем входящие сообщения чаще, чтобы unread и чат обновлялись почти сразу.
-    const pollInterval = supportSelectedTicketId || supportAdminSelectedId ? 5000 : 30000;
-    checkSupportUnread();
-    const timer = window.setInterval(checkSupportUnread, pollInterval);
-    return () => window.clearInterval(timer);
+    check();
+    const timer = window.setInterval(check, supportSelectedTicketId || supportAdminSelectedId ? 5000 : 30000);
+    return () => { active = false; window.clearInterval(timer); };
   }, [
     api, initData, isStaff, supportSelectedTicketId, supportAdminSelectedId,
-    setSupportTickets, setSupportUnread, setSupportAdminTickets, setSupportAdminUnread,
+    setSupportTickets, setSupportUnread, setSupportHasMore, setSupportAdminTickets,
+    setSupportAdminUnread, setSupportAdminHasMore,
   ]);
 
   return {
-    loadSupportTickets,
-    openSupportTicket,
-    openAdminSupportTicket,
-    setAdminSupportStatus,
-    createSupportTicket,
-    replySupportTicket,
-    replyAdminSupportTicket,
+    loadSupportTickets, loadAdminSupportTickets,
+    openSupportTicket, openAdminSupportTicket,
+    loadMoreSupportMessages, loadMoreAdminSupportMessages,
+    loadMoreSupportTickets: () => loadSupportTickets({ append: true }),
+    loadMoreAdminSupportTickets: () => loadAdminSupportTickets({ append: true }),
+    setAdminSupportStatus, createSupportTicket, replySupportTicket, replyAdminSupportTicket,
   };
 }
