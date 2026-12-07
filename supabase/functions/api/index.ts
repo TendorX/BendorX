@@ -742,6 +742,10 @@ Deno.serve(async (req: Request) => {
           throw new ApiError(403, "Недостаточно прав");
         }
 
+        if (error.code === "TX409") {
+          throw new ApiError(409, error.message || "Обращение уже изменилось.");
+        }
+
         if (error.code === "TX429") {
           throw new ApiError(
             429,
@@ -2710,42 +2714,40 @@ Deno.serve(async (req: Request) => {
         break;
       }
       case "support_list": {
-        const { data: tickets, error: ticketsError } = await db.from("support_tickets")
-          .select("id,user_tid,subject,category,status,created_at,updated_at,closed_at,user_read_at,staff_read_at")
-          .eq("user_tid", tid).order("updated_at", { ascending: false }).limit(50);
-        if (ticketsError) {
-          console.error("Support ticket list failed", ticketsError.code);
-          throw new ApiError(500, "Не удалось загрузить обращения.");
-        }
-        const ticketIds = (tickets ?? []).map((ticket: any) => Number(ticket.id));
-        if (!ticketIds.length) { data = []; break; }
-        const { data: messages, error: messagesError } = await db.from("support_messages")
+        const offset = Math.max(0, Math.min(100000, Number.isSafeInteger(Number(body.offset)) ? Number(body.offset) : 0));
+        data = await rpc("tx_support_user_list", { p_tid: tid, p_limit: 25, p_offset: offset });
+        break;
+      }
+
+      case "support_conversation": {
+        const ticketId = positiveInteger(body.ticket_id);
+        const beforeId = body.before_message_id ? positiveInteger(body.before_message_id) : null;
+        const { data: ticket, error: ticketError } = await db.from("support_tickets")
+          .select("id,user_tid").eq("id",ticketId).eq("user_tid",tid).maybeSingle();
+        if (ticketError || !ticket) throw new ApiError(404,"Обращение не найдено.");
+        let query = db.from("support_messages")
           .select("id,ticket_id,sender_tid,sender_role,body,created_at")
-          .in("ticket_id", ticketIds).order("created_at", { ascending: true });
-        if (messagesError) {
-          console.error("Support messages lookup failed", messagesError.code);
-          throw new ApiError(500, "Не удалось загрузить переписку.");
-        }
-        const senderIds = [...new Set([tid, ...(messages ?? []).map((message: any) => Number(message.sender_tid))])];
-        const { data: profiles, error: profilesError } = await db.from("profiles")
-          .select("tid,name,username").in("tid", senderIds);
-        if (profilesError) {
-          console.error("Support sender profile lookup failed", profilesError.code);
-          throw new ApiError(500, "Не удалось загрузить данные переписки.");
-        }
-        const profileMap = new Map((profiles ?? []).map((profile: any) => [Number(profile.tid), profile]));
-        data = (tickets ?? []).map((ticket: any) => {
-          const ticketMessages = (messages ?? []).filter((message: any) => Number(message.ticket_id) === Number(ticket.id));
-          const lastStaffMessage = [...ticketMessages].reverse().find((message: any) => message.sender_role === "staff");
-          return {
-          ...ticket,
-          unread_for_user: Boolean(lastStaffMessage && (!ticket.user_read_at || new Date(lastStaffMessage.created_at).getTime() > new Date(ticket.user_read_at).getTime())),
-          messages: ticketMessages.map((message: any) => {
-            const sender: any = profileMap.get(Number(message.sender_tid));
-            return { id: message.id, sender_role: message.sender_role, sender_name: sender?.name || (message.sender_role === "staff" ? "Поддержка Bendor-X" : "Вы"), sender_username: sender?.username || null, body: message.body, created_at: message.created_at };
+          .eq("ticket_id",ticketId).order("id",{ascending:false}).limit(51);
+        if (beforeId) query = query.lt("id",beforeId);
+        const { data: rows, error: messagesError } = await query;
+        if (messagesError) throw new ApiError(500,"Не удалось загрузить переписку.");
+        const hasMore = (rows || []).length > 50;
+        const page = (rows || []).slice(0,50);
+        const senderIds = [...new Set(page.map((m:any)=>Number(m.sender_tid)))];
+        const { data: profiles, error: profilesError } = senderIds.length
+          ? await db.from("profiles").select("tid,name,username,role").in("tid",senderIds)
+          : { data: [], error: null };
+        if (profilesError) throw new ApiError(500,"Не удалось загрузить авторов сообщений.");
+        const profileMap = new Map((profiles||[]).map((p:any)=>[Number(p.tid),p]));
+        data = {
+          messages: page.reverse().map((m:any)=>{
+            const sender:any = profileMap.get(Number(m.sender_tid));
+            return { id:m.id,sender_role:m.sender_role,sender_name:sender?.name || (m.sender_role==="staff"?"Поддержка Bendor-X":"Вы"),
+              sender_username:sender?.username || null,sender_staff_role:sender?.role || null,body:m.body,created_at:m.created_at };
           }),
+          has_more:hasMore,
+          next_before:hasMore ? Number(page[0]?.id) : null,
         };
-        });
         break;
       }
 
@@ -2785,287 +2787,122 @@ Deno.serve(async (req: Request) => {
       }
 
       case "support_create": {
-        const subject = cleanText(body.subject, 120);
-        const category = cleanText(body.category, 24).toLowerCase();
-        const message = cleanText(body.message, 4000);
-        const allowedCategories = new Set(["account", "community", "payments", "technical", "other"]);
-        if (subject.length < 4) throw new ApiError(400, "Тема обращения должна содержать не менее 4 символов.");
-        if (!allowedCategories.has(category)) throw new ApiError(400, "Выбери категорию обращения.");
-        if (message.length < 10) throw new ApiError(400, "Опиши проблему подробнее — минимум 10 символов.");
-        const { count: openCount, error: countError } = await db.from("support_tickets")
-          .select("id", { count: "exact", head: true }).eq("user_tid", tid).in("status", ["open", "in_progress", "waiting_user"]);
-        if (countError) throw new ApiError(500, "Не удалось проверить текущие обращения.");
-        if ((openCount || 0) >= 5) throw new ApiError(429, "У тебя уже есть 5 незакрытых обращений. Продолжи переписку в одном из них.");
-        const { data: ticket, error: ticketError } = await db.from("support_tickets")
-          .insert({ user_tid: tid, subject, category }).select("id,subject,category,status,created_at,updated_at").single();
-        if (ticketError || !ticket) {
-          console.error("Support ticket create failed", ticketError?.code);
-          throw new ApiError(500, "Не удалось создать обращение. Попробуй позже.");
-        }
-        const { data: firstMessage, error: messageError } = await db.from("support_messages")
-          .insert({ ticket_id: ticket.id, sender_tid: tid, sender_role: "user", body: message })
-          .select("id,ticket_id,sender_role,body,created_at").single();
-        if (messageError) {
-          await db.from("support_tickets").delete().eq("id", ticket.id).eq("user_tid", tid);
-          console.error("Support first message save failed", messageError.code);
-          throw new ApiError(500, "Не удалось сохранить сообщение. Попробуй ещё раз.");
-        }
-        const categoryLabels: Record<string, string> = {
-          account: "Аккаунт и вход", community: "Сообщества и публикации",
-          payments: "Оплата и продвижение", technical: "Техническая проблема", other: "Другое",
+        const subject = cleanText(body.subject,120);
+        const category = cleanText(body.category,24).toLowerCase();
+        const message = cleanText(body.message,4000);
+        const allowedCategories = new Set(["account","community","payments","technical","other"]);
+        if (subject.length < 4) throw new ApiError(400,"Тема обращения должна содержать не менее 4 символов.");
+        if (!allowedCategories.has(category)) throw new ApiError(400,"Выбери категорию обращения.");
+        if (message.length < 10) throw new ApiError(400,"Опиши проблему подробнее — минимум 10 символов.");
+        const created = await rpc("tx_support_create",{p_tid:tid,p_subject:subject,p_category:category,p_message:message});
+        const ticket = created?.ticket;
+        const firstMessage = created?.message;
+        if (!ticket?.id || !firstMessage?.id) throw new ApiError(500,"Не удалось создать обращение.");
+        const categoryLabels: Record<string,string> = {
+          account:"Аккаунт и вход",community:"Сообщества и публикации",
+          payments:"Оплата и продвижение",technical:"Техническая проблема",other:"Другое",
         };
-        const userLabel = [displayName, user.username ? "@" + cleanText(user.username, 32) : ""].filter(Boolean).join(" ");
-        await sendAdminReport("support_ticket_created", [
-          "🆘 Новое обращение в техподдержку Bendor-X",
-          "",
-          "Обращение №" + ticket.id,
-          "Тема: " + subject,
-          "Категория: " + categoryLabels[category],
-          "Пользователь: " + (userLabel || "Пользователь Telegram"),
-          "Telegram ID: " + tid,
-          "",
-          message,
-          "",
+        const userLabel = [displayName,user.username ? "@"+cleanText(user.username,32) : ""].filter(Boolean).join(" ");
+        await sendAdminReport("support_ticket_created",[
+          "🆘 Новое обращение в техподдержку Bendor-X","",
+          "Обращение №"+ticket.id,"Тема: "+subject,"Категория: "+categoryLabels[category],
+          "Пользователь: "+(userLabel || "Пользователь Telegram"),"Telegram ID: "+tid,"",message,"",
           "Открой панель управления Bendor-X → Техподдержка.",
         ].join("\n"));
-        data = { ...ticket, messages: [{ id: firstMessage.id, sender_role: "user", sender_name: displayName, body: firstMessage.body, created_at: firstMessage.created_at }] };
+        data = {...ticket,messages:[firstMessage],messages_has_more:false};
         break;
       }
 
       case "support_reply": {
         const ticketId = positiveInteger(body.ticket_id);
-        const message = cleanText(body.message, 4000);
-        if (message.length < 2) throw new ApiError(400, "Напиши сообщение.");
-        const { data: ticket, error: ticketError } = await db.from("support_tickets")
-          .select("id,status,updated_at").eq("id", ticketId).eq("user_tid", tid).maybeSingle();
-        if (ticketError || !ticket) throw new ApiError(404, "Обращение не найдено.");
-
-        // Пауза считается по последнему сообщению, а updated_at используется
-        // только как атомарный маркер, чтобы параллельные ответы не дублировали отчёт.
-        const { data: lastMessage, error: lastMessageError } = await db.from("support_messages")
-          .select("created_at").eq("ticket_id", ticketId)
-          .order("created_at", { ascending: false }).limit(1).maybeSingle();
-        if (lastMessageError) throw new ApiError(500, "Не удалось проверить историю переписки.");
-
-        const { data: saved, error: saveError } = await db.from("support_messages")
-          .insert({ ticket_id: ticketId, sender_tid: tid, sender_role: "user", body: message })
-          .select("id,created_at").single();
-        if (saveError) throw new ApiError(500, "Не удалось отправить сообщение.");
-
-        const shouldNotifyAfterPause = shouldNotifySupportCounterpart(lastMessage?.created_at);
-        const shouldReopen = ["waiting_user", "resolved", "closed"].includes(ticket.status);
-        let updateQuery = db.from("support_tickets").update({
-          updated_at: saved.created_at,
-          ...(shouldReopen ? { status: "open", closed_at: null } : {}),
-        }).eq("id", ticketId).eq("user_tid", tid);
-        updateQuery = ticket.updated_at
-          ? updateQuery.eq("updated_at", ticket.updated_at)
-          : updateQuery.is("updated_at", null);
-        const { data: activityClaim, error: updateError } = await updateQuery.select("id").maybeSingle();
-        if (updateError) throw new ApiError(500, "Сообщение отправлено, но обращение не обновилось.");
-
-        // Только запрос, который атомарно обновил маркер активности, может уведомить staff.
-        const shouldNotifyStaff = Boolean(activityClaim) && shouldNotifyAfterPause;
-        if (shouldNotifyStaff) {
-          await sendAdminReport("support_user_reply", [
-            "🔔 Пользователь возобновил переписку в обращении",
-            "",
-            "Обращение №" + ticketId,
-            "Это продолжение переписки, не новое обращение.",
-            "Пользователь: " + displayName + (user.username ? " @" + cleanText(user.username, 32) : ""),
-            "Telegram ID: " + tid,
-            "",
-            message,
+        const message = cleanText(body.message,4000);
+        if (message.length < 2) throw new ApiError(400,"Напиши сообщение.");
+        data = await rpc("tx_support_user_reply",{p_tid:tid,p_ticket_id:ticketId,p_message:message});
+        if (data?.should_notify_staff) {
+          await sendAdminReport("support_user_reply",[
+            "🔔 Пользователь возобновил переписку в обращении","",
+            "Обращение №"+ticketId,"Это продолжение переписки, не новое обращение.",
+            "Пользователь: "+displayName+(user.username?" @"+cleanText(user.username,32):""),
+            "Telegram ID: "+tid,"",message,
           ].join("\n"));
         }
-        data = {
-          id: saved.id,
-          created_at: saved.created_at,
-          status: activityClaim && shouldReopen ? "open" : ticket.status,
-        };
         break;
       }
 
       case "support_admin_list": {
-        const { data: actor, error: actorError } = await db.from("profiles").select("role,banned").eq("tid", tid).maybeSingle();
-        if (actorError || !actor || actor.banned || !["master_admin", "admin", "moderator", "analyst"].includes(actor.role)) {
-          throw new ApiError(403, "Недостаточно прав.");
-        }
-        const { data: tickets, error: ticketsError } = await db.from("support_tickets")
-          .select("id,user_tid,subject,category,status,created_at,updated_at,closed_at,user_read_at,staff_read_at")
-          .order("updated_at", { ascending: false }).limit(100);
-        if (ticketsError) {
-          console.error("Support admin list failed", ticketsError.code);
-          throw new ApiError(500, "Не удалось загрузить обращения.");
-        }
-        const ticketIds = (tickets ?? []).map((ticket: any) => Number(ticket.id));
-        const userIds = [...new Set((tickets ?? []).map((ticket: any) => Number(ticket.user_tid)))];
-        if (!ticketIds.length) { data = []; break; }
-        const [{ data: messages, error: messagesError }, { data: profiles, error: profilesError }] = await Promise.all([
-          db.from("support_messages").select("id,ticket_id,sender_tid,sender_role,body,created_at")
-            .in("ticket_id", ticketIds).order("created_at", { ascending: true }),
-          db.from("profiles").select("tid,name,username,photo_url").in("tid", userIds),
-        ]);
-        if (messagesError || profilesError) {
-          console.error("Support admin detail lookup failed", messagesError?.code || profilesError?.code);
-          throw new ApiError(500, "Не удалось загрузить переписку обращений.");
-        }
-        const profileMap = new Map((profiles ?? []).map((profile: any) => [Number(profile.tid), profile]));
-        data = (tickets ?? []).map((ticket: any) => {
-          const owner: any = profileMap.get(Number(ticket.user_tid));
-          const ticketMessages = (messages ?? []).filter((message: any) => Number(message.ticket_id) === Number(ticket.id));
-          const lastUserMessage = [...ticketMessages].reverse().find((message: any) => message.sender_role === "user");
-          return {
-            ...ticket,
-            unread_for_staff: Boolean(lastUserMessage && (!ticket.staff_read_at || new Date(lastUserMessage.created_at).getTime() > new Date(ticket.staff_read_at).getTime())),
-            user_name: owner?.name || "Пользователь Telegram",
-            user_username: owner?.username || null,
-            messages: ticketMessages.map((message: any) => ({
-              id: message.id, sender_role: message.sender_role,
-              sender_name: message.sender_role === "staff" ? "Поддержка Bendor-X" : (owner?.name || "Пользователь Telegram"),
-              body: message.body, created_at: message.created_at,
-            })),
-          };
-        });
+        const offset = Math.max(0,Math.min(100000,Number.isSafeInteger(Number(body.offset))?Number(body.offset):0));
+        data = await rpc("tx_support_admin_list",{p_tid:tid,p_limit:25,p_offset:offset});
+        break;
+      }
+
+      case "support_admin_conversation": {
+        const actor = await rpc("tx_support_admin_list",{p_tid:tid,p_limit:1,p_offset:0});
+        void actor;
+        const ticketId = positiveInteger(body.ticket_id);
+        const beforeId = body.before_message_id ? positiveInteger(body.before_message_id) : null;
+        const { data: ticket,error: ticketError } = await db.from("support_tickets").select("id")
+          .eq("id",ticketId).maybeSingle();
+        if (ticketError || !ticket) throw new ApiError(404,"Обращение не найдено.");
+        let query = db.from("support_messages").select("id,ticket_id,sender_tid,sender_role,body,created_at")
+          .eq("ticket_id",ticketId).order("id",{ascending:false}).limit(51);
+        if (beforeId) query=query.lt("id",beforeId);
+        const { data: rows,error: messagesError }=await query;
+        if (messagesError) throw new ApiError(500,"Не удалось загрузить переписку.");
+        const hasMore=(rows||[]).length>50;
+        const page=(rows||[]).slice(0,50);
+        const senderIds=[...new Set(page.map((m:any)=>Number(m.sender_tid)))];
+        const { data: profiles,error: profilesError }=senderIds.length
+          ? await db.from("profiles").select("tid,name,username,role").in("tid",senderIds)
+          : {data:[],error:null};
+        if(profilesError) throw new ApiError(500,"Не удалось загрузить авторов сообщений.");
+        const profileMap=new Map((profiles||[]).map((p:any)=>[Number(p.tid),p]));
+        data={messages:page.reverse().map((m:any)=>{
+          const sender:any=profileMap.get(Number(m.sender_tid));
+          return {id:m.id,sender_role:m.sender_role,sender_name:sender?.name || (m.sender_role==="staff"?"Поддержка Bendor-X":"Пользователь Telegram"),
+            sender_username:sender?.username || null,sender_staff_role:sender?.role || null,body:m.body,created_at:m.created_at};
+        }),has_more:hasMore,next_before:hasMore?Number(page[0]?.id):null};
         break;
       }
 
       case "support_admin_reply": {
-        const { data: actor, error: actorError } = await db.from("profiles").select("role,banned").eq("tid", tid).maybeSingle();
-        if (actorError || !actor || actor.banned || !["master_admin", "admin", "moderator"].includes(actor.role)) {
-          throw new ApiError(403, "Недостаточно прав.");
-        }
-        const ticketId = positiveInteger(body.ticket_id);
-        const message = cleanText(body.message, 4000);
-        if (message.length < 2) throw new ApiError(400, "Напиши ответ.");
-        const { data: ticket, error: ticketError } = await db.from("support_tickets")
-          .select("id,user_tid,status,updated_at").eq("id", ticketId).maybeSingle();
-        if (ticketError || !ticket) throw new ApiError(404, "Обращение не найдено.");
-        if (ticket.status !== "in_progress") {
-          throw new ApiError(409, "Сначала нажми «В работу», чтобы ответить пользователю.");
-        }
-
-        // Тот же пятиминутный интервал действует и для ответов поддержки.
-        const { data: lastMessage, error: lastMessageError } = await db.from("support_messages")
-          .select("created_at").eq("ticket_id", ticketId)
-          .order("created_at", { ascending: false }).limit(1).maybeSingle();
-        if (lastMessageError) throw new ApiError(500, "Не удалось проверить историю переписки.");
-
-        const { data: saved, error: saveError } = await db.from("support_messages")
-          .insert({ ticket_id: ticketId, sender_tid: tid, sender_role: "staff", body: message })
-          .select("id,created_at").single();
-        if (saveError) throw new ApiError(500, "Не удалось отправить ответ.");
-
-        const shouldNotifyAfterPause = shouldNotifySupportCounterpart(lastMessage?.created_at);
-        const shouldReopen = ["resolved", "closed"].includes(ticket.status);
-        let updateQuery = db.from("support_tickets").update({
-          updated_at: saved.created_at,
-          ...(shouldReopen ? { status: "open", closed_at: null } : {}),
-        }).eq("id", ticketId);
-        updateQuery = ticket.updated_at
-          ? updateQuery.eq("updated_at", ticket.updated_at)
-          : updateQuery.is("updated_at", null);
-        const { data: activityClaim, error: updateError } = await updateQuery.select("id").maybeSingle();
-        if (updateError) throw new ApiError(500, "Ответ отправлен, но обращение не обновилось.");
-
-        // Уведомление пользователю создаём только после паузы и только один раз
-        // на конкурентную группу сообщений. Используется существующий центр уведомлений.
-        const shouldNotifyUser = Boolean(activityClaim) && shouldNotifyAfterPause;
-        if (shouldNotifyUser) {
-          const { error: notificationError } = await db.from("notifications").insert({
-            tid: Number(ticket.user_tid),
-            title: "Ответ техподдержки",
-            body: "В обращении №" + ticketId + " появился новый ответ. Открой техподдержку, чтобы продолжить переписку.",
-          });
-          if (notificationError) console.warn("Support reply notification failed", notificationError.code);
-        }
-        data = {
-          id: saved.id,
-          created_at: saved.created_at,
-          status: activityClaim && shouldReopen ? "open" : ticket.status,
-        };
+        const ticketId=positiveInteger(body.ticket_id);
+        const message=cleanText(body.message,4000);
+        if(message.length<2) throw new ApiError(400,"Напиши ответ.");
+        data=await rpc("tx_support_admin_reply",{p_tid:tid,p_ticket_id:ticketId,p_message:message});
         break;
       }
 
       case "support_mark_read": {
-        const ticketId = positiveInteger(body.ticket_id);
-        const now = new Date().toISOString();
-        const { data: ticket, error: ticketError } = await db.from("support_tickets").select("id").eq("id", ticketId).eq("user_tid", tid).maybeSingle();
-        if (ticketError || !ticket) throw new ApiError(404, "Обращение не найдено.");
-        const { error: updateError } = await db.from("support_tickets").update({ user_read_at: now }).eq("id", ticketId).eq("user_tid", tid);
-        if (updateError) throw new ApiError(500, "Не удалось отметить сообщения прочитанными.");
-        data = { id: ticketId, read_at: now };
+        const ticketId=positiveInteger(body.ticket_id);
+        const readThrough=String(body.read_through || "");
+        if(!readThrough || !Number.isFinite(Date.parse(readThrough))) throw new ApiError(400,"Не удалось определить прочитанные сообщения.");
+        data=await rpc("tx_support_user_mark_read",{p_tid:tid,p_ticket_id:ticketId,p_read_through:readThrough});
         break;
       }
 
       case "support_admin_mark_read": {
-        const { data: actor, error: actorError } = await db.from("profiles").select("role,banned").eq("tid", tid).maybeSingle();
-        if (actorError || !actor || actor.banned || !["master_admin", "admin", "moderator", "analyst"].includes(actor.role)) throw new ApiError(403, "Недостаточно прав.");
-        const ticketId = positiveInteger(body.ticket_id);
-        const now = new Date().toISOString();
-        const { data: ticket, error: ticketError } = await db.from("support_tickets").select("id").eq("id", ticketId).maybeSingle();
-        if (ticketError || !ticket) throw new ApiError(404, "Обращение не найдено.");
-        const { error: updateError } = await db.from("support_tickets").update({ staff_read_at: now }).eq("id", ticketId);
-        if (updateError) throw new ApiError(500, "Не удалось отметить сообщения прочитанными.");
-        data = { id: ticketId, read_at: now };
+        const ticketId=positiveInteger(body.ticket_id);
+        const readThrough=String(body.read_through || "");
+        if(!readThrough || !Number.isFinite(Date.parse(readThrough))) throw new ApiError(400,"Не удалось определить прочитанные сообщения.");
+        data=await rpc("tx_support_staff_mark_read",{p_tid:tid,p_ticket_id:ticketId,p_read_through:readThrough});
         break;
       }
 
       case "support_admin_status": {
-        const { data: actor, error: actorError } = await db.from("profiles").select("role,banned").eq("tid", tid).maybeSingle();
-        if (actorError || !actor || actor.banned || !["master_admin", "admin", "moderator"].includes(actor.role)) {
-          throw new ApiError(403, "Недостаточно прав.");
-        }
-        const ticketId = positiveInteger(body.ticket_id);
-        const status = cleanText(body.status, 24).toLowerCase();
-        const allowedStatuses = new Set(["open", "in_progress", "waiting_user", "resolved", "closed"]);
-        if (!allowedStatuses.has(status)) throw new ApiError(400, "Некорректный статус обращения.");
-        const { data: ticket, error: ticketError } = await db.from("support_tickets")
-          .select("id,user_tid,status").eq("id", ticketId).maybeSingle();
-        if (ticketError || !ticket) throw new ApiError(404, "Обращение не найдено.");
-
-        // Не повторяем системные события при повторном нажатии на уже установленный статус.
-        let statusChanged = ticket.status !== status;
-        if (statusChanged) {
-          const now = new Date().toISOString();
-          const { data: updatedTicket, error: updateError } = await db.from("support_tickets").update({
-            status, updated_at: now, closed_at: ["resolved", "closed"].includes(status) ? now : null,
-          }).eq("id", ticketId).eq("status", ticket.status).select("id").maybeSingle();
-          if (updateError) throw new ApiError(500, "Не удалось изменить статус обращения.");
-          if (!updatedTicket) {
-            const { data: latestTicket, error: latestError } = await db.from("support_tickets")
-              .select("status").eq("id", ticketId).maybeSingle();
-            if (latestError || latestTicket?.status !== status) {
-              throw new ApiError(409, "Обращение одновременно изменилось. Обнови список и попробуй ещё раз.");
-            }
-            // Другой сотрудник уже выполнил этот переход — не отправляем второй отчёт.
-            statusChanged = false;
-          }
-        }
-
-        // В закрытый чат модерации отправляем отдельное событие только при реальном взятии обращения в работу.
-        if (status === "in_progress" && statusChanged) {
-          const actorLabel = await getAdminActorLabel();
-          const actionLabel = ["resolved", "closed"].includes(ticket.status)
-            ? "вернул обращение в работу"
-            : "взял обращение в работу";
-          await sendAdminReport("support_ticket_taken", [
-            "🛠 Обращение №" + ticketId + " — " + actionLabel,
-            "",
-            "Сотрудник: " + actorLabel.role + " " + actorLabel.label,
-            "Telegram ID: " + tid,
-            "Время: " + new Date().toLocaleString("ru-RU", { timeZone: "Europe/Moscow" }) + " МСК",
+        const ticketId=positiveInteger(body.ticket_id);
+        const status=cleanText(body.status,24).toLowerCase();
+        const allowedStatuses=new Set(["open","in_progress","waiting_user","resolved","closed"]);
+        if(!allowedStatuses.has(status)) throw new ApiError(400,"Некорректный статус обращения.");
+        data=await rpc("tx_support_admin_status",{p_tid:tid,p_ticket_id:ticketId,p_status:status});
+        if(data?.status_changed && status==="in_progress"){
+          const actionLabel=["resolved","closed"].includes(data.previous_status)?"вернул обращение в работу":"взял обращение в работу";
+          await sendAdminReport("support_ticket_taken",[
+            "🛠 Обращение №"+ticketId+" — "+actionLabel,"",
+            "Сотрудник: "+(data.actor_role || "сотрудник")+" "+(data.actor_name || displayName),
+            "Telegram ID: "+tid,
+            "Время: "+new Date().toLocaleString("ru-RU",{timeZone:"Europe/Moscow"})+" МСК",
           ].join("\n"));
         }
-
-        if (statusChanged && ["resolved", "closed"].includes(status)) {
-          const { error: noteError } = await db.from("notifications").insert({
-            tid: Number(ticket.user_tid), title: "Обращение закрыто",
-            body: "Обращение №" + ticketId + " отмечено как решённое. Если вопрос остался, открой его и напиши нам снова.",
-          });
-          if (noteError) console.warn("Support status notification failed", noteError.code);
-        }
-        data = { id: ticketId, status, status_changed: statusChanged };
         break;
       }
 
