@@ -4,7 +4,9 @@ import { useState } from 'react';
 export default function useSupportState() {
   const [supportTickets, setSupportTickets] = useState([]);
   const [supportUnread, setSupportUnread] = useState(false);
+  const [supportHasMore, setSupportHasMore] = useState(false);
   const [supportAdminUnread, setSupportAdminUnread] = useState(false);
+  const [supportAdminHasMore, setSupportAdminHasMore] = useState(false);
   const [supportLoading, setSupportLoading] = useState(false);
   const [supportCreateOpen, setSupportCreateOpen] = useState(false);
   const [supportSubject, setSupportSubject] = useState('');
@@ -21,22 +23,15 @@ export default function useSupportState() {
   const [supportAdminSending, setSupportAdminSending] = useState(false);
 
   return {
-    supportTickets, setSupportTickets,
-    supportUnread, setSupportUnread,
-    supportAdminUnread, setSupportAdminUnread,
-    supportLoading, setSupportLoading,
-    supportCreateOpen, setSupportCreateOpen,
-    supportSubject, setSupportSubject,
-    supportCategory, setSupportCategory,
-    supportMessage, setSupportMessage,
-    supportReplyDraft, setSupportReplyDraft,
-    supportSelectedTicketId, setSupportSelectedTicketId,
-    supportSending, setSupportSending,
-    supportAdminTickets, setSupportAdminTickets,
-    supportAdminSelectedId, setSupportAdminSelectedId,
-    supportAdminOpen, setSupportAdminOpen,
-    supportAdminView, setSupportAdminView,
-    supportAdminReplyDraft, setSupportAdminReplyDraft,
-    supportAdminSending, setSupportAdminSending,
+    supportTickets, setSupportTickets, supportUnread, setSupportUnread,
+    supportHasMore, setSupportHasMore, supportAdminUnread, setSupportAdminUnread,
+    supportAdminHasMore, setSupportAdminHasMore,
+    supportLoading, setSupportLoading, supportCreateOpen, setSupportCreateOpen,
+    supportSubject, setSupportSubject, supportCategory, setSupportCategory,
+    supportMessage, setSupportMessage, supportReplyDraft, setSupportReplyDraft,
+    supportSelectedTicketId, setSupportSelectedTicketId, supportSending, setSupportSending,
+    supportAdminTickets, setSupportAdminTickets, supportAdminSelectedId, setSupportAdminSelectedId,
+    supportAdminOpen, setSupportAdminOpen, supportAdminView, setSupportAdminView,
+    supportAdminReplyDraft, setSupportAdminReplyDraft, supportAdminSending, setSupportAdminSending,
   };
 }
