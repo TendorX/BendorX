@@ -47,6 +47,22 @@ test('staff replies notify the user through the existing notification center onl
   assert.doesNotMatch(replyCase, /status:\s*"waiting_user"/);
 });
 
+test('staff can reply only after a ticket is taken into work, and access is shared across staff', async () => {
+  const api = await apiText();
+  const start = api.indexOf('case "support_admin_reply":');
+  const end = api.indexOf('case "support_mark_read":', start);
+  assert.ok(start >= 0 && end > start, 'support admin reply API case must exist');
+  const replyCase = api.slice(start, end);
+  assert.match(replyCase, /ticket\.status !== "in_progress"/);
+  assert.match(replyCase, /Сначала нажми «В работу», чтобы ответить пользователю/);
+  assert.match(replyCase, /\["master_admin", "admin", "moderator"\]\.includes\(actor\.role\)/);
+
+  const modal = await readFile(new URL('../src/components/SupportAdminModal.jsx', import.meta.url), 'utf8');
+  assert.match(modal, /ticket\.status === 'in_progress'/);
+  assert.match(modal, /отвечать могут все сотрудники поддержки/);
+  assert.match(modal, /ticket\.status !== 'in_progress'/);
+});
+
 test('creating a support ticket still sends the one initial moderation notification', async () => {
   const api = await apiText();
   const start = api.indexOf('case "support_create":');
