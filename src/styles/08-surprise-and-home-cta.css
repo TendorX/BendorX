@@ -1,0 +1,183 @@
+/* Surprise me: horizontal CS-style community roulette */
+.surprise-section{margin:0 0 22px}
+.surprise-button{width:100%;display:flex;align-items:center;gap:13px;padding:14px 16px;border:1px solid #8b7cff66;border-radius:16px;background:linear-gradient(110deg,#292342 0%,#202333 55%,#17283a 100%);color:#f4f2ff;text-align:left;box-shadow:0 8px 24px #080a1680;transition:transform .18s,border-color .18s}
+.surprise-button:active{transform:scale(.985)}
+.surprise-button:disabled{opacity:.9;cursor:default}
+.surprise-icon{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:13px;background:#8b7cff25;color:#c3baff}
+.surprise-button>span:nth-child(2){display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.surprise-button b{font-size:14px}
+.surprise-button small{font-size:10px;color:#a9adbd}
+.surprise-arrow{color:#c0b5ff;font-size:22px;text-shadow:0 0 13px #9c8cff88}
+.surprise-roulette{position:relative;margin-top:11px;padding:12px 0 9px;border:1px solid #8b7cff66;border-radius:16px;background:linear-gradient(110deg,#171923,#1c1c2b 55%,#172333);overflow:hidden;box-shadow:inset 0 0 24px #8b7cff12}
+.surprise-roulette-window{width:100%;overflow:hidden}
+.surprise-roulette-track{display:flex;align-items:stretch;gap:10px;width:max-content;transform:translateX(0);transition:transform 4.3s cubic-bezier(.06,.78,.08,1);will-change:transform}
+.surprise-reel-item{width:104px;min-width:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:9px 7px;border:1px solid #ffffff13;border-radius:12px;background:linear-gradient(150deg,#292b39,#1b1e29);color:#f2f0ff;box-sizing:border-box}
+.surprise-reel-item img,.surprise-reel-item .surprise-avatar-fallback{width:43px;height:43px;border-radius:11px;object-fit:cover;flex:none}
+.surprise-reel-item .surprise-avatar-fallback{display:grid;place-items:center;background:#393452;color:#c6bcff;font-size:18px;font-weight:800}
+.surprise-reel-item b{display:block;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-size:10px}
+.surprise-reel-item small{display:block;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;color:#969cac;font-size:9px}
+.surprise-roulette.rolling .surprise-reel-item{filter:saturate(.82)}
+.surprise-roulette.revealed .surprise-reel-item.winner{border-color:#b8a7ff;background:linear-gradient(145deg,#393052,#25263a);box-shadow:0 0 20px #9a83ff55, inset 0 0 14px #9a83ff20;transform:scale(1.04)}
+.surprise-roulette-marker{position:absolute;z-index:2;top:5px;bottom:27px;left:50%;width:3px;border-radius:4px;background:#c7baff;box-shadow:0 0 9px #b29cff,0 0 18px #8b7cff;transform:translateX(-50%);pointer-events:none}
+.surprise-roulette-marker:before,.surprise-roulette-marker:after{content:"";position:absolute;left:50%;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;transform:translateX(-50%)}
+.surprise-roulette-marker:before{top:0;border-top:9px solid #c7baff}
+.surprise-roulette-marker:after{bottom:0;border-bottom:9px solid #c7baff}
+.surprise-roulette-caption{margin-top:8px;text-align:center;color:#a9adbd;font-size:10px;letter-spacing:.03em}
+.surprise-roulette.revealed .surprise-roulette-caption{color:#c7baff}
+@media(max-width:600px){.surprise-section{margin-bottom:18px}.surprise-button{padding:12px 13px}.surprise-button b{font-size:13px}.surprise-roulette{padding-top:10px}.surprise-reel-item{width:104px;min-width:104px}}
+
+
+/* Bendor-X home: visually separate the discovery action from the ad banner. */
+.surprise-section{
+  position:relative;
+  isolation:isolate;
+  margin:28px 0 30px;
+  padding:15px;
+  overflow:hidden;
+  border:1px solid rgba(151,128,255,.34);
+  border-radius:21px;
+  background:
+    radial-gradient(ellipse at 92% 0%,rgba(133,101,255,.18),transparent 46%),
+    linear-gradient(145deg,#171923 0%,#11151e 58%,#171729 100%);
+  box-shadow:0 13px 30px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.045);
+}
+.surprise-section:before{
+  content:"ТВОЁ СЛЕДУЮЩЕЕ ОТКРЫТИЕ";
+  display:block;
+  margin:0 2px 11px;
+  color:#aaa0e9;
+  font-size:9px;
+  font-weight:800;
+  letter-spacing:.16em;
+}
+.surprise-section:after{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  top:-42px;
+  right:-28px;
+  width:132px;
+  height:132px;
+  border:1px solid rgba(157,133,255,.12);
+  border-radius:50%;
+  box-shadow:0 0 0 15px rgba(157,133,255,.025),0 0 0 31px rgba(157,133,255,.018);
+  pointer-events:none;
+}
+.surprise-button{
+  position:relative;
+  z-index:1;
+  min-height:66px;
+  padding:12px 14px;
+  border:1px solid rgba(177,158,255,.72);
+  border-radius:15px;
+  background:linear-gradient(105deg,#7256dc 0%,#5944b7 48%,#3c4d91 100%);
+  color:#fff;
+  box-shadow:0 7px 20px rgba(87,65,180,.32),inset 0 1px 0 rgba(255,255,255,.22);
+}
+.surprise-button:hover{
+  border-color:rgba(215,205,255,.95);
+  filter:brightness(1.08);
+}
+.surprise-button b{font-size:15px;letter-spacing:.01em}
+.surprise-button small{color:rgba(245,242,255,.78);font-size:10px}
+.surprise-icon{
+  width:43px;
+  height:43px;
+  border:1px solid rgba(255,255,255,.24);
+  border-radius:13px;
+  background:rgba(20,14,54,.24);
+  color:#fff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 18px rgba(155,125,255,.16);
+}
+.surprise-icon svg{filter:drop-shadow(0 0 7px rgba(222,211,255,.48));transform:rotate(-9deg)}
+.surprise-arrow{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:0 0 78px;width:78px;height:68px;margin-left:2px;color:#c7b4ff;filter:drop-shadow(0 0 10px rgba(160,132,255,.38));transform:translateX(-7px)}
+.surprise-arrow svg{display:block;width:78px;height:78px;overflow:visible}
+.surprise-ripple{fill:none;stroke:#c6b0ff;stroke-width:1.8;transform-box:fill-box;transform-origin:center;opacity:0;animation:surprise-water-wave 3.2s cubic-bezier(.2,.55,.35,1) infinite}
+.surprise-ripple.ripple-two{animation-delay:1.05s}
+.surprise-ripple.ripple-three{animation-delay:2.1s}
+@keyframes surprise-water-wave{0%{opacity:0;transform:scale(.42)}18%{opacity:.82}70%{opacity:.3}100%{opacity:0;transform:scale(2.65)}}
+.surprise-roulette{
+  z-index:1;
+  border-color:rgba(177,158,255,.38);
+  background:linear-gradient(110deg,#11131d,#1b1a2b 55%,#172333);
+}
+@media(max-width:600px){
+  .surprise-section{margin:24px 0 26px;padding:12px;border-radius:18px}
+  .surprise-section:before{margin:0 2px 9px;font-size:8px}
+  .surprise-button{min-height:62px;padding:11px 12px}
+  .surprise-button b{font-size:14px}
+}
+
+
+/* Surprise me: balanced, centered composition inside the discovery frame. */
+.surprise-section{
+  padding:17px;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(133,101,255,.16),transparent 58%),
+    linear-gradient(145deg,#171923 0%,#11151e 58%,#171729 100%);
+}
+.surprise-section:before{
+  margin:0 0 13px;
+  text-align:center;
+  letter-spacing:.18em;
+}
+.surprise-button{
+  display:grid;
+  grid-template-columns:58px minmax(0,1fr) 58px;
+  align-items:center;
+  justify-items:center;
+  gap:9px;
+  min-height:82px;
+  padding:13px 12px;
+  text-align:center;
+}
+.surprise-button>span:nth-child(2){
+  width:100%;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  text-align:center;
+}
+.surprise-button b{font-size:16px}
+.surprise-button small{font-size:11px;line-height:1.35}
+.surprise-icon{
+  width:52px;
+  height:52px;
+  border-radius:16px;
+}
+.surprise-icon svg{width:29px;height:29px}
+.surprise-arrow{
+  flex:0 0 58px;
+  width:58px;
+  height:58px;
+  margin:0;
+  transform:none;
+}
+.surprise-arrow svg{
+  width:76px;
+  height:76px;
+}
+@media(max-width:600px){
+  .surprise-section{padding:14px}
+  .surprise-section:before{margin:0 0 11px;font-size:8px}
+  .surprise-button{
+    grid-template-columns:52px minmax(0,1fr) 52px;
+    min-height:76px;
+    gap:6px;
+    padding:10px 8px;
+  }
+  .surprise-icon{width:48px;height:48px}
+  .surprise-arrow{flex-basis:52px;width:52px;height:52px}
+  .surprise-arrow svg{width:70px;height:70px}
+  .surprise-button b{font-size:15px}
+  .surprise-button small{font-size:10px}
+}
+
+
+
+/* Главная: переключение между каналами/чатами и ботами */
+.home-kind-switch{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:20px 0 16px}
+.home-kind-switch button{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:47px;padding:10px 8px;border:1px solid rgba(255,255,255,.12);border-radius:13px;background:rgba(255,255,255,.035);color:#aeb6c5;font-size:13px;font-weight:800;transition:background .18s,border-color .18s,color .18s}
+.home-kind-switch button.active{border-color:rgba(255,205,74,.58);background:linear-gradient(135deg,rgba(255,204,74,.17),rgba(255,204,74,.07));color:#ffdc7a;box-shadow:0 5px 18px rgba(255,190,45,.08)}
+.home-kind-switch svg{flex:0 0 auto}
+@media(max-width:380px){.home-kind-switch button{font-size:12px;gap:6px;padding:9px 5px}}
