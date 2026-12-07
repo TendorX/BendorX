@@ -524,7 +524,7 @@ export default function App() {
     loadMoreSupportTickets, loadMoreAdminSupportTickets, loadMoreSupportMessages, loadMoreAdminSupportMessages,
     setAdminSupportStatus, createSupportTicket, replySupportTicket,
     replyAdminSupportTicket,
-  } = useSupportActions({ api, notify, initData, isStaff, loadAdmin, state: supportState });
+  } = useSupportActions({ api, notify, initData, isStaff, state: supportState });
 
 
 
