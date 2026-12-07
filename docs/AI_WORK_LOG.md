@@ -528,3 +528,19 @@ UI и параметры не менялись; цель проверки — у
 - Обновить `ARCHITECTURE.md` и этот журнал с commit SHA и CI run. После завершения остановиться для ручной проверки пользователя в Telegram Mini App.
 - Push в `main` запускает настроенную Pages-публикацию; отдельно проверить фактический результат workflow.
 
+
+
+### Реализация этапа 5 — выделение управления административными баннерами
+
+- Статус: функциональный код перенесён в feature-модуль; regression tests и production CI ожидают проверки.
+- Добавлен `src/features/promotions/usePromotionAdminManagement.js`: он владеет состоянием административной формы/экрана/выбранного размещения и действиями `promotion_admin_create`, `promotion_admin_update`, `promotion_remove`.
+- `src/App.jsx` подключает новый hook; прежние 13 локальных state-полей административного управления, inline `removePromotion` и wiring через action factory удалены. Список и его загрузчик продолжают использовать отдельный hook этапа 4.
+- Удалён прежний `src/utils/promotionAdminActions.js`; его обязанности теперь находятся в feature hook.
+- UI-компоненты `PromotionComposer`, `PromotionSlots`, `PromotionDetail`, `PromotionConfirmDialog` не менялись. Их props и поведение сохранены.
+- Пользовательские покупка Stars, Telegram invoice, публичная карусель, общий слот allocator, SQL, Edge Function, API payloads, RLS и production data не менялись.
+- Обновлены `tests/promotion-admin-data.test.js` и `tests/promotion-slot-allocation.test.js`: проверки теперь направлены на feature hook и по-прежнему фиксируют неизменность контрактов admin create и user purchase.
+- Обновлён `ARCHITECTURE.md`: административное управление указано в `src/features/promotions/usePromotionAdminManagement.js`; старый util удалён из карты.
+- Коммиты реализации: hook `934292dc4df477d803fbedbdda57d423d70eb52d`; подключение App `8c55b9b605b7ba501bb2b13fb80ab133c371d279`; тесты `2adf4bd20c9f1d2a1892b1f76b2e9bf935235b82`, `f1cdb9087742a56cf4af45f9c20ed7dd262eb26e`; удаление старого util `d1fd0473cbac32b24d17e7eab1178709c09c20c8`; карта архитектуры `38a82cfb240bdd6bc6256f2d421a1ff4cd8fb4ca`.
+- GitHub Actions run `47835003276` (#952) запущен от commit `38a82cfb240bdd6bc6256f2d421a1ff4cd8fb4ca`; на момент записи ожидает выполнения. Не считать тесты/build/Pages успешными до получения финального статуса.
+- Следующий шаг после зелёного CI: ручная проверка в Telegram Mini App — открыть панель управления баннерами, добавить баннер, открыть его карточку, изменить срок, снять баннер и убедиться, что счётчик/карусель обновляются. После этой проверки остановиться.
+
