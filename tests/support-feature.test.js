@@ -87,12 +87,22 @@ test('user and staff support conversations scroll to the latest message', async 
   ]);
 
   assert.match(page, /useRef\(null\)/);
-  assert.match(page, /lastElementChild;\s*if \(lastMessage\) lastMessage\.scrollIntoView\(\{ behavior: 'smooth', block: 'end' \}\)/);
+  assert.match(page, /lastElementChild;\\s*if \\(lastMessage\\) conversationRef\\.current\\?\\.scrollTo\\(\\{ top: conversationRef\\.current\\.scrollHeight, behavior: 'smooth' \\}\\)/);
   assert.match(page, /supportSelectedTicketId, messageCount/);
+  assert.match(page, /support-screen-chat/);
+  assert.match(page, /support-page-chat/);
   assert.match(page, /className="support-conversation" ref=\{conversationRef\}/);
 
   assert.match(modal, /useRef\(null\)/);
   assert.match(modal, /lastElementChild;[\s\S]*?lastMessage\.scrollIntoView\(\{ behavior: 'smooth', block: 'end' \}\)/);
   assert.match(modal, /\[open, selectedId, messageCount\]/);
   assert.match(modal, /support-admin-conversation" ref=\{conversationRef\}/);
+});
+
+
+test('mobile user support chat keeps the composer above bottom navigation', async () => {
+  const css = await read('../src/styles.css');
+  assert.match(css, /\.main-content:has\(\.support-screen-chat\)[\s\S]*?height:calc\(100dvh/);
+  assert.match(css, /\.support-page-chat>\.support-conversation[\s\S]*?overflow-y:auto/);
+  assert.match(css, /\.support-page-chat>\.support-reply-form[\s\S]*?flex:0 0 auto/);
 });
