@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ArrowLeft, LoaderCircle, Send, Headset, Plus, RefreshCw, ChevronRight } from 'lucide-react';
 
 export default function SupportPage({
@@ -30,6 +30,13 @@ export default function SupportPage({
   supportCategoryLabel,
 }) {
   const selected = supportTickets.find((ticket) => Number(ticket.id) === Number(supportSelectedTicketId));
+  const conversationRef = useRef(null);
+  const messageCount = selected?.messages?.length || 0;
+
+  useEffect(() => {
+    const lastMessage = conversationRef.current?.lastElementChild;
+    if (lastMessage) lastMessage.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [supportSelectedTicketId, messageCount]);
 
   return (
     <>
@@ -41,7 +48,7 @@ export default function SupportPage({
             <div><span className="support-ticket-number">ОБРАЩЕНИЕ №{selected.id}</span><h2>{selected.subject}</h2><p>{supportCategoryLabel(selected.category)}</p></div>
             <span className={'support-status support-status-' + selected.status}>{supportStatusLabel(selected.status)}</span>
           </section>
-          <div className="support-conversation">
+          <div className="support-conversation" ref={conversationRef}>
             {(selected.messages || []).map((message) => <article className={'support-message ' + (message.sender_role === 'staff' ? 'support-message-staff' : 'support-message-user')} key={message.id}>
               <div className="support-message-meta"><b>{message.sender_role === 'staff' ? 'Техподдержка Bendor-X' : 'Вы'}</b><time>{message.created_at ? new Date(message.created_at).toLocaleString('ru-RU') : ''}</time></div>
               <p>{message.body}</p>
