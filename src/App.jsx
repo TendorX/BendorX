@@ -189,8 +189,8 @@ export default function App() {
   const supportState = useSupportState();
   const {
     supportTickets, setSupportTickets,
-    supportUnread, setSupportUnread,
-    supportAdminUnread, setSupportAdminUnread,
+    supportUnread, setSupportUnread, supportHasMore,
+    supportAdminUnread, setSupportAdminUnread, supportAdminHasMore,
     supportLoading, setSupportLoading,
     supportCreateOpen, setSupportCreateOpen,
     supportSubject, setSupportSubject,
@@ -513,16 +513,15 @@ export default function App() {
 
   const loadAdmin = useCallback(async () => {
     if (!initData || !STAFF.includes(me?.role)) return;
-    const [q, s, support] = await Promise.all([api('queue'), api('stats'), api('support_admin_list')]);
+    const [q, s] = await Promise.all([api('queue'), api('stats')]);
     const all = canManage ? await api('admin_list', { deleted: false }) : [];
     setQueue(q || []); setStats(s || null); setAdminItems(all || []);
-    setSupportAdminTickets(support || []);
-    setSupportAdminUnread((support || []).some(ticket => ticket.unread_for_staff));
     if (["master_admin", "admin"].includes(me?.role)) await loadPromotionAdmin().catch(() => {});
   }, [api, initData, me?.role, canManage, loadPromotionAdmin]);
 
   const {
-    loadSupportTickets, openSupportTicket, openAdminSupportTicket,
+    loadSupportTickets, loadAdminSupportTickets, openSupportTicket, openAdminSupportTicket,
+    loadMoreSupportTickets, loadMoreAdminSupportTickets, loadMoreSupportMessages, loadMoreAdminSupportMessages,
     setAdminSupportStatus, createSupportTicket, replySupportTicket,
     replyAdminSupportTicket,
   } = useSupportActions({ api, notify, initData, isStaff, loadAdmin, state: supportState });
@@ -1229,6 +1228,9 @@ export default function App() {
       supportMessage={supportMessage}
       setSupportMessage={setSupportMessage}
       supportLoading={supportLoading}
+      supportHasMore={supportHasMore}
+      loadMoreSupportTickets={loadMoreSupportTickets}
+      loadMoreSupportMessages={loadMoreSupportMessages}
       loadSupportTickets={loadSupportTickets}
       notify={notify}
       openSupportTicket={openSupportTicket}
@@ -1242,7 +1244,7 @@ export default function App() {
       <PageHeader eyebrow="УПРАВЛЕНИЕ ПЛАТФОРМОЙ" title="Панель управления" subtitle="Управление платформой, персоналом, публикациями и заявками." action={<button className="icon-button" onClick={()=>loadAdmin().catch(e=>notify(e.message))}><RefreshCw size={17}/></button>}/>
       {!initData ? <TelegramGate/> : !isStaff ? <EmptyState text="У этой учётной записи нет доступа к панели управления."/> : <div className="admin-page">
         <AdminMetrics stats={stats} fmt={fmt} />
-        <button type="button" className="admin-support-launch" onClick={()=>{setSupportAdminOpen(true);loadAdmin().catch(err=>notify(err.message));}}>
+        <button type="button" className="admin-support-launch" onClick={()=>{setSupportAdminOpen(true);loadAdminSupportTickets().catch(err=>notify(err.message));}}>
           <span className="admin-support-launch-icon"><Headset size={20}/></span>
           <span><b>Техподдержка</b><small>Обращения пользователей и история переписок</small></span>
           {supportAdminUnread && <i className="support-unread-dot" aria-label="Есть непрочитанные сообщения"/>}
@@ -1393,7 +1395,7 @@ export default function App() {
       />
       <RejectModal rejecting={rejecting} setRejecting={setRejecting} rejectReason={rejectReason} setRejectReason={setRejectReason} moderateEdit={moderateEdit} moderate={moderate}/>
       <ModerationActionModals reportActionItem={reportActionItem} setReportActionItem={setReportActionItem} reportActionChoice={reportActionChoice} setReportActionChoice={setReportActionChoice} reportActionReason={reportActionReason} setReportActionReason={setReportActionReason} resolveCommunityReport={resolveCommunityReport} communityAction={communityAction} setCommunityAction={setCommunityAction} communityActionReason={communityActionReason} setCommunityActionReason={setCommunityActionReason} communityActionSaving={communityActionSaving} submitCommunityAction={submitCommunityAction}/>
-      <SupportAdminModal open={supportAdminOpen} selectedId={supportAdminSelectedId} setSelectedId={setSupportAdminSelectedId} setOpen={setSupportAdminOpen} replyDraft={supportAdminReplyDraft} setReplyDraft={setSupportAdminReplyDraft} unread={supportAdminUnread} view={supportAdminView} setView={setSupportAdminView} tickets={supportAdminTickets} loadAdmin={loadAdmin} notify={notify} openTicket={openAdminSupportTicket} canManage={canManage} replyTicket={replyAdminSupportTicket} sending={supportAdminSending} setStatus={setAdminSupportStatus}/>
+      <SupportAdminModal hasMore={supportAdminHasMore} loadMoreTickets={loadMoreAdminSupportTickets} loadMoreMessages={loadMoreAdminSupportMessages} refreshTickets={loadAdminSupportTickets} open={supportAdminOpen} selectedId={supportAdminSelectedId} setSelectedId={setSupportAdminSelectedId} setOpen={setSupportAdminOpen} replyDraft={supportAdminReplyDraft} setReplyDraft={setSupportAdminReplyDraft} unread={supportAdminUnread} view={supportAdminView} setView={setSupportAdminView} tickets={supportAdminTickets} notify={notify} openTicket={openAdminSupportTicket} canManage={canManage} replyTicket={replyAdminSupportTicket} sending={supportAdminSending} setStatus={setAdminSupportStatus}/>
       <footer className="footer-note">Bendor-X · Каталог Telegram-сообществ</footer>
     </div>
   );
