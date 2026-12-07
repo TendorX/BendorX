@@ -52,13 +52,13 @@ export default function useSupportActions({ api, notify, initData, isStaff, stat
       const result = await api('support_list', { offset });
       const rows = result?.tickets || [];
       setSupportTickets(current => mergeTicketRows(current, rows, append));
-      setSupportUnread(rows.some(ticket => ticket.unread_for_user) || (append && supportTickets.some(ticket => ticket.unread_for_user)));
+      setSupportUnread(current => append ? current || rows.some(ticket => ticket.unread_for_user) : rows.some(ticket => ticket.unread_for_user));
       setSupportHasMore(Boolean(result?.has_more));
       userOffset.current = offset + rows.length;
     } finally {
       if (!quiet) setSupportLoading(false);
     }
-  }, [api, initData, setSupportLoading, setSupportTickets, setSupportUnread, setSupportHasMore, supportTickets]);
+  }, [api, initData, setSupportLoading, setSupportTickets, setSupportUnread, setSupportHasMore]);
 
   const loadAdminSupportTickets = useCallback(async ({ append = false, quiet = false } = {}) => {
     if (!initData || !isStaff) return;
@@ -66,11 +66,11 @@ export default function useSupportActions({ api, notify, initData, isStaff, stat
     const result = await api('support_admin_list', { offset });
     const rows = result?.tickets || [];
     setSupportAdminTickets(current => mergeTicketRows(current, rows, append));
-    setSupportAdminUnread(rows.some(ticket => ticket.unread_for_staff) || (append && supportAdminTickets.some(ticket => ticket.unread_for_staff)));
+    setSupportAdminUnread(current => append ? current || rows.some(ticket => ticket.unread_for_staff) : rows.some(ticket => ticket.unread_for_staff));
     setSupportAdminHasMore(Boolean(result?.has_more));
     staffOffset.current = offset + rows.length;
     return rows;
-  }, [api, initData, isStaff, setSupportAdminTickets, setSupportAdminUnread, setSupportAdminHasMore, supportAdminTickets]);
+  }, [api, initData, isStaff, setSupportAdminTickets, setSupportAdminUnread, setSupportAdminHasMore]);
 
   const loadSupportConversation = useCallback(async (ticketId, beforeMessageId = null) => {
     const result = await api('support_conversation', {
