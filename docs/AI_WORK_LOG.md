@@ -777,3 +777,11 @@ UI и параметры не менялись; цель проверки — у
 - Regression tests переписаны под транзакционные RPC, пагинацию, read watermark, защиту polling и авторство сообщений.
 - GitHub Actions run 47875483564 (run #1064) завершился success для текущего API/frontend refactor. Новые миграции read watermark и regression assertions проходят отдельный CI run; Edge Function `api` пока не обновлялась и остаётся на version 144 до успешного финального CI.
 - Ручной тест в Telegram Mini App остаётся обязательным для подтверждения отображения, пагинации, ролей и уведомлений.
+
+
+**Фактическое развертывание и read-back**
+- Supabase Edge Function `api` обновлена до версии **145**; исходное `verify_jwt=false` сохранено. После deploy выполнен read-back: версия 145 активна, в source присутствуют новые support routes/RPC вызовы, устаревший импорт helper удалён.
+- В production применены миграции: `20261207165659`, `20261207165725`, `20261207170508`, `20261207170845`, `20261207171113`, `20261207171124`, `20261207171313`, `20261207171437`, `20261207171543`. Проверены migration history и наличие индексов пагинации.
+- Regression tests и production build прошли в GitHub Actions run **#1081**; шаги build, regression tests, production build и verify production output завершились success. Deploy job Pages ожидал очередь; сам frontend-код поддержки не менялся после успешного Pages run **#1080**.
+- SQL smoke-check подтвердил, что попытка отметить прочитанным несуществующее обращение отклоняется проверкой обращения до проверки timestamp. Support RPC доступны только `service_role`; `anon` и `authenticated` не имеют EXECUTE.
+- Остался только ручной acceptance test в Telegram Mini App: создание/лимит обращений, пагинация очереди и истории, сообщения от пользователя/сотрудника, 5-минутные уведомления, «В работу»/«Решено»/«Вернуть в работу» и непрочитанные индикаторы.
