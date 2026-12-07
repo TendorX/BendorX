@@ -51,7 +51,6 @@ import { createCommunityModerationActions } from './utils/communityModerationAct
 import { createConnectedCommunityActions } from './utils/connectedCommunityActions.js';
 import { createPublicationActions } from './utils/publicationActions.js';
 import { createAdminCommunityActions } from './utils/adminCommunityActions.js';
-import { createPromotionAdminActions } from './utils/promotionAdminActions.js';
 import { createCommunityInteractionActions } from './utils/communityInteractionActions.js';
 import { createModerationFlowActions } from './utils/moderationFlowActions.js';
 import { createSupportTicketActions } from './utils/supportTicketActions.js';
@@ -64,6 +63,7 @@ import useSuggestionActions from './features/suggestions/useSuggestionActions.js
 import useNotificationActions from './features/notifications/useNotificationActions.js';
 import useLeaderboard from './features/rating/useLeaderboard.js';
 import usePromotionAdminData from './features/promotions/usePromotionAdminData.js';
+import usePromotionAdminManagement from './features/promotions/usePromotionAdminManagement.js';
 
 const CFG = window.CFG || {};
 const supabase = CFG.url && CFG.anon ? createClient(CFG.url, CFG.anon, {
@@ -99,19 +99,6 @@ export default function App() {
   const [promotionDuration, setPromotionDuration] = useState('3');
   const [promotionPurchasing, setPromotionPurchasing] = useState(false);
   const [activePromotions, setActivePromotions] = useState([]);
-  const [promotionAdminCommunityId, setPromotionAdminCommunityId] = useState('');
-  const [promotionAdminCommunityQuery, setPromotionAdminCommunityQuery] = useState('');
-  const [promotionAdminDuration, setPromotionAdminDuration] = useState('7');
-  const [promotionAdminAllowReplacement, setPromotionAdminAllowReplacement] = useState(false);
-  const [promotionAdminSaving, setPromotionAdminSaving] = useState(false);
-  const [promotionAdminSelected, setPromotionAdminSelected] = useState(null);
-  const [promotionAdminDayDelta, setPromotionAdminDayDelta] = useState(0);
-  const [promotionAdminForeverDraft, setPromotionAdminForeverDraft] = useState(false);
-  const [promotionAdminFiniteDays, setPromotionAdminFiniteDays] = useState(7);
-  const [promotionAdminConfirm, setPromotionAdminConfirm] = useState(null);
-  const [promotionAdminConfirming, setPromotionAdminConfirming] = useState(false);
-  const [promotionAdminOpen, setPromotionAdminOpen] = useState(false);
-  const [promotionAdminAddOpen, setPromotionAdminAddOpen] = useState(false);
   const [media, setMedia] = useState({});
   const [me, setMe] = useState(null);
   const [subscription, setSubscription] = useState(null);
@@ -373,19 +360,6 @@ export default function App() {
     setActivePromotions(rows || []);
   }, [api, initData]);
 
-  const removePromotion = async (promotionId) => {
-    try {
-      await api('promotion_remove', { id: promotionId });
-      await loadPromotions();
-      if (["master_admin", "admin"].includes(me?.role)) await loadPromotionAdmin().catch(() => {});
-      setPromotionAdminSelected(null);
-      setPromotionAdminConfirm(null);
-      notify('Размещение удалено из баннера.');
-    } catch (err) {
-      notify(err.message || 'Не удалось убрать размещение.');
-    }
-  };
-
   const fetchPromotionTelegramInfo = async () => {
     const username = parseTelegramLink(promotionTelegramLink);
     if (!username) return notify('Введи корректную публичную ссылку t.me или @username.');
@@ -514,17 +488,25 @@ export default function App() {
 
   const { deleteAllNotes } = useNotificationActions({ api, loadMe, notify, setNotesDeleting });
 
-  const { promotionAdminRows, setPromotionAdminRows, loadPromotionAdmin } = usePromotionAdminData({ api, initData, role: me?.role });
+  const { promotionAdminRows, loadPromotionAdmin } = usePromotionAdminData({ api, initData, role: me?.role });
 
-  const { createAdminPromotion, openPromotionAdminDetail, updateAdminPromotion, confirmPromotionAdminAction } = createPromotionAdminActions({
-    api, notify, promotionAdminCommunityId, promotionAdminDuration, promotionAdminAllowReplacement,
-    promotionAdminConfirm, promotionAdminConfirming, promotionAdminSelected, promotionAdminDayDelta,
-    promotionAdminForeverDraft, promotionAdminFiniteDays, loadPromotionAdmin, loadPromotions,
-    removePromotion, setPromotionAdminSaving, setPromotionAdminCommunityId,
-    setPromotionAdminAllowReplacement, setPromotionAdminSelected, setPromotionAdminDayDelta,
-    setPromotionAdminForeverDraft, setPromotionAdminFiniteDays, setPromotionAdminConfirm,
-    setPromotionAdminConfirming,
-  });
+  const {
+    promotionAdminCommunityId, setPromotionAdminCommunityId,
+    promotionAdminCommunityQuery, setPromotionAdminCommunityQuery,
+    promotionAdminDuration, setPromotionAdminDuration,
+    promotionAdminAllowReplacement, setPromotionAdminAllowReplacement,
+    promotionAdminSaving,
+    promotionAdminSelected, setPromotionAdminSelected,
+    promotionAdminDayDelta, setPromotionAdminDayDelta,
+    promotionAdminForeverDraft, setPromotionAdminForeverDraft,
+    promotionAdminFiniteDays, setPromotionAdminFiniteDays,
+    promotionAdminConfirm, setPromotionAdminConfirm,
+    promotionAdminConfirming,
+    promotionAdminOpen, setPromotionAdminOpen,
+    promotionAdminAddOpen, setPromotionAdminAddOpen,
+    createAdminPromotion, openPromotionAdminDetail, updateAdminPromotion,
+    confirmPromotionAdminAction,
+  } = usePromotionAdminManagement({ api, notify, loadPromotionAdmin, loadPromotions, role: me?.role });
 
   const loadAdmin = useCallback(async () => {
     if (!initData || !STAFF.includes(me?.role)) return;
