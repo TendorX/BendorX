@@ -2544,7 +2544,7 @@ Deno.serve(async (req: Request) => {
         const durationDays = Number(body.duration_days);
         if (![0, 1, 3, 7].includes(durationDays)) throw new ApiError(400, "Выберите срок 1, 3, 7 дней или навсегда.");
         const { data: community, error: communityError } = await db.from("communities")
-          .select("id,title,status,deleted_at").eq("id", communityId).eq("status", "approved").is("deleted_at", null).maybeSingle();
+          .select("id,title,username,kind,status,deleted_at").eq("id", communityId).eq("status", "approved").is("deleted_at", null).maybeSingle();
         if (communityError) throw new ApiError(500, "Не удалось проверить сообщество.");
         if (!community) throw new ApiError(400, "Можно добавить только одобренное и активное сообщество.");
         const now = new Date();
@@ -2561,6 +2561,30 @@ Deno.serve(async (req: Request) => {
           if (error?.code === "23505" || message.includes("PROMOTION_SLOTS_FULL")) throw new ApiError(409, "Все пять рекламных мест заняты.");
           throw new ApiError(500, "Не удалось добавить баннер.");
         }
+        const actor = await getAdminActorLabel();
+        const communityTitle = cleanText(community.title, 100) || "Сообщество";
+        const username = cleanText(community.username, 40).replace(/^@/, "");
+        const communityLink = username ? "https://t.me/" + username : "";
+        const kindLabel = community.kind === "bot" ? "Бот"
+          : community.kind === "channel" ? "Канал"
+          : community.kind === "supergroup" ? "Супергруппа" : "Группа / чат";
+        const durationLabel = durationDays === 0 ? "Навсегда" : durationDays + " дн.";
+        await sendAdminReport("promotion_added", [
+          "📣 Административный баннер добавлен",
+          "",
+          "Сообщество: " + communityTitle,
+          "Тип: " + kindLabel,
+          ...(communityLink ? ["Ссылка: " + communityLink] : []),
+          "ID сообщества: " + communityId,
+          "Размещение №: " + created.id,
+          "Рекламный слот: " + (created.slot_number ?? "не указан"),
+          "Срок: " + durationLabel,
+          "Разрешено временное замещение платной покупкой: " + (body.allow_paid_replacement === true ? "да" : "нет"),
+          "",
+          "Кто выполнил: " + actor.role + " " + actor.label,
+          "Telegram ID: " + tid,
+          "Дата: " + new Date().toLocaleString("ru-RU", { timeZone: "Europe/Moscow" }) + " МСК",
+        ].join("\n"));
         data = created;
         break;
       }
