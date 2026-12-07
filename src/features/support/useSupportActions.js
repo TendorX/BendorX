@@ -65,15 +65,28 @@ export default function useSupportActions({ api, notify, initData, isStaff, load
   const setAdminSupportStatus = async (ticketId, status) => {
     try {
       await api('support_admin_status', { ticket_id: ticketId, status });
-      await loadAdmin();
+
       if (status === 'resolved' || status === 'closed') {
         setSupportAdminSelectedId(null);
         setSupportAdminReplyDraft('');
       } else if (status === 'in_progress') {
-        // Взятие/возврат в работу не закрывает открытую переписку.
+        // Сразу сохраняем открытое обращение: обновление всей панели не должно закрыть диалог.
         setSupportAdminSelectedId(Number(ticketId));
         setSupportAdminView('active');
       }
+
+      // Обновляем только очередь поддержки, не перезагружая остальные разделы админ-панели.
+      setSupportAdminTickets(current => current.map(ticket =>
+        Number(ticket.id) === Number(ticketId) ? { ...ticket, status } : ticket
+      ));
+      try {
+        const refreshedTickets = await api('support_admin_list') || [];
+        setSupportAdminTickets(refreshedTickets);
+        setSupportAdminUnread(refreshedTickets.some(ticket => ticket.unread_for_staff));
+      } catch {
+        // Локальное состояние уже обновлено; список можно обновить вручную.
+      }
+
       notify(status === 'resolved' || status === 'closed'
         ? 'Обращение перемещено в архив.'
         : status === 'in_progress'
