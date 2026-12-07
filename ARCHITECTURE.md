@@ -78,6 +78,7 @@ Bendor-X — Telegram Mini App для поиска и продвижения Tel
 | `src/hooks/useHomeData.js` | производные списки главной: сортировка, промо-слайды, доступные для рулетки сообщества, избранное и голоса |
 | `src/hooks/useStaffActions.js` | загрузка списка сотрудников, поиск и изменение роли |
 | `src/features/rating/useLeaderboard.js` | состояние рейтинга и загрузка данных через существующий RPC `tx_leaderboard` |
+| `src/features/promotions/usePromotionAdminData.js` | состояние списка административных рекламных размещений и загрузка через API action `promotion_admin_list` |
 | `src/styles.css` | глобальные стили всех страниц, карточек, модалок, адаптивности и анимаций |
 
 ### Компоненты страниц
