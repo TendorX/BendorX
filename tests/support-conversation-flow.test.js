@@ -73,7 +73,7 @@ test('taking a support ticket into work keeps its conversation open; resolving i
   assert.match(handler, /if \(status === 'resolved' \|\| status === 'closed'\)\s*\{\s*setSupportAdminSelectedId\(null\)/);
   assert.match(handler, /else if \(status === 'in_progress'\)\s*\{[\s\S]*?setSupportAdminSelectedId\(Number\(ticketId\)\)/);
   assert.match(handler, /setSupportAdminView\('active'\)/);
-  assert.doesNotMatch(handler, /setSupportAdminSelectedId\(null\)[\s\S]*?if \(status === 'in_progress'\)/);
+  assert.match(handler, /if \(status === 'resolved' \|\| status === 'closed'\)[\s\S]*?setSupportAdminSelectedId\(null\)[\s\S]*?else if \(status === 'in_progress'\)[\s\S]*?setSupportAdminSelectedId\(Number\(ticketId\)\)/);
 });
 
 test('creating a support ticket still sends the one initial moderation notification', async () => {
