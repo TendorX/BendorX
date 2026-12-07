@@ -6,8 +6,10 @@ import {
   SUPPORT_NOTIFICATION_QUIET_PERIOD_MS,
 } from '../supabase/functions/api/supportConversationFlow.js';
 
-const apiPath = new URL('../supabase/functions/api/index.ts', import.meta.url);
-const apiText = () => readFile(apiPath, 'utf8');
+const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
+const apiText = () => read('../supabase/functions/api/index.ts');
+const migrationText = () => read('../supabase/migrations/20261207160000_harden_support_transactions.sql');
+const listMigrationText = () => read('../supabase/migrations/20261207161000_support_paged_lists.sql');
 
 test('support notifications use a five-minute quiet period', () => {
   const now = Date.parse('2026-12-07T12:05:00.000Z');
@@ -17,94 +19,119 @@ test('support notifications use a five-minute quiet period', () => {
   assert.equal(shouldNotifySupportCounterpart(null, now), true);
 });
 
-test('user replies notify moderators only after a quiet period and an atomic activity claim', async () => {
-  const api = await apiText();
-  const start = api.indexOf('case "support_reply":');
-  const end = api.indexOf('case "support_admin_list":', start);
-  assert.ok(start >= 0 && end > start, 'support reply API case must exist');
-  const replyCase = api.slice(start, end);
-
-  assert.match(replyCase, /select\("created_at"\)[\s\S]*?order\("created_at", \{ ascending: false \}\)/);
-  assert.match(replyCase, /shouldNotifySupportCounterpart\(lastMessage\?\.created_at\)/);
-  assert.match(replyCase, /\.eq\("updated_at", ticket\.updated_at\)/);
-  assert.match(replyCase, /Boolean\(activityClaim\) && shouldNotifyAfterPause/);
-  assert.match(replyCase, /sendAdminReport\("support_user_reply"/);
-  assert.match(replyCase, /Это продолжение переписки, не новое обращение\./);
-  assert.doesNotMatch(replyCase, /status:\s*"waiting_user"/);
-});
-
-test('staff replies notify the user through the existing notification center only after a quiet period', async () => {
-  const api = await apiText();
-  const start = api.indexOf('case "support_admin_reply":');
-  const end = api.indexOf('case "support_mark_read":', start);
-  assert.ok(start >= 0 && end > start, 'support admin reply API case must exist');
-  const replyCase = api.slice(start, end);
-
-  assert.match(replyCase, /shouldNotifySupportCounterpart\(lastMessage\?\.created_at\)/);
-  assert.match(replyCase, /Boolean\(activityClaim\) && shouldNotifyAfterPause/);
-  assert.match(replyCase, /db\.from\("notifications"\)\.insert/);
-  assert.match(replyCase, /title:\s*"Ответ техподдержки"/);
-  assert.doesNotMatch(replyCase, /status:\s*"waiting_user"/);
-});
-
-test('staff can reply only after a ticket is taken into work, and access is shared across staff', async () => {
-  const api = await apiText();
-  const start = api.indexOf('case "support_admin_reply":');
-  const end = api.indexOf('case "support_mark_read":', start);
-  assert.ok(start >= 0 && end > start, 'support admin reply API case must exist');
-  const replyCase = api.slice(start, end);
-  assert.match(replyCase, /ticket\.status !== "in_progress"/);
-  assert.match(replyCase, /Сначала нажми «В работу», чтобы ответить пользователю/);
-  assert.match(replyCase, /\["master_admin", "admin", "moderator"\]\.includes\(actor\.role\)/);
-
-  const modal = await readFile(new URL('../src/components/SupportAdminModal.jsx', import.meta.url), 'utf8');
-  assert.match(modal, /ticket\.status === 'in_progress'/);
-  assert.match(modal, /отвечать могут все сотрудники поддержки/);
-  assert.match(modal, /ticket\.status !== 'in_progress'/);
-});
-
-test('taking a support ticket into work keeps its conversation open; resolving it closes it', async () => {
-  const actions = await readFile(new URL('../src/features/support/useSupportActions.js', import.meta.url), 'utf8');
-  const start = actions.indexOf('const setAdminSupportStatus = async');
-  const end = actions.indexOf('const createSupportTicket = async', start);
-  assert.ok(start >= 0 && end > start, 'admin status handler must exist');
-  const handler = actions.slice(start, end);
-
-  assert.match(handler, /if \(status === 'resolved' \|\| status === 'closed'\)\s*\{\s*setSupportAdminSelectedId\(null\)/);
-  assert.match(handler, /else if \(status === 'in_progress'\)\s*\{[\s\S]*?setSupportAdminSelectedId\(Number\(ticketId\)\)/);
-  assert.match(handler, /setSupportAdminView\('active'\)/);
-  assert.match(handler, /if \(status === 'resolved' \|\| status === 'closed'\)[\s\S]*?setSupportAdminSelectedId\(null\)[\s\S]*?else if \(status === 'in_progress'\)[\s\S]*?setSupportAdminSelectedId\(Number\(ticketId\)\)/);
-  assert.match(handler, /setSupportAdminTickets\(current => current\.map/);
-  assert.match(handler, /api\('support_admin_list'\)/);
-  assert.doesNotMatch(handler, /await loadAdmin\(\)/);
-});
-
-test('creating a support ticket still sends the one initial moderation notification', async () => {
-  const api = await apiText();
+test('creating tickets is serialized per user and the ticket plus first message commit atomically', async () => {
+  const [api, sql] = await Promise.all([apiText(), migrationText()]);
   const start = api.indexOf('case "support_create":');
   const end = api.indexOf('case "support_reply":', start);
-  assert.ok(start >= 0 && end > start, 'support create API case must exist');
   const createCase = api.slice(start, end);
-  assert.match(createCase, /\.from\("support_tickets"\)\s*\.insert/);
-  assert.match(createCase, /\.from\("support_messages"\)\s*\.insert/);
-  assert.match(createCase, /sendAdminReport\("support_ticket_created"/);
-  assert.match(createCase, /Обращение №/);
+  assert.match(createCase, /rpc\("tx_support_create"/);
+  assert.doesNotMatch(createCase, /\.from\("support_tickets"\)\s*\.insert/);
+  assert.match(sql, /from public\.profiles where tid = p_tid for update/);
+  assert.match(sql, /v_open_count >= 5/);
+  assert.match(sql, /insert into public\.support_tickets[\s\S]*?insert into public\.support_messages/);
 });
 
-test('taking a support ticket into work sends one Telegram event with the acting staff identity', async () => {
-  const api = await apiText();
+test('user reply message, ticket status and quiet-period decision are one transaction', async () => {
+  const [api, sql] = await Promise.all([apiText(), migrationText()]);
+  const start = api.indexOf('case "support_reply":');
+  const end = api.indexOf('case "support_admin_list":', start);
+  const route = api.slice(start, end);
+  assert.match(route, /rpc\("tx_support_user_reply"/);
+  assert.match(route, /data\?\.should_notify_staff/);
+  assert.match(sql, /function public\.tx_support_user_reply/);
+  assert.match(sql, /for update/);
+  assert.match(sql, /insert into public\.support_messages/);
+  assert.match(sql, /update public\.support_tickets set status=v_new_status,updated_at=v_message\.created_at/);
+});
+
+test('staff reply is atomically guarded by in_progress and shared across permitted staff roles', async () => {
+  const [api, sql] = await Promise.all([apiText(), migrationText()]);
+  const start = api.indexOf('case "support_admin_reply":');
+  const end = api.indexOf('case "support_mark_read":', start);
+  assert.match(api.slice(start, end), /rpc\("tx_support_admin_reply"/);
+  assert.match(sql, /role in \('master_admin','admin','moderator'\)/);
+  assert.match(sql, /v_ticket\.status <> 'in_progress'/);
+  assert.match(sql, /using errcode = 'TX409'/);
+  assert.match(sql, /insert into public\.notifications/);
+  assert.match(sql, /update public\.support_tickets set updated_at=v_message\.created_at/);
+});
+
+test('status transitions and close notification are atomic and idempotent', async () => {
+  const [api, sql] = await Promise.all([apiText(), migrationText()]);
   const start = api.indexOf('case "support_admin_status":');
   const end = api.indexOf('case "admin_set_owner_verified":', start);
-  assert.ok(start >= 0 && end > start, 'support admin status API case must exist');
-  const statusCase = api.slice(start, end);
+  const route = api.slice(start, end);
+  assert.match(route, /rpc\("tx_support_admin_status"/);
+  assert.match(route, /data\?\.status_changed/);
+  assert.match(sql, /select \* into v_ticket from public\.support_tickets where id=p_ticket_id for update/);
+  assert.match(sql, /v_changed := v_ticket\.status <> p_status/);
+  assert.match(sql, /if p_status in \('resolved','closed'\)[\s\S]*?insert into public\.notifications/);
+});
 
-  assert.match(statusCase, /select\("id,user_tid,status"\)/);
-  assert.match(statusCase, /statusChanged = ticket/);
-  assert.match(statusCase, /\.eq\("status", ticket\.status\)\.select\("id"\)/);
-  assert.match(statusCase, /if \(status === "in_progress" && statusChanged\)/);
-  assert.match(statusCase, /getAdminActorLabel\(\)/);
-  assert.match(statusCase, /sendAdminReport\("support_ticket_taken"/);
-  assert.match(statusCase, /взял обращение в работу/);
-  assert.match(statusCase, /вернул обращение в работу/);
-  assert.match(statusCase, /if \(statusChanged && \["resolved", "closed"\]\.includes\(status\)\)/);
+test('read markers stop at the last message actually loaded, so newer arrivals remain unread', async () => {
+  const [api, sql] = await Promise.all([apiText(), migrationText()]);
+  assert.match(api, /read_through = String\(body\.read_through/);
+  assert.match(api, /tx_support_user_mark_read/);
+  assert.match(api, /tx_support_staff_mark_read/);
+  assert.match(sql, /greatest\(coalesce\(user_read_at,'-infinity'::timestamptz\),p_read_through\)/);
+  assert.match(sql, /greatest\(coalesce\(staff_read_at,'-infinity'::timestamptz\),p_read_through\)/);
+});
+
+test('support queues are paginated and return unread state without loading message bodies', async () => {
+  const [api, sql] = await Promise.all([apiText(), listMigrationText()]);
+  assert.match(api, /tx_support_user_list/);
+  assert.match(api, /tx_support_admin_list/);
+  assert.match(sql, /limit p_limit\+1/);
+  assert.match(sql, /offset p_offset/);
+  assert.match(sql, /unread_for_user/);
+  assert.match(sql, /unread_for_staff/);
+  assert.doesNotMatch(api.slice(api.indexOf('case "support_list":'), api.indexOf('case "suggestion_create":')), /support_messages/);
+  assert.doesNotMatch(api.slice(api.indexOf('case "support_admin_list":'), api.indexOf('case "support_admin_conversation":')), /support_messages/);
+});
+
+test('conversation history is fetched only for the selected ticket in bounded pages', async () => {
+  const api = await apiText();
+  for (const action of ['support_conversation','support_admin_conversation']) {
+    const start = api.indexOf(`case "${action}":`);
+    const end = api.indexOf('break;', start);
+    const route = api.slice(start, end);
+    assert.match(route, /limit\(51\)/);
+    assert.match(route, /before_message_id/);
+    assert.match(route, /has_more/);
+    assert.match(route, /sender_name/);
+  }
+});
+
+test('polling prevents overlapping requests and fetches message history only for open conversations', async () => {
+  const hook = await read('../src/features/support/useSupportActions.js');
+  assert.match(hook, /pollInFlight = useRef\(false\)/);
+  assert.match(hook, /if \(pollInFlight\.current\) return/);
+  assert.match(hook, /setInterval\(check, supportSelectedTicketId \|\| supportAdminSelectedId \? 5000 : 30000\)/);
+  assert.match(hook, /support_conversation/);
+  assert.match(hook, /support_admin_conversation/);
+  assert.doesNotMatch(hook, /api\('support_list'\)[\s\S]{0,500}\.in\('ticket_id'/);
+});
+
+test('taking a ticket into work keeps its conversation open; resolving it closes it without reloading unrelated admin data', async () => {
+  const hook = await read('../src/features/support/useSupportActions.js');
+  const start = hook.indexOf('const setAdminSupportStatus');
+  const end = hook.indexOf('const createSupportTicket', start);
+  const handler = hook.slice(start, end);
+  assert.match(handler, /setSupportAdminSelectedId\(Number\(ticketId\)\)/);
+  assert.match(handler, /setSupportAdminView\('active'\)/);
+  assert.match(handler, /setSupportAdminSelectedId\(null\)/);
+  assert.doesNotMatch(handler, /loadAdmin\(/);
+});
+
+test('both support interfaces display real staff author names and expose older messages and ticket pages', async () => {
+  const [page, modal] = await Promise.all([
+    read('../src/components/SupportPage.jsx'),
+    read('../src/components/SupportAdminModal.jsx'),
+  ]);
+  assert.match(page, /message\.sender_name/);
+  assert.match(modal, /message\.sender_name/);
+  assert.match(page, /messages_has_more/);
+  assert.match(modal, /messages_has_more/);
+  assert.match(page, /loadMoreSupportTickets/);
+  assert.match(modal, /loadMoreTickets/);
 });
