@@ -46,14 +46,12 @@ import { useStaffActions } from './hooks/useStaffActions.js';
 import { STAFF, REPORT_CATEGORIES, STATUS, CARD_THEMES } from './constants/app.js';
 import { fmt } from './utils/format.js';
 import { supportStatusLabel, supportCategoryLabel } from './utils/support.js';
-import { createSupportActions } from './utils/supportActions.js';
 import { createCommunityModerationActions } from './utils/communityModerationActions.js';
 import { createConnectedCommunityActions } from './utils/connectedCommunityActions.js';
 import { createPublicationActions } from './utils/publicationActions.js';
 import { createAdminCommunityActions } from './utils/adminCommunityActions.js';
 import { createCommunityInteractionActions } from './utils/communityInteractionActions.js';
 import { createModerationFlowActions } from './utils/moderationFlowActions.js';
-import { createSupportTicketActions } from './utils/supportTicketActions.js';
 import { createTelegramNavigationActions } from './utils/telegramNavigationActions.js';
 import { createPromoPostActions } from './utils/promoPostActions.js';
 import { createCommunityAdminModerationActions } from './utils/communityAdminModerationActions.js';
@@ -64,6 +62,8 @@ import useNotificationActions from './features/notifications/useNotificationActi
 import useLeaderboard from './features/rating/useLeaderboard.js';
 import usePromotionAdminData from './features/promotions/usePromotionAdminData.js';
 import usePromotionAdminManagement from './features/promotions/usePromotionAdminManagement.js';
+import useSupportState from './features/support/useSupportState.js';
+import useSupportActions from './features/support/useSupportActions.js';
 
 const CFG = window.CFG || {};
 const supabase = CFG.url && CFG.anon ? createClient(CFG.url, CFG.anon, {
@@ -186,23 +186,26 @@ export default function App() {
   const [adminInsights, setAdminInsights] = useState(null);
   const [adminInsightsLoading, setAdminInsightsLoading] = useState(false);
   const [adminEditReason, setAdminEditReason] = useState('');
-  const [supportTickets, setSupportTickets] = useState([]);
-  const [supportUnread, setSupportUnread] = useState(false);
-  const [supportAdminUnread, setSupportAdminUnread] = useState(false);
-  const [supportLoading, setSupportLoading] = useState(false);
-  const [supportCreateOpen, setSupportCreateOpen] = useState(false);
-  const [supportSubject, setSupportSubject] = useState('');
-  const [supportCategory, setSupportCategory] = useState('technical');
-  const [supportMessage, setSupportMessage] = useState('');
-  const [supportReplyDraft, setSupportReplyDraft] = useState('');
-  const [supportSelectedTicketId, setSupportSelectedTicketId] = useState(null);
-  const [supportSending, setSupportSending] = useState(false);
-  const [supportAdminTickets, setSupportAdminTickets] = useState([]);
-  const [supportAdminSelectedId, setSupportAdminSelectedId] = useState(null);
-  const [supportAdminOpen, setSupportAdminOpen] = useState(false);
-  const [supportAdminView, setSupportAdminView] = useState('active');
-  const [supportAdminReplyDraft, setSupportAdminReplyDraft] = useState('');
-  const [supportAdminSending, setSupportAdminSending] = useState(false);
+  const supportState = useSupportState();
+  const {
+    supportTickets, setSupportTickets,
+    supportUnread, setSupportUnread,
+    supportAdminUnread, setSupportAdminUnread,
+    supportLoading, setSupportLoading,
+    supportCreateOpen, setSupportCreateOpen,
+    supportSubject, setSupportSubject,
+    supportCategory, setSupportCategory,
+    supportMessage, setSupportMessage,
+    supportReplyDraft, setSupportReplyDraft,
+    supportSelectedTicketId, setSupportSelectedTicketId,
+    supportSending, setSupportSending,
+    supportAdminTickets, setSupportAdminTickets,
+    supportAdminSelectedId, setSupportAdminSelectedId,
+    supportAdminOpen, setSupportAdminOpen,
+    supportAdminView, setSupportAdminView,
+    supportAdminReplyDraft, setSupportAdminReplyDraft,
+    supportAdminSending, setSupportAdminSending,
+  } = supportState;
   const {
     leaderboard, setLeaderboard,
     leaderboardMetric, setLeaderboardMetric,
@@ -518,21 +521,11 @@ export default function App() {
     if (["master_admin", "admin"].includes(me?.role)) await loadPromotionAdmin().catch(() => {});
   }, [api, initData, me?.role, canManage, loadPromotionAdmin]);
 
-  const loadSupportTickets = useCallback(async () => {
-    if (!initData) return;
-    setSupportLoading(true);
-    try { const tickets = await api('support_list') || []; setSupportTickets(tickets); setSupportUnread(tickets.some(ticket => ticket.unread_for_user)); }
-    finally { setSupportLoading(false); }
-  }, [api, initData]);
-
-  const { openSupportTicket, openAdminSupportTicket, setAdminSupportStatus } = createSupportTicketActions({
-    api, supportTickets, supportAdminTickets, setSupportTickets, setSupportUnread,
-    setSupportSelectedTicketId, setSupportReplyDraft, setSupportAdminTickets,
-    setSupportAdminUnread, setSupportAdminSelectedId, setSupportAdminReplyDraft,
-    setSupportAdminView, loadAdmin, notify
-  });
-
-  const { createSupportTicket, replySupportTicket, replyAdminSupportTicket } = createSupportActions({ api, supportSending, setSupportSending, supportSubject, supportCategory, supportMessage, setSupportSubject, setSupportMessage, setSupportCreateOpen, loadSupportTickets, setSupportSelectedTicketId, notify, supportReplyDraft, supportSelectedTicketId, setSupportReplyDraft, supportAdminReplyDraft, supportAdminSelectedId, supportAdminSending, setSupportAdminSending, setSupportAdminReplyDraft, loadAdmin });
+  const {
+    loadSupportTickets, openSupportTicket, openAdminSupportTicket,
+    setAdminSupportStatus, createSupportTicket, replySupportTicket,
+    replyAdminSupportTicket,
+  } = useSupportActions({ api, notify, initData, isStaff, loadAdmin, state: supportState });
 
 
 
@@ -644,32 +637,6 @@ export default function App() {
       document.removeEventListener('visibilitychange', refreshVisiblePromotion);
     };
   }, [initData, loadPromotions]);
-
-  useEffect(() => {
-    if (!initData) return;
-    const checkSupportUnread = async () => {
-      try {
-        let tickets = await api('support_list') || [];
-        if (supportSelectedTicketId && tickets.some(ticket => Number(ticket.id) === Number(supportSelectedTicketId) && ticket.unread_for_user)) {
-          await api('support_mark_read', { ticket_id: supportSelectedTicketId });
-          tickets = tickets.map(ticket => Number(ticket.id) === Number(supportSelectedTicketId) ? { ...ticket, unread_for_user: false } : ticket);
-        }
-        setSupportTickets(tickets);
-        setSupportUnread(tickets.some(ticket => ticket.unread_for_user));
-        if (isStaff) {
-          let staffTickets = await api('support_admin_list') || [];
-          if (supportAdminSelectedId && staffTickets.some(ticket => Number(ticket.id) === Number(supportAdminSelectedId) && ticket.unread_for_staff)) {
-            await api('support_admin_mark_read', { ticket_id: supportAdminSelectedId });
-            staffTickets = staffTickets.map(ticket => Number(ticket.id) === Number(supportAdminSelectedId) ? { ...ticket, unread_for_staff: false } : ticket);
-          }
-          setSupportAdminTickets(staffTickets);
-          setSupportAdminUnread(staffTickets.some(ticket => ticket.unread_for_staff));
-        }
-      } catch { /* Индикаторы обновятся при следующей проверке. */ }
-    };
-    const timer = window.setInterval(checkSupportUnread, 30000);
-    return () => window.clearInterval(timer);
-  }, [api, initData, isStaff, supportSelectedTicketId, supportAdminSelectedId]);
 
   // Prevent Telegram Mini App from treating modal scroll gestures as app-dismiss swipes.
   useEffect(() => {
