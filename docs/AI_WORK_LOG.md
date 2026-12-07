@@ -577,3 +577,6 @@ UI и параметры не менялись; цель проверки — у
 - Обновлён ARCHITECTURE.md.
 - Коммиты: state hook 4c10bdfda4d9ed446dfac137f12abe82d1fc8a0f; actions hook 5b071e53addd32240299c12ee4f2bb9a18427956; App wiring 26308f5574e00bcb060f054fd7d231f04e03df9b; cleanup hook a062ce3d76f059a403a761998d2da6ec7aebb5a7; regression tests f578e5ae326b4bce9674a1bf59adea23fc2ab482; architecture 956180e029b0c1d119026ecc1387bb9a7f59e6c8.
 - Статус: функциональный перенос выполнен; regression tests/production build/Pages CI ожидаются. После зелёного CI остановиться для ручной проверки пользовательского и административного цикла поддержки.
+
+
+**Итог CI этапа 6:** GitHub Actions run 47856568007 (#967), commit f662e7ba014d0b4dd675c2dbf73dbcd215ebb6ee — regression tests, production build, output verification, Pages artifact upload и GitHub Pages deployment завершились success. Этап готов к ручной проверке; пользовательское подтверждение ещё не получено.
