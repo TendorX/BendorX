@@ -3005,7 +3005,7 @@ Deno.serve(async (req: Request) => {
         if (ticketError || !ticket) throw new ApiError(404, "Обращение не найдено.");
 
         // Не повторяем системные события при повторном нажатии на уже установленный статус.
-        const statusChanged = ticket.status !== status;
+        let statusChanged = ticket.status !== status;
         if (statusChanged) {
           const now = new Date().toISOString();
           const { data: updatedTicket, error: updateError } = await db.from("support_tickets").update({
@@ -3018,6 +3018,8 @@ Deno.serve(async (req: Request) => {
             if (latestError || latestTicket?.status !== status) {
               throw new ApiError(409, "Обращение одновременно изменилось. Обнови список и попробуй ещё раз.");
             }
+            // Другой сотрудник уже выполнил этот переход — не отправляем второй отчёт.
+            statusChanged = false;
           }
         }
 
