@@ -2570,7 +2570,7 @@ Deno.serve(async (req: Request) => {
           : community.kind === "supergroup" ? "Супергруппа" : "Группа / чат";
         const durationLabel = durationDays === 0 ? "Навсегда" : durationDays + " дн.";
         await sendAdminReport("promotion_added", [
-          "📣 Административный баннер добавлен",
+          "📣 Администратор добавил баннер",
           "",
           "Сообщество: " + communityTitle,
           "Тип: " + kindLabel,
