@@ -145,6 +145,7 @@ Bendor-X — Telegram Mini App для поиска и продвижения Tel
 | `src/utils/promoPostActions.js` | выбор подключённого чата и публикация рекламного поста |
 | `src/features/support/useSupportState.js` | состояние пользовательского и административного центра поддержки |\n| `src/features/support/useSupportActions.js` | создание/открытие обращений, ответы, изменение статуса и 30-секундное обновление unread-индикаторов |
 | `supabase/functions/api/supportConversationFlow.js` | переходы статуса при ответах пользователя: одно обращение, повторное открытие и дедупликация уведомлений модерации |
+| `supabase/functions/api/index.ts` (`support_admin_status`) | системный Telegram-отчёт о взятии обращения в работу/возврате из архива с именем и ролью сотрудника; повторные и конкурентные переходы дедуплицируются |
 
 | `src/utils/support.js` | подписи статусов и категорий поддержки |
 
