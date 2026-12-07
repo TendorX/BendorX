@@ -1,9 +1,18 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Check, ChevronRight, Headset, LoaderCircle, RefreshCw, Send, X } from 'lucide-react';
 import { EmptyState } from './AppStates.jsx';
 import { supportStatusLabel, supportCategoryLabel } from '../utils/support.js';
 
 export default function SupportAdminModal({ open, selectedId, setSelectedId, setOpen, replyDraft, setReplyDraft, unread, view, setView, tickets, loadAdmin, notify, openTicket, canManage, replyTicket, sending, setStatus }) {
+  const conversationRef = useRef(null);
+  const selectedTicket = tickets.find(ticket => Number(ticket.id) === Number(selectedId));
+  const messageCount = selectedTicket?.messages?.length || 0;
+  useEffect(() => {
+    if (!open || !selectedId) return;
+    const lastMessage = conversationRef.current?.lastElementChild;
+    if (lastMessage) lastMessage.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [open, selectedId, messageCount]);
+
   const closeList = () => { setOpen(false); setSelectedId(null); setReplyDraft(''); };
   const closeTicket = () => { setSelectedId(null); setReplyDraft(''); };
   return (
@@ -28,7 +37,7 @@ export default function SupportAdminModal({ open, selectedId, setSelectedId, set
         <section className="detail-modal support-ticket-dialog" role="dialog" aria-modal="true" aria-label={'Обращение '+ticket.id} onClick={e=>e.stopPropagation()}>
           <button type="button" className="modal-close" onClick={closeTicket} aria-label="Закрыть"><X size={18}/></button>
           <div className="support-admin-detail-head"><div><span className="support-ticket-number">ОБРАЩЕНИЕ №{ticket.id}</span><h2>{ticket.subject}</h2><small>{ticket.user_name}{ticket.user_username?' · @'+ticket.user_username:''} · {supportCategoryLabel(ticket.category)}</small></div><span className={'support-status support-status-'+ticket.status}>{supportStatusLabel(ticket.status)}</span></div>
-          <div className="support-conversation support-admin-conversation">{(ticket.messages||[]).map(message=><article className={'support-message '+(message.sender_role==='staff'?'support-message-staff':'support-message-user')} key={message.id}><div className="support-message-meta"><b>{message.sender_role==='staff'?'Техподдержка':ticket.user_name}</b><time>{new Date(message.created_at).toLocaleString('ru-RU')}</time></div><p>{message.body}</p></article>)}</div>
+          <div className="support-conversation support-admin-conversation" ref={conversationRef}>{(ticket.messages||[]).map(message=><article className={'support-message '+(message.sender_role==='staff'?'support-message-staff':'support-message-user')} key={message.id}><div className="support-message-meta"><b>{message.sender_role==='staff'?'Техподдержка':ticket.user_name}</b><time>{new Date(message.created_at).toLocaleString('ru-RU')}</time></div><p>{message.body}</p></article>)}</div>
           {canManage ? <>
             <form className="support-reply-form" onSubmit={replyTicket}><textarea rows={3} maxLength={4000} value={replyDraft} onChange={e=>setReplyDraft(e.target.value)} placeholder="Ответ пользователю…"/><div><small>{replyDraft.length}/4000</small><button className="primary-button" type="submit" disabled={sending||replyDraft.trim().length<2}>{sending?<LoaderCircle className="spin" size={15}/>:<Send size={15}/>} Ответить</button></div></form>
             <div className="support-admin-actions">{['resolved','closed'].includes(ticket.status) ? <button className="approve-button" onClick={()=>setStatus(ticket.id,'in_progress')}><RefreshCw size={15}/> Вернуть в работу</button> : <><button className="secondary-button" onClick={()=>setStatus(ticket.id,'in_progress')}>В работу</button><button className="approve-button" onClick={()=>setStatus(ticket.id,'resolved')}><Check size={15}/> Решено</button></>}</div>
