@@ -67,5 +67,6 @@ test('the existing user purchase and admin creation API contracts remain unchang
   assert.match(api, /invoice_payload: "bendorx_admin_manual_"/);
   assert.match(api, /case "promotion_invoice":/);
   assert.match(api, /stars_amount: starsAmount, invoice_payload: invoicePayload, status: "pending"/);
-  assert.match(adminActions, /api\('promotion_admin_create', \{[\s\S]*?community_id: Number\(promotionAdminCommunityId\)[\s\S]*?duration_days: Number\(promotionAdminDuration\)/);\n  assert.match(composer, /onClick=\{async\(\)=>\{if\(await createPromotion\(\)\)onClose\(\);\}\}/);
+  assert.match(adminActions, /api\('promotion_admin_create', \{[\s\S]*?community_id: Number\(promotionAdminCommunityId\)[\s\S]*?duration_days: Number\(promotionAdminDuration\)/);
+  assert.match(composer, /onClick=\{async\(\)=>\{if\(await createPromotion\(\)\)onClose\(\);\}\}/);
 });
