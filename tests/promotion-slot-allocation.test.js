@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
 test('admin placements use any available slot instead of being pinned to slot four', async () => {
-  const sql = await read('../supabase/migrations/20261207124343_fix_admin_promotion_slot_allocation.sql');
+  const sql = await read('../supabase/migrations/20261207124628_fix_admin_promotion_slot_allocation.sql');
   const allocator = sql.slice(
     sql.indexOf('CREATE OR REPLACE FUNCTION public.assign_promotion_slot()'),
     sql.indexOf('$function$;', sql.indexOf('CREATE OR REPLACE FUNCTION public.assign_promotion_slot()')) + '$function$;'.length,
@@ -24,7 +24,7 @@ test('admin placements use any available slot instead of being pinned to slot fo
 });
 
 test('only a paid user purchase can replace an opted-in admin banner when all slots are full', async () => {
-  const sql = await read('../supabase/migrations/20261207124343_fix_admin_promotion_slot_allocation.sql');
+  const sql = await read('../supabase/migrations/20261207124628_fix_admin_promotion_slot_allocation.sql');
   const allocator = sql.slice(
     sql.indexOf('CREATE OR REPLACE FUNCTION public.assign_promotion_slot()'),
     sql.indexOf('$function$;', sql.indexOf('CREATE OR REPLACE FUNCTION public.assign_promotion_slot()')) + '$function$;'.length,
@@ -39,7 +39,7 @@ test('only a paid user purchase can replace an opted-in admin banner when all sl
 });
 
 test('preemption preserves the original slot and restoration metadata for the existing restore trigger', async () => {
-  const sql = await read('../supabase/migrations/20261207124343_fix_admin_promotion_slot_allocation.sql');
+  const sql = await read('../supabase/migrations/20261207124628_fix_admin_promotion_slot_allocation.sql');
   const allocator = sql.slice(
     sql.indexOf('CREATE OR REPLACE FUNCTION public.assign_promotion_slot()'),
     sql.indexOf('$function$;', sql.indexOf('CREATE OR REPLACE FUNCTION public.assign_promotion_slot()')) + '$function$;'.length,
