@@ -431,7 +431,7 @@ UI и параметры не менялись; цель проверки — у
 
 ### Реализация исправления распределения рекламных слотов — 7 декабря 2026
 
-- Статус: код и additive-миграция добавлены в `main`; ожидается CI. Production migration не применялась.
+- Статус: код и additive-миграция добавлены в `main`; GitHub Actions run `47823136707` завершился успешно: regression tests, production build, output verification и GitHub Pages deployment — success. Production migration не применялась.
 - Исправлен только общий SQL allocator; frontend-компоненты, форма администратора, Edge API actions, покупка Stars и пользовательский UX не менялись.
 - Новая миграция `supabase/migrations/20261207124343_fix_admin_promotion_slot_allocation.sql` снимает привязку admin banner к слоту № 4. Все новые размещения сначала получают любой свободный слот 1–5. Если свободных мест нет, только платная пользовательская покупка может временно вытеснить активный admin banner с `allow_paid_replacement=true`. Admin create не вытесняет существующие размещения. Сохранены advisory lock, return slot, preemption metadata и контракт существующего restore trigger.
 - Добавлен `tests/promotion-slot-allocation.test.js`: регрессионные проверки контракта SQL allocator, порядка free-slot/preemption, ограничений admin replacement и метаданных возврата; также проверяется, что API/UI контракты создания admin и user promotion остались прежними.
