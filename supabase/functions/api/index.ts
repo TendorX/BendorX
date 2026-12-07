@@ -3001,21 +3001,48 @@ Deno.serve(async (req: Request) => {
         const allowedStatuses = new Set(["open", "in_progress", "waiting_user", "resolved", "closed"]);
         if (!allowedStatuses.has(status)) throw new ApiError(400, "Некорректный статус обращения.");
         const { data: ticket, error: ticketError } = await db.from("support_tickets")
-          .select("id,user_tid").eq("id", ticketId).maybeSingle();
+          .select("id,user_tid,status").eq("id", ticketId).maybeSingle();
         if (ticketError || !ticket) throw new ApiError(404, "Обращение не найдено.");
-        const now = new Date().toISOString();
-        const { error: updateError } = await db.from("support_tickets").update({
-          status, updated_at: now, closed_at: ["resolved", "closed"].includes(status) ? now : null,
-        }).eq("id", ticketId);
-        if (updateError) throw new ApiError(500, "Не удалось изменить статус обращения.");
-        if (["resolved", "closed"].includes(status)) {
+
+        // Не повторяем системные события при повторном нажатии на уже установленный статус.
+        const statusChanged = ticket.status !== status;
+        if (statusChanged) {
+          const now = new Date().toISOString();
+          const { data: updatedTicket, error: updateError } = await db.from("support_tickets").update({
+            status, updated_at: now, closed_at: ["resolved", "closed"].includes(status) ? now : null,
+          }).eq("id", ticketId).eq("status", ticket.status).select("id").maybeSingle();
+          if (updateError) throw new ApiError(500, "Не удалось изменить статус обращения.");
+          if (!updatedTicket) {
+            const { data: latestTicket, error: latestError } = await db.from("support_tickets")
+              .select("status").eq("id", ticketId).maybeSingle();
+            if (latestError || latestTicket?.status !== status) {
+              throw new ApiError(409, "Обращение одновременно изменилось. Обнови список и попробуй ещё раз.");
+            }
+          }
+        }
+
+        if (status === "in_progress" && statusChanged) {
+          const actorLabel = await getAdminActorLabel();
+          const actionLabel = ["resolved", "closed"].includes(ticket.status)
+            ? "вернул обращение в работу"
+            : "взял обращение в работу";
+          await sendAdminReport("support_ticket_taken", [
+            "🛠 Обращение №" + ticketId + " — " + actionLabel,
+            "",
+            "Сотрудник: " + actorLabel.role + " " + actorLabel.label,
+            "Telegram ID: " + tid,
+            "Время: " + new Date().toLocaleString("ru-RU", { timeZone: "Europe/Moscow" }) + " МСК",
+          ].join("\n"));
+        }
+
+        if (statusChanged && ["resolved", "closed"].includes(status)) {
           const { error: noteError } = await db.from("notifications").insert({
             tid: Number(ticket.user_tid), title: "Обращение закрыто",
             body: "Обращение №" + ticketId + " отмечено как решённое. Если вопрос остался, открой его и напиши нам снова.",
           });
           if (noteError) console.warn("Support status notification failed", noteError.code);
         }
-        data = { id: ticketId, status };
+        data = { id: ticketId, status, status_changed: statusChanged };
         break;
       }
 
