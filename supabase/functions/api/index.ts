@@ -2847,6 +2847,7 @@ Deno.serve(async (req: Request) => {
         // Повторные сообщения остаются в том же обращении. Уведомляем модерацию
         // только когда пользователь отвечает на реплику поддержки или повторно
         // открывает уже решённое обращение.
+        // Compare both status and updated_at so only one concurrent reply can trigger a moderation alert.
         let currentTicket = ticket;
         let shouldNotifyStaff = false;
         let ticketUpdated = false;
