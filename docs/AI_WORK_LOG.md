@@ -771,11 +771,11 @@ UI и параметры не менялись; цель проверки — у
 - Поведение «В работу» остаётся раскрытым; «Решено/Закрыто» сворачивает окно; «Вернуть в работу» возвращает обращение в активный список.
 - Недостижимая ветка повторного открытия в старом backend-ответе удалена вместе с прямым insert/CAS-потоком.
 
-- Добавлены индексы под постраничную выдачу переписки по (ticket_id,id DESC) и очередь сотрудников по (updated_at DESC,id DESC). Read watermark дополнительно ограничен проверкой: timestamp должен точно соответствовать сообщению в указанном обращении. Клиент не может передать произвольную будущую дату и сбросить все будущие непрочитанные ответы; принадлежность обращения проверяется до проверки timestamp, чтобы не раскрывать наличие сообщений в чужих обращениях. Это оформлено миграцией `20261207171313_validate_support_read_watermarks` and `20261207171437_support_queue_and_message_pagination_indexes` and `20261207171543_support_read_watermark_authorization_order`; regression test проверяет эту защиту и глобальные unread-флаги.
+- Добавлены индексы под постраничную выдачу переписки по (ticket_id,id DESC) и очередь сотрудников по (updated_at DESC,id DESC). Read watermark дополнительно ограничен проверкой: timestamp должен точно соответствовать сообщению в указанном обращении. Клиент не может передать произвольную будущую дату и сбросить все будущие непрочитанные ответы; принадлежность обращения проверяется до проверки timestamp, чтобы не раскрывать наличие сообщений в чужих обращениях. Это оформлено миграциями `20261207171313_validate_support_read_watermarks`, `20261207171437_support_queue_and_message_pagination_indexes` и `20261207171543_support_read_watermark_authorization_order`; regression test проверяет эту защиту и глобальные unread-флаги.
 
 **Проверки и ограничения**
 - Regression tests переписаны под транзакционные RPC, пагинацию, read watermark, защиту polling и авторство сообщений.
-- GitHub Actions run 47875483564 (run #1064) завершился success для текущего API/frontend refactor. Новые миграции read watermark и regression assertions проходят отдельный CI run; Edge Function `api` пока не обновлялась и остаётся на version 144 до успешного финального CI.
+- GitHub Actions run #1081: regression tests, production build и verify production output завершились success. Edge Function `api` обновлена до version 145 и проверена read-back; актуальный Pages deploy отслеживается отдельно.
 - Ручной тест в Telegram Mini App остаётся обязательным для подтверждения отображения, пагинации, ролей и уведомлений.
 
 
