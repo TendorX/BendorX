@@ -66,13 +66,18 @@ export default function useSupportActions({ api, notify, initData, isStaff, load
     try {
       await api('support_admin_status', { ticket_id: ticketId, status });
       await loadAdmin();
-      setSupportAdminSelectedId(null);
-      setSupportAdminReplyDraft('');
-      if (status === 'in_progress') setSupportAdminView('active');
-      notify(status === 'resolved'
+      if (status === 'resolved' || status === 'closed') {
+        setSupportAdminSelectedId(null);
+        setSupportAdminReplyDraft('');
+      } else if (status === 'in_progress') {
+        // Взятие/возврат в работу не закрывает открытую переписку.
+        setSupportAdminSelectedId(Number(ticketId));
+        setSupportAdminView('active');
+      }
+      notify(status === 'resolved' || status === 'closed'
         ? 'Обращение перемещено в архив.'
         : status === 'in_progress'
-          ? 'Обращение возвращено в работу.'
+          ? 'Обращение взято в работу.'
           : 'Статус обращения обновлён.');
     } catch (err) {
       notify(err.message || 'Не удалось изменить статус.');
