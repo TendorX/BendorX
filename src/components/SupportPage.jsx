@@ -23,6 +23,9 @@ export default function SupportPage({
   supportMessage,
   setSupportMessage,
   supportLoading,
+  supportHasMore,
+  loadMoreSupportTickets,
+  loadMoreSupportMessages,
   loadSupportTickets,
   notify,
   openSupportTicket,
@@ -49,8 +52,9 @@ export default function SupportPage({
             <span className={'support-status support-status-' + selected.status}>{supportStatusLabel(selected.status)}</span>
           </section>
           <div className="support-conversation" ref={conversationRef}>
+            {selected.messages_has_more && <button type="button" className="text-action support-history-more" onClick={()=>loadMoreSupportMessages(selected.id)}>Загрузить предыдущие сообщения</button>}
             {(selected.messages || []).map((message) => <article className={'support-message ' + (message.sender_role === 'staff' ? 'support-message-staff' : 'support-message-user')} key={message.id}>
-              <div className="support-message-meta"><b>{message.sender_role === 'staff' ? 'Техподдержка Bendor-X' : 'Вы'}</b><time>{message.created_at ? new Date(message.created_at).toLocaleString('ru-RU') : ''}</time></div>
+              <div className="support-message-meta"><b>{message.sender_role === 'staff' ? (message.sender_name || 'Техподдержка Bendor-X') : 'Вы'}</b><time>{message.created_at ? new Date(message.created_at).toLocaleString('ru-RU') : ''}</time></div>
               <p>{message.body}</p>
             </article>)}
           </div>
@@ -79,6 +83,7 @@ export default function SupportPage({
               <span className="support-ticket-row-main"><b>{ticket.subject}</b><small>№{ticket.id} · {supportCategoryLabel(ticket.category)} · {new Date(ticket.updated_at || ticket.created_at).toLocaleDateString('ru-RU')}</small></span>
               <span className={'support-status support-status-' + ticket.status}>{supportStatusLabel(ticket.status)}</span><ChevronRight size={17}/>
             </button>)}</div> : <EmptyState text="Пока обращений нет. Если нужна помощь, создай первое обращение."/>}
+          {!supportLoading && supportHasMore && <button type="button" className="secondary-button support-load-more" onClick={loadMoreSupportTickets}>Загрузить ещё обращения</button>}
         </>}
       </div>}
     </>
