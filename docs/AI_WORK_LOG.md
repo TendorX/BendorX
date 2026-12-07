@@ -499,3 +499,6 @@ UI и параметры не менялись; цель проверки — у
 ### Уточнение формулировки отчёта о добавлении баннера — 7 декабря 2026
 
 Пользователь попросил заменить заголовок уведомления «Административный баннер добавлен» на естественную формулировку «Администратор добавил баннер». Изменён только заголовок события promotion_added в supabase/functions/api/index.ts; состав отчёта и бизнес-логика не затронуты. В tests/promotion-admin-notifications.test.js добавлена проверка нового текста. Коммиты: API 663917efd7a1f295a6eb94054b64e0879b87972f; тест 555be12535b226acff55211ff8e0196afaae91a1. Требуется CI, затем обновить production Edge Function api, чтобы новая формулировка появилась в Telegram-отчётах.
+
+
+**Результат уточнения текста и production deployment:** GitHub Actions run `47827066766` (run #941) — regression tests, production build, проверка dist и GitHub Pages deploy завершились успешно. Supabase Edge Function `api` развёрнута в production как active version **140** из main commit `5f95b3161107c988360b3a7ef38bd6f16f0d0eb1`. При повторном чтении production source подтверждён новый заголовок «📣 Администратор добавил баннер»; старый заголовок отсутствует. Параметры функции сохранены: `verify_jwt=false`, `import_map=false`. Изменён только текст заголовка отчёта и его regression test.
