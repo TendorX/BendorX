@@ -252,3 +252,49 @@
   - Выполнить `npm test` и `npm run build`; проверить diff и GitHub Actions.
   - Ручная проверка после публикации: открыть «Рейтинг», переключить «Каналы / чаты» и «Боты», «По голосам» и «По переходам», периоды «За всё время», «7 дней», «30 дней»; убедиться, что таблица обновляется и показывает корректный выбранный раздел. Ручную проверку не объявлять выполненной за пользователя.
 - Production-заметка: push в `main` запускает действующий GitHub Pages workflow. До изменения кода план записан в журнале.
+
+
+### Результат этапа 3 — загрузка данных рейтинга
+
+- Статус: кодовый этап завершён; regression tests, production build, проверка production output и GitHub Pages deployment прошли успешно. **Ручная проверка пользователя ожидается.**
+- Вынесен новый модуль `src/features/rating/useLeaderboard.js`: пять состояний рейтинга (`leaderboard`, metric, period, kind, loading) и callback `loadLeaderboard`.
+- `src/App.jsx` импортирует hook и получает из него прежние значения, setters и `loadLeaderboard`; старые inline state declarations и inline loader удалены.
+- Сохранён контракт: прямой вызов `supabase.rpc('tx_leaderboard', { p_metric, p_period, p_limit: 10, p_kind })`; значения по умолчанию, limit=10, обработка ошибки и loading/finally сохранены.
+- `src/components/RatingPage.jsx` не менялся. Сохранены его props и переключатели раздела, метрики и периода; эффект App по-прежнему перезагружает рейтинг при открытии вкладки и смене параметров.
+- Подготовленный источник `integration/staged-main-2026-12-06:src/features/catalog/useCatalogData.js` использован только как справочник. Его загрузчик каталога не переносился.
+- Backend и БД не менялись: Edge Functions, SQL/RPC, миграции, grants, RLS, таблицы, production Supabase и Telegram config остались без изменений.
+- Добавлен `tests/leaderboard-actions.test.js`: проверяет выделение состояния и RPC-loader, четыре параметра запроса, wiring App и сохранение связи с RatingPage.
+- Обновлён `ARCHITECTURE.md`: отражены новый feature hook и фактическая ответственность RatingPage.
+- Документация процесса обновлена до начала кода: рабочий промпт и журнал содержат границы этапа и зависимости.
+
+**Изменённые файлы этапа 3:**
+- `src/features/rating/useLeaderboard.js` (новый)
+- `src/App.jsx`
+- `tests/leaderboard-actions.test.js` (новый)
+- `ARCHITECTURE.md`
+- `docs/AI_WORK_LOG.md`
+- `docs/MAIN_STAGED_MIGRATION.md`
+
+**Коммиты этапа 3 и планирования:**
+- План этапа 3 в журнале: `f81adbbddae2ce661d6a9ea61dabe42fbfd46cea`.
+- Синхронизация рабочего промпта перед этапом: `17cfd40c6a83c3ddbde8858c86f9b62357c1ac57`.
+- Feature hook: `9a1b5405fc1a5b52cebf2461d3fff0fb65d4b063`.
+- Regression test: `220fe0bd07cdac7ca1327b0331465025acab13a4`.
+- App wiring: `c071a8524ba4f74fcb7263369ec4e5656b240e33`.
+- Architecture map: `f0d350321febb9e5f8285d234fc91c20ac6c51b6`.
+
+**Проверки и публикация:**
+- GitHub Actions run `47815195375` для App wiring — success.
+- GitHub Actions run `47815285815` для последнего состояния — success.
+- В последнем workflow: regression tests — success; production build — success; production output verification — success; GitHub Pages deployment — success.
+- Push в `main` запустил действующую production-публикацию.
+
+**Ручная проверка пользователя:**
+Открыть опубликованный Bendor-X в Telegram Mini App → «Рейтинг»:
+1. Переключить «Каналы / чаты» и «Боты».
+2. Переключить «По голосам» и «По переходам».
+3. Проверить периоды «За всё время», «7 дней», «30 дней».
+4. Убедиться, что список обновляется под выбранные параметры и отображает не более 10 позиций.
+UI и параметры не менялись; цель проверки — убедиться, что после переноса поведение осталось прежним.
+
+**Следующий шаг:** остановиться до сообщения пользователя о ручной проверке этапа 3. Не начинать этап 4 до подтверждения.
