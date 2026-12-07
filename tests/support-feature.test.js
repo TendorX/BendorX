@@ -78,3 +78,20 @@ test('support workflow is no longer implemented by the root App or legacy utilit
   assert.equal(oldActions, '');
   assert.equal(oldTicketActions, '');
 });
+
+test('user and staff support conversations scroll to the latest message', async () => {
+  const [page, modal] = await Promise.all([
+    read('../src/components/SupportPage.jsx'),
+    read('../src/components/SupportAdminModal.jsx'),
+  ]);
+
+  assert.match(page, /useRef\(null\)/);
+  assert.match(page, /lastElementChild\?\.scrollIntoView\(\{ behavior: 'smooth', block: 'end' \}\)/);
+  assert.match(page, /supportSelectedTicketId, messageCount/);
+  assert.match(page, /className="support-conversation" ref=\{conversationRef\}/);
+
+  assert.match(modal, /useRef\(null\)/);
+  assert.match(modal, /lastElementChild\?\.scrollIntoView\(\{ behavior: 'smooth', block: 'end' \}\)/);
+  assert.match(modal, /\[open, selectedId, messageCount\]/);
+  assert.match(modal, /support-admin-conversation" ref=\{conversationRef\}/);
+});
