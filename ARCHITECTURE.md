@@ -700,7 +700,7 @@ Telegram `my_chat_member` → webhook → `bot_connected_chats` → `my_connecte
 - Ответ сотрудника разрешён только при `in_progress`; общий доступ сохраняется для ролей `master_admin`, `admin`, `moderator`. Сам ответ не меняет статус обращения.
 - `tx_support_user_mark_read` и `tx_support_staff_mark_read` принимают watermark последнего фактически загруженного сообщения; сервер проверяет, что timestamp существует у сообщения именно этого обращения. Новые сообщения после watermark остаются непрочитанными, произвольная будущая дата не принимается.
 - `tx_support_user_list` и `tx_support_admin_list` возвращают страницы до 25 тикетов и unread-флаги, не загружая тела сообщений.
-- `support_conversation` и `support_admin_conversation` загружают только выбранную переписку: до 50 сообщений за запрос, более ранняя история запрашивается по ID курсору.
+- `support_conversation` и `support_admin_conversation` загружают только выбранную переписку: до 50 сообщений за запрос, более ранняя история запрашивается по ID курсору. Индексы `support_messages(ticket_id,id DESC)` и `support_tickets(updated_at DESC,id DESC)` поддерживают пагинацию сообщений и очередь сотрудников.
 - Polling использует single-flight guard; в каждом цикле обновляет короткие списки и только выбранные диалоги. Интервалы: 5 секунд при открытой переписке, 30 секунд в остальное время.
 - Автор staff-сообщения отображается по имени профиля; Telegram ID не передаётся в интерфейс.
 - SQL-реализация и порядок миграций: `20261207165659_harden_support_transactions.sql`, `20261207165725_support_paged_lists.sql`, `20261207170508_validate_support_rpc_inputs.sql`, `20261207170845_support_use_wall_clock_timestamps.sql`.
