@@ -62,6 +62,7 @@ import { categoryLabel, categoryNames, categoryCountLabel } from './utils/catego
 import useSuggestionState from './features/suggestions/useSuggestionState.js';
 import useSuggestionActions from './features/suggestions/useSuggestionActions.js';
 import useNotificationActions from './features/notifications/useNotificationActions.js';
+import useLeaderboard from './features/rating/useLeaderboard.js';
 
 const CFG = window.CFG || {};
 const supabase = CFG.url && CFG.anon ? createClient(CFG.url, CFG.anon, {
@@ -87,11 +88,6 @@ export default function App() {
   }, [tab]);
   const [categories, setCategories] = useState([]);
   const [communities, setCommunities] = useState([]);
-  const [leaderboard, setLeaderboard] = useState([]);
-  const [leaderboardMetric, setLeaderboardMetric] = useState('votes');
-  const [leaderboardPeriod, setLeaderboardPeriod] = useState('all');
-  const [leaderboardKind, setLeaderboardKind] = useState('communities');
-  const [leaderboardLoading, setLeaderboardLoading] = useState(false);
   const [promotionOpen, setPromotionOpen] = useState(false);
   const [promotionCommunityId, setPromotionCommunityId] = useState('');
   const [promotionTelegramLink, setPromotionTelegramLink] = useState('');
@@ -220,6 +216,15 @@ export default function App() {
   const [supportAdminView, setSupportAdminView] = useState('active');
   const [supportAdminReplyDraft, setSupportAdminReplyDraft] = useState('');
   const [supportAdminSending, setSupportAdminSending] = useState(false);
+  const {
+    leaderboard, setLeaderboard,
+    leaderboardMetric, setLeaderboardMetric,
+    leaderboardPeriod, setLeaderboardPeriod,
+    leaderboardKind, setLeaderboardKind,
+    leaderboardLoading,
+    loadLeaderboard,
+  } = useLeaderboard(supabase);
+
   const { suggestionDraft, setSuggestionDraft, suggestionSending, setSuggestionSending } = useSuggestionState();
 
   const initData = tg?.initData || '';
@@ -498,26 +503,6 @@ export default function App() {
     if (tab !== 'home') return;
     loadPublic({ query, category: 'all', sort: 'top' }).catch((err) => notify(err.message));
   }, [tab]);
-
-  const loadLeaderboard = useCallback(async (opts = {}) => {
-    if (!supabase) throw new Error('Не найдена конфигурация Supabase. Проверь config.js.');
-    const metric = opts.metric || leaderboardMetric;
-    const period = opts.period || leaderboardPeriod;
-    const kind = opts.kind || leaderboardKind;
-    setLeaderboardLoading(true);
-    try {
-      const { data, error: leaderboardError } = await supabase.rpc('tx_leaderboard', {
-        p_metric: metric,
-        p_period: period,
-        p_limit: 10,
-        p_kind: kind
-      });
-      if (leaderboardError) throw leaderboardError;
-      setLeaderboard(data || []);
-    } finally {
-      setLeaderboardLoading(false);
-    }
-  }, [leaderboardMetric, leaderboardPeriod, leaderboardKind]);
 
   const loadMe = useCallback(async () => {
     if (!initData) { setMe(null); return; }
