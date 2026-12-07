@@ -2895,7 +2895,7 @@ Deno.serve(async (req: Request) => {
             "Telegram ID: " + tid,
             "",
             message,
-          ].join("\\n"));
+          ].join("\n"));
         }
         data = { id: saved.id, created_at: saved.created_at, status: currentTicket.status };
         break;
