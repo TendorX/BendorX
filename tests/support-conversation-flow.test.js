@@ -45,8 +45,8 @@ test('support_reply sends a moderation report only after a real ticket-state tra
   assert.match(replyCase, /\.eq\("updated_at", currentTicket\.updated_at\)/);
   assert.match(replyCase, /if \(shouldNotifyStaff\) \{[\s\S]*?sendAdminReport\("support_user_reply"/);
   assert.match(replyCase, /Это продолжение переписки, не новое обращение\./);
-  assert.ok(replyCase.includes(String.raw\`.join("\n")\`), "report lines must be joined with newline characters");
-  assert.ok(!replyCase.includes(String.raw\`.join("\\n")\`), "report must not contain literal backslash-n separators");
+  assert.ok(replyCase.includes('.join("\\n")'), "report lines must be joined with newline characters");
+  assert.ok(!replyCase.includes('.join("\\\\n")'), "report must not contain literal backslash-n separators");
   assert.doesNotMatch(replyCase, /const nextStatus = \["resolved", "closed"\]/);
 });
 
