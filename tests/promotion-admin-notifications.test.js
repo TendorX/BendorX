@@ -15,6 +15,8 @@ test('admin banner creation sends a report after the database insert succeeds', 
   const reportAt = createCase.indexOf('sendAdminReport("promotion_added"');
   assert.ok(insertAt >= 0, 'admin promotion must still be inserted');
   assert.ok(reportAt > insertAt, 'admin report must be sent only after successful insert');
+  assert.match(createCase, /const \\{ data: adminProfile, error: actorError \\}/, "admin permission profile must not collide with notification actor");
+  assert.match(createCase, /const actor = await getAdminActorLabel\\(\\)/, "notification actor label must be declared separately");
   assert.match(createCase, /"Сообщество: " \+ communityTitle/);
   assert.match(createCase, /"Размещение №: " \+ created\.id/);
   assert.match(createCase, /"Рекламный слот: " \+ \(created\.slot_number/);
