@@ -547,3 +547,19 @@ UI и параметры не менялись; цель проверки — у
 
 
 **Итог автоматических проверок этапа 5:** GitHub Actions run `47835168001` (#954), commit `0fed5de1cb43e46493520fedb2d9639ef62b0273`: `npm test`, production build, проверка production output, загрузка Pages artifact и Deploy to GitHub Pages — **success**. Этап 5 завершён по коду и автоматическим проверкам; ручная проверка в Telegram Mini App остаётся обязательной и ожидает пользователя.
+
+
+### Принятие этапа 5 пользователем — 7 декабря 2026
+
+Пользователь проверил административное управление баннерами в Telegram Mini App и сообщил: «Ну вроде как даже работает». Этап 5 принят для продолжения поэтапной реструктуризации. GitHub Actions #954 и #955 завершились success; Pages deployment выполнен успешно. Ручная проверка относится к добавлению/открытию/изменению срока/снятию баннера. Следующий этап выбирается отдельно, без расширения текущего.
+
+### Этап 6 — модуль поддержки: обращения пользователя и администратора — 7 декабря 2026
+
+- Цель: перенести существующий единый workflow поддержки (список обращений пользователя, создание, открытие, ответы; административный список, открытие, ответы, изменение статуса) из src/App.jsx и src/utils/supportActions.js / src/utils/supportTicketActions.js в src/features/support/.
+- Подготовленный источник: integration/staged-main-2026-12-06, модули src/features/support/useSupportState.js и src/features/support/useSupportActions.js, плюс src/features/app/useAppSupportFeatures.js. Их структура изучена; реализацию действий нужно сверить с main и не переносить изменения поведения из интеграционной версии автоматически.
+- Границы: перенести только поддержку. Оставить без изменений SupportPage.jsx, SupportAdminModal.jsx, src/utils/support.js (подписи), UI/props, API actions support_list, support_create, support_reply, support_admin_list, support_admin_reply, support_mark_read, support_admin_mark_read, support_admin_status, Edge Function, SQL/RPC, таблицы support_tickets/support_messages, RLS и production data.
+- В новый feature-модуль входят support state, loadSupportTickets, действия из двух support action factories и периодическая синхронизация unread-индикаторов. loadAdmin остаётся в App: он обслуживает также очередь модерации/статистику/административные сообщества и не переносится.
+- Сохранить существующие роли и полномочия: список поддержки staff доступен тем же ролям, изменение статуса и ответы — с текущими backend permissions; не менять правила доступа. Не менять пользовательскую отправку предложений, уведомления, модерацию, кнопку «Назад» и промопосты.
+- Сохранить текущие API payloads, уведомления, очистку выбранных тикетов/черновиков, loading/sending состояния и текущий интервал unread polling (30 секунд). Переносить поведение из main, не подменять его новой логикой без отдельного обоснования.
+- Критерии: regression tests на сохранение support API actions, state/wiring, loading, unread polling и защиту от изменения соседних сценариев; npm test, production build, output verification и Pages workflow. После зелёного CI остановиться для ручной проверки полного пользовательского и административного цикла поддержки в Telegram Mini App.
+
