@@ -144,3 +144,11 @@
 Пользователь подтвердил переход к следующему этапу. Выбран только административный сценарий: состояние формы/экрана/деталей и действия создания, открытия, изменения срока и снятия баннера. Список и его загрузчик остаются в `src/features/promotions/usePromotionAdminData.js` (этап 4).
 
 Реализация выделяется в `src/features/promotions/usePromotionAdminManagement.js`. Компоненты `PromotionComposer`, `PromotionSlots`, `PromotionDetail`, `PromotionConfirmDialog` и их props не меняются. Не затрагивать пользовательскую покупку Stars, Telegram invoice, публичную карусель, общий слот allocator, API/Edge Function, SQL, RLS и production data. После автоматических проверок и Pages workflow остановиться для ручной проверки добавления, открытия, изменения срока и снятия административного баннера в Telegram Mini App.
+
+
+### Принятые этапы 5 и 6 — 7 декабря 2026
+
+- Этап 5 — управление административными баннерами: вынесено в src/features/promotions/usePromotionAdminManagement.js; regression tests, production build, output verification и Pages deployment успешны (GitHub Actions #954 и #955). Пользователь вручную проверил сценарии и подтвердил: «Ну вроде как даже работает». Этап принят.
+- Следующий этап 6 — единый workflow поддержки пользователя и администратора. Переносить support state, загрузку списка пользователя, создание/открытие/ответы, административное открытие/ответы/изменение статуса и 30-секундное обновление unread-индикаторов в src/features/support/. Источники текущего main: src/utils/supportActions.js, src/utils/supportTicketActions.js и связанные участки src/App.jsx. Подготовленные useSupportState/useSupportActions из integration branch — только ориентир структуры; поведение сверять с main.
+- Не менять SupportPage/SupportAdminModal и их props, подписи статусов, API/Edge Function, SQL/RPC, таблицы/RLS, полномочия, пользовательские предложения, уведомления, модерацию и промопосты. loadAdmin остаётся в App, поскольку обслуживает несколько несвязанных административных разделов.
+- После tests/build/Pages остановиться для ручной проверки: пользователь создаёт обращение и отвечает; staff открывает обращение, отвечает, меняет статус; unread индикаторы обновляются. Следующий этап не начинать до подтверждения пользователя.
