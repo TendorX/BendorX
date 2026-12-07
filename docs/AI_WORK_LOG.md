@@ -596,3 +596,11 @@ UI и параметры не менялись; цель проверки — у
 - Изменения ограничены `support_reply` и небольшим pure helper `supportConversationFlow.js`. Схема БД, SQL/RPC, RLS, UI, права, сообщения/тикеты в production не меняются.
 - Добавлены unit/regression tests в `tests/support-conversation-flow.test.js`; обновлён ARCHITECTURE.md.
 - Production Edge Function `api` сейчас v140; новая версия будет развёрнута после успешных тестов и сборки. Деплой и read-back исходника зафиксировать отдельно.
+
+
+**Результат исправления переписки поддержки — production deployment подтверждён:**
+- GitHub Actions #977 (run `47860050550`) для commit `dc385c08fff6a23f50a10477fdccdbc6a1298e23` завершился `success`.
+- Supabase Edge Function `api` развёрнута в проект `jbqyndtrbqmvzghqihak`, активная версия **141** (`verify_jwt=false` сохранён).
+- Выполнен read-back активной функции: `index.ts` содержит условную отправку `support_user_reply` только при переходе состояния, `supportConversationFlow.js` присутствует в составе production function.
+- Проверен production-код `support_admin_reply`: ответ сотрудника автоматически переводит тикет в `waiting_user`; значит следующий ответ пользователя может уведомить модерацию один раз, а остальные сообщения до следующего ответа сотрудника не создают новые отчёты.
+- Схема БД, SQL/RPC, RLS, тикеты и сообщения пользователей не менялись. Ожидается ручная проверка полного цикла в Mini App.
