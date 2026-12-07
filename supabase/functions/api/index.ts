@@ -749,7 +749,9 @@ Deno.serve(async (req: Request) => {
         if (error.code === "TX429") {
           throw new ApiError(
             429,
-            "Слишком много действий. Попробуйте позже.",
+            functionName === "tx_support_create" && error.message
+              ? error.message
+              : "Слишком много действий. Попробуйте позже.",
           );
         }
 
