@@ -2538,8 +2538,8 @@ Deno.serve(async (req: Request) => {
         break;
       }
       case "promotion_admin_create": {
-        const { data: actor, error: actorError } = await db.from("profiles").select("role,banned").eq("tid", tid).maybeSingle();
-        if (actorError || !actor || actor.banned || !["master_admin", "admin"].includes(actor.role)) throw new ApiError(403, "Добавлять баннеры могут только администраторы.");
+        const { data: adminProfile, error: actorError } = await db.from("profiles").select("role,banned").eq("tid", tid).maybeSingle();
+        if (actorError || !adminProfile || adminProfile.banned || !["master_admin", "admin"].includes(adminProfile.role)) throw new ApiError(403, "Добавлять баннеры могут только администраторы.");
         const communityId = positiveInteger(body.community_id);
         const durationDays = Number(body.duration_days);
         if (![0, 1, 3, 7].includes(durationDays)) throw new ApiError(400, "Выберите срок 1, 3, 7 дней или навсегда.");
