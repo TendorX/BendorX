@@ -226,3 +226,29 @@
 - Перед реализацией: проверить доступные механизмы Supabase logging, объём и частоту событий, ограничения хранения и возможное влияние на Edge Function; предложить минимальный вариант и оценку нагрузки.
 - Границы: это отдельная будущая задача/этап. Не менять Edge Function, production-настройки, схему БД или логирование до отдельного подтверждения пользователя.
 - Напоминание: когда пользователь спросит о будущих планах, незавершённых задачах или аудите, обязательно напомнить об этом пункте.
+
+
+## Этап 3 — загрузка данных рейтинга (план до изменения кода)
+
+- Дата: 7 декабря 2026.
+- Статус: **план записан; функциональный код ещё не изменён**.
+- Выбранная функция: загрузка таблицы рейтинга по метрике, периоду и типу Telegram-сообщества.
+- Цель: вынести из `src/App.jsx` только состояние рейтинга и функцию `loadLeaderboard` в отдельный feature hook, сохранив интерфейс `RatingPage` и текущий контракт Supabase RPC.
+- Текущая реализация в `main`:
+  - Состояние: `leaderboard`, `leaderboardMetric` (votes/clicks), `leaderboardPeriod` (all/7d/30d), `leaderboardKind` (communities/bots), `leaderboardLoading`.
+  - Загрузка: `loadLeaderboard(opts)` вызывает напрямую `supabase.rpc('tx_leaderboard', { p_metric, p_period, p_limit: 10, p_kind })`, устанавливает loading до запроса и сбрасывает в `finally`.
+  - Перезагрузка: эффект в `App.jsx` вызывает `loadLeaderboard`, когда активна вкладка `rating`; callback зависит от всех трёх параметров, поэтому переключение периода/метрики/типа инициирует обновление.
+  - UI: `src/components/RatingPage.jsx` получает данные, loading, три значения параметров и setters через props; компонент и его визуальное поведение не менять.
+- Контракт БД: миграция `supabase/migrations/20261204101500_leaderboard_separate_bots_communities.sql` создаёт `public.tx_leaderboard(text,text,integer,text)`, проверяет допустимые metric/period/kind, возвращает до 10 строк и предоставляет EXECUTE ролям `anon`, `authenticated`, `service_role`. В этом этапе SQL/RPC, grants, RLS и production DB не менять.
+- Подготовленный источник: `integration/staged-main-2026-12-06:src/features/catalog/useCatalogData.js` содержит `loadLeaderboard` вместе с `loadPublic`. Переносить весь модуль нельзя: это затронет каталог. Использовать только релевантную реализацию загрузки рейтинга как справочник; в `main` создать узкий модуль `src/features/rating/useLeaderboard.js` для состояния и загрузчика.
+- Границы этапа:
+  - Перенести пять состояний рейтинга и только callback `loadLeaderboard` в `src/features/rating/useLeaderboard.js`.
+  - Подключить hook в `src/App.jsx`; удалить исходные объявления состояний и inline callback, сохранив те же имена данных/setters для props и зависимостей.
+  - Не переносить `loadPublic`, каталог, категории, фильтры, сортировку, RPC `tx_catalog`/ `tx_categories`/ `tx_media`, компоненты и стили.
+  - Не менять RPC payload, limit, значения параметров, тексты ошибок и поведение загрузки.
+  - Не менять Edge Functions, SQL migrations, grants, RLS, Supabase production или Telegram-интеграции.
+- Проверки:
+  - Добавить узкий regression test `tests/leaderboard-actions.test.js` в существующий Node test runner: изоляция состояния/загрузчика, вызов существующего RPC с четырьмя параметрами, wiring в App и отсутствие прежней inline-реализации.
+  - Выполнить `npm test` и `npm run build`; проверить diff и GitHub Actions.
+  - Ручная проверка после публикации: открыть «Рейтинг», переключить «Каналы / чаты» и «Боты», «По голосам» и «По переходам», периоды «За всё время», «7 дней», «30 дней»; убедиться, что таблица обновляется и показывает корректный выбранный раздел. Ручную проверку не объявлять выполненной за пользователя.
+- Production-заметка: push в `main` запускает действующий GitHub Pages workflow. До изменения кода план записан в журнале.
