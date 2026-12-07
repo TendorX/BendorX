@@ -172,7 +172,10 @@ export default function useSupportActions({ api, notify, initData, isStaff, load
         // Индикаторы обновятся при следующей проверке.
       }
     };
-    const timer = window.setInterval(checkSupportUnread, 30000);
+    // В открытой переписке проверяем входящие сообщения чаще, чтобы unread и чат обновлялись почти сразу.
+    const pollInterval = supportSelectedTicketId || supportAdminSelectedId ? 5000 : 30000;
+    checkSupportUnread();
+    const timer = window.setInterval(checkSupportUnread, pollInterval);
     return () => window.clearInterval(timer);
   }, [
     api, initData, isStaff, supportSelectedTicketId, supportAdminSelectedId,
