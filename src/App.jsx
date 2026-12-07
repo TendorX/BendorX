@@ -63,6 +63,7 @@ import useSuggestionState from './features/suggestions/useSuggestionState.js';
 import useSuggestionActions from './features/suggestions/useSuggestionActions.js';
 import useNotificationActions from './features/notifications/useNotificationActions.js';
 import useLeaderboard from './features/rating/useLeaderboard.js';
+import usePromotionAdminData from './features/promotions/usePromotionAdminData.js';
 
 const CFG = window.CFG || {};
 const supabase = CFG.url && CFG.anon ? createClient(CFG.url, CFG.anon, {
@@ -98,7 +99,6 @@ export default function App() {
   const [promotionDuration, setPromotionDuration] = useState('3');
   const [promotionPurchasing, setPromotionPurchasing] = useState(false);
   const [activePromotions, setActivePromotions] = useState([]);
-  const [promotionAdminRows, setPromotionAdminRows] = useState([]);
   const [promotionAdminCommunityId, setPromotionAdminCommunityId] = useState('');
   const [promotionAdminCommunityQuery, setPromotionAdminCommunityQuery] = useState('');
   const [promotionAdminDuration, setPromotionAdminDuration] = useState('7');
@@ -514,11 +514,7 @@ export default function App() {
 
   const { deleteAllNotes } = useNotificationActions({ api, loadMe, notify, setNotesDeleting });
 
-  const loadPromotionAdmin = useCallback(async () => {
-    if (!initData || !["master_admin", "admin"].includes(me?.role)) return;
-    const rows = await api("promotion_admin_list");
-    setPromotionAdminRows(rows || []);
-  }, [api, initData, me?.role]);
+  const { promotionAdminRows, setPromotionAdminRows, loadPromotionAdmin } = usePromotionAdminData({ api, initData, role: me?.role });
 
   const { createAdminPromotion, openPromotionAdminDetail, updateAdminPromotion, confirmPromotionAdminAction } = createPromotionAdminActions({
     api, notify, promotionAdminCommunityId, promotionAdminDuration, promotionAdminAllowReplacement,
