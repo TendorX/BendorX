@@ -3023,6 +3023,7 @@ Deno.serve(async (req: Request) => {
           }
         }
 
+        // В закрытый чат модерации отправляем отдельное событие только при реальном взятии обращения в работу.
         if (status === "in_progress" && statusChanged) {
           const actorLabel = await getAdminActorLabel();
           const actionLabel = ["resolved", "closed"].includes(ticket.status)
