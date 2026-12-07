@@ -64,7 +64,7 @@ export default function useSupportActions({ api, notify, initData, isStaff, stat
       const result = await api('support_list', { offset });
       const rows = result?.tickets || [];
       setSupportTickets(current => mergeTicketRows(current, rows, append));
-      setSupportUnread(current => append ? current || rows.some(ticket => ticket.unread_for_user) : rows.some(ticket => ticket.unread_for_user));
+      setSupportUnread(Boolean(result?.has_unread ?? rows.some(ticket => ticket.unread_for_user)));
       setSupportHasMore(Boolean(result?.has_more));
       userOffset.current = append ? offset + rows.length : Math.max(userOffset.current, rows.length);
     } finally {
@@ -78,7 +78,7 @@ export default function useSupportActions({ api, notify, initData, isStaff, stat
     const result = await api('support_admin_list', { offset });
     const rows = result?.tickets || [];
     setSupportAdminTickets(current => mergeTicketRows(current, rows, append));
-    setSupportAdminUnread(current => append ? current || rows.some(ticket => ticket.unread_for_staff) : rows.some(ticket => ticket.unread_for_staff));
+    setSupportAdminUnread(Boolean(result?.has_unread ?? rows.some(ticket => ticket.unread_for_staff)));
     setSupportAdminHasMore(Boolean(result?.has_more));
     staffOffset.current = append ? offset + rows.length : Math.max(staffOffset.current, rows.length);
     return rows;
@@ -108,9 +108,9 @@ export default function useSupportActions({ api, notify, initData, isStaff, stat
     try {
       const result = await loadSupportConversation(ticketId);
       const latest = result?.messages?.at(-1);
-      if (latest?.created_at) await api('support_mark_read', { ticket_id: ticketId, read_through: latest.created_at });
+      const readState = latest?.created_at ? await api('support_mark_read', { ticket_id: ticketId, read_through: latest.created_at }) : null;
       setSupportTickets(current => current.map(ticket => Number(ticket.id) === Number(ticketId) ? { ...ticket, unread_for_user: false } : ticket));
-      setSupportUnread(supportTickets.some(ticket => Number(ticket.id) !== Number(ticketId) && ticket.unread_for_user));
+      if (readState) setSupportUnread(Boolean(readState.has_unread));
     } catch (err) {
       notify(err.message || 'Не удалось открыть обращение.');
     }
@@ -122,9 +122,9 @@ export default function useSupportActions({ api, notify, initData, isStaff, stat
     try {
       const result = await loadAdminSupportConversation(ticketId);
       const latest = result?.messages?.at(-1);
-      if (latest?.created_at) await api('support_admin_mark_read', { ticket_id: ticketId, read_through: latest.created_at });
+      const readState = latest?.created_at ? await api('support_admin_mark_read', { ticket_id: ticketId, read_through: latest.created_at }) : null;
       setSupportAdminTickets(current => current.map(ticket => Number(ticket.id) === Number(ticketId) ? { ...ticket, unread_for_staff: false } : ticket));
-      setSupportAdminUnread(supportAdminTickets.some(ticket => Number(ticket.id) !== Number(ticketId) && ticket.unread_for_staff));
+      if (readState) setSupportAdminUnread(Boolean(readState.has_unread));
     } catch (err) {
       notify(err.message || 'Не удалось открыть обращение.');
     }
@@ -225,13 +225,13 @@ export default function useSupportActions({ api, notify, initData, isStaff, stat
         if (!active) return;
         const userRows = userResult?.tickets || [];
         setSupportTickets(current => mergeTicketRows(current, userRows, false));
-        setSupportUnread(userRows.some(ticket => ticket.unread_for_user));
+        setSupportUnread(Boolean(userResult?.has_unread ?? userRows.some(ticket => ticket.unread_for_user)));
         setSupportHasMore(Boolean(userResult?.has_more));
         userOffset.current = Math.max(userOffset.current, userRows.length);
         if (isStaff && staffResult) {
           const staffRows = staffResult?.tickets || [];
           setSupportAdminTickets(current => mergeTicketRows(current, staffRows, false));
-          setSupportAdminUnread(staffRows.some(ticket => ticket.unread_for_staff));
+          setSupportAdminUnread(Boolean(staffResult?.has_unread ?? staffRows.some(ticket => ticket.unread_for_staff)));
           setSupportAdminHasMore(Boolean(staffResult?.has_more));
           staffOffset.current = Math.max(staffOffset.current, staffRows.length);
         }
@@ -241,10 +241,10 @@ export default function useSupportActions({ api, notify, initData, isStaff, stat
           updateConversation(setSupportTickets, supportSelectedTicketId, conversation);
           const latest = conversation?.messages?.at(-1);
           if (latest?.created_at) {
-            await api('support_mark_read', { ticket_id: supportSelectedTicketId, read_through: latest.created_at });
+            const readState = await api('support_mark_read', { ticket_id: supportSelectedTicketId, read_through: latest.created_at });
             if (!active) return;
             setSupportTickets(current => current.map(ticket => Number(ticket.id) === Number(supportSelectedTicketId) ? { ...ticket, unread_for_user: false } : ticket));
-            setSupportUnread(userRows.some(ticket => Number(ticket.id) !== Number(supportSelectedTicketId) && ticket.unread_for_user));
+            setSupportUnread(Boolean(readState?.has_unread));
           }
         }
         if (isStaff && supportAdminSelectedId) {
@@ -253,10 +253,10 @@ export default function useSupportActions({ api, notify, initData, isStaff, stat
           updateConversation(setSupportAdminTickets, supportAdminSelectedId, conversation);
           const latest = conversation?.messages?.at(-1);
           if (latest?.created_at) {
-            await api('support_admin_mark_read', { ticket_id: supportAdminSelectedId, read_through: latest.created_at });
+            const readState = await api('support_admin_mark_read', { ticket_id: supportAdminSelectedId, read_through: latest.created_at });
             if (!active) return;
             setSupportAdminTickets(current => current.map(ticket => Number(ticket.id) === Number(supportAdminSelectedId) ? { ...ticket, unread_for_staff: false } : ticket));
-            setSupportAdminUnread(staffResult?.tickets?.some(ticket => Number(ticket.id) !== Number(supportAdminSelectedId) && ticket.unread_for_staff) || false);
+            setSupportAdminUnread(Boolean(readState?.has_unread));
           }
         }
       } catch {
