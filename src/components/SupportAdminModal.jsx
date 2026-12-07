@@ -3,7 +3,7 @@ import { Check, ChevronRight, Headset, LoaderCircle, RefreshCw, Send, X } from '
 import { EmptyState } from './AppStates.jsx';
 import { supportStatusLabel, supportCategoryLabel } from '../utils/support.js';
 
-export default function SupportAdminModal({ open, selectedId, setSelectedId, setOpen, replyDraft, setReplyDraft, unread, view, setView, tickets, loadAdmin, notify, openTicket, canManage, replyTicket, sending, setStatus }) {
+export default function SupportAdminModal({ open, selectedId, setSelectedId, setOpen, replyDraft, setReplyDraft, unread, view, setView, tickets, hasMore, loadMoreTickets, loadMoreMessages, refreshTickets, notify, openTicket, canManage, replyTicket, sending, setStatus }) {
   const conversationRef = useRef(null);
   const selectedTicket = tickets.find(ticket => Number(ticket.id) === Number(selectedId));
   const messageCount = selectedTicket?.messages?.length || 0;
@@ -20,7 +20,7 @@ export default function SupportAdminModal({ open, selectedId, setSelectedId, set
       {open && <div className="modal-backdrop support-center-backdrop" onClick={closeList}>
         <section className="support-center-modal" role="dialog" aria-modal="true" aria-label="Техподдержка" onClick={e=>e.stopPropagation()}>
           <button type="button" className="modal-close" onClick={closeList} aria-label="Закрыть"><X size={18}/></button>
-          <div className="support-center-heading"><div><span className="support-ticket-number">РАБОТА С ОБРАЩЕНИЯМИ</span><h2><Headset size={20}/> Техподдержка {unread && <i className="support-unread-dot"/>}</h2><p>Новые обращения остаются в рабочей очереди, решённые — в архиве.</p></div><button type="button" className="text-action" onClick={()=>loadAdmin().catch(err=>notify(err.message))}><RefreshCw size={14}/> Обновить</button></div>
+          <div className="support-center-heading"><div><span className="support-ticket-number">РАБОТА С ОБРАЩЕНИЯМИ</span><h2><Headset size={20}/> Техподдержка {unread && <i className="support-unread-dot"/>}</h2><p>Новые обращения остаются в рабочей очереди, решённые — в архиве.</p></div><button type="button" className="text-action" onClick={()=>refreshTickets().catch(err=>notify(err.message))}><RefreshCw size={14}/> Обновить</button></div>
           <div className="support-admin-tabs">
             <button type="button" className={view==='active'?'active':''} onClick={()=>setView('active')}>Активные <span>{tickets.filter(t=>!['resolved','closed'].includes(t.status)).length}</span></button>
             <button type="button" className={view==='archive'?'active':''} onClick={()=>setView('archive')}>Архив <span>{tickets.filter(t=>['resolved','closed'].includes(t.status)).length}</span></button>
@@ -31,13 +31,14 @@ export default function SupportAdminModal({ open, selectedId, setSelectedId, set
               <span className={'support-status support-status-'+ticket.status}>{supportStatusLabel(ticket.status)}</span><ChevronRight size={17}/>
             </button>)}
           </div> : <EmptyState text={view==='archive'?'В архиве пока нет обращений.':'Активных обращений нет.'}/>}
+          {hasMore && <button type="button" className="secondary-button support-load-more" onClick={loadMoreTickets}>Загрузить ещё обращения</button>}
         </section>
       </div>}
       {open && selectedId && tickets.filter(ticket=>Number(ticket.id)===Number(selectedId)).map(ticket=><div className="modal-backdrop support-ticket-modal-backdrop" key={ticket.id} onClick={closeTicket}>
         <section className="detail-modal support-ticket-dialog" role="dialog" aria-modal="true" aria-label={'Обращение '+ticket.id} onClick={e=>e.stopPropagation()}>
           <button type="button" className="modal-close" onClick={closeTicket} aria-label="Закрыть"><X size={18}/></button>
           <div className="support-admin-detail-head"><div><span className="support-ticket-number">ОБРАЩЕНИЕ №{ticket.id}</span><h2>{ticket.subject}</h2><small>{ticket.user_name}{ticket.user_username?' · @'+ticket.user_username:''} · {supportCategoryLabel(ticket.category)}</small></div><span className={'support-status support-status-'+ticket.status}>{supportStatusLabel(ticket.status)}</span></div>
-          <div className="support-conversation support-admin-conversation" ref={conversationRef}>{(ticket.messages||[]).map(message=><article className={'support-message '+(message.sender_role==='staff'?'support-message-staff':'support-message-user')} key={message.id}><div className="support-message-meta"><b>{message.sender_role==='staff'?'Техподдержка':ticket.user_name}</b><time>{new Date(message.created_at).toLocaleString('ru-RU')}</time></div><p>{message.body}</p></article>)}</div>
+          <div className="support-conversation support-admin-conversation" ref={conversationRef}>{ticket.messages_has_more && <button type="button" className="text-action support-history-more" onClick={()=>loadMoreMessages(ticket.id)}>Загрузить предыдущие сообщения</button>}{(ticket.messages||[]).map(message=><article className={'support-message '+(message.sender_role==='staff'?'support-message-staff':'support-message-user')} key={message.id}><div className="support-message-meta"><b>{message.sender_name || (message.sender_role==='staff'?'Техподдержка':ticket.user_name)}</b><time>{new Date(message.created_at).toLocaleString('ru-RU')}</time></div><p>{message.body}</p></article>)}</div>
           {canManage ? <>
             {ticket.status === 'in_progress' ? (
               <form className="support-reply-form" onSubmit={replyTicket}><textarea rows={3} maxLength={4000} value={replyDraft} onChange={e=>setReplyDraft(e.target.value)} placeholder="Ответ пользователю…"/><div><small>{replyDraft.length}/4000</small><button className="primary-button" type="submit" disabled={sending||replyDraft.trim().length<2}>{sending?<LoaderCircle className="spin" size={15}/>:<Send size={15}/>} Ответить</button></div></form>
