@@ -152,3 +152,11 @@
 - Следующий этап 6 — единый workflow поддержки пользователя и администратора. Переносить support state, загрузку списка пользователя, создание/открытие/ответы, административное открытие/ответы/изменение статуса и 30-секундное обновление unread-индикаторов в src/features/support/. Источники текущего main: src/utils/supportActions.js, src/utils/supportTicketActions.js и связанные участки src/App.jsx. Подготовленные useSupportState/useSupportActions из integration branch — только ориентир структуры; поведение сверять с main.
 - Не менять SupportPage/SupportAdminModal и их props, подписи статусов, API/Edge Function, SQL/RPC, таблицы/RLS, полномочия, пользовательские предложения, уведомления, модерацию и промопосты. loadAdmin остаётся в App, поскольку обслуживает несколько несвязанных административных разделов.
 - После tests/build/Pages остановиться для ручной проверки: пользователь создаёт обращение и отвечает; staff открывает обращение, отвечает, меняет статус; unread индикаторы обновляются. Следующий этап не начинать до подтверждения пользователя.
+
+
+### Реализация этапа 6 — центр поддержки
+
+- Перенос состояния и workflow поддержки выполнен в src/features/support/useSupportState.js и src/features/support/useSupportActions.js.
+- App подключает hooks; старые support action factories удалены. UI-компоненты, props, backend API, SQL/RPC и permissions сохранены.
+- Регрессионные проверки добавлены в tests/support-feature.test.js; карта архитектуры обновлена.
+- GitHub Actions: ожидается завершение regression tests, production build и Pages deployment. До результата CI и последующей ручной проверки этап не считать принятым.
