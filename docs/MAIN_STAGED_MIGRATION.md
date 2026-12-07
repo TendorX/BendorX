@@ -83,7 +83,7 @@
 - Для этапа 2 добавлен `tests/notification-actions.test.js`; GitHub Actions run `47812444619`: regression tests, production build, output verification и GitHub Pages deployment прошли успешно.
 - Этап 2 («Удалить все уведомления») проверен пользователем в Telegram Mini App; пользователь сообщил, что функция работает. Дополнительно проверены Supabase logs: есть успешные API POST 200, но текущие логи не содержат action из тела запроса и не позволяют надёжно связать отдельный запрос с конкретным пользователем. Для точной проверки действий потребуется отдельно согласовать безопасное структурированное логирование.
 - Этапы 1, 2 и 3 вручную проверены и приняты пользователем в Telegram Mini App. Этап 3 — загрузка данных рейтинга — вынесен в `src/features/rating/useLeaderboard.js`; пользователь проверил переключатели типа сообщества, метрики и периодов, сообщил, что всё работает и ничего не пропало. Regression tests, production build, output verification и GitHub Pages deployment прошли успешно (workflow `47815285815`). Следующий этап выбирать только после изучения актуального App.jsx, зависимостей и подготовленного источника; один функциональный блок за раз.
-- Этап 4 — изоляция загрузки списка рекламных размещений для администраторов — выбрана и описана в журнале; до завершения этапа 4 не начинать следующий блок. Код перенесён в `src/features/promotions/usePromotionAdminData.js`; regression tests, production build, output verification и GitHub Pages deployment прошли успешно (workflow `47816796798`). Сейчас ожидается ручная проверка пользователем админского списка баннеров.
+- Этап 4 — изоляция загрузки списка рекламных размещений для администраторов — выбрана и описана в журнале; до завершения этапа 4 не начинать следующий блок. Код перенесён в `src/features/promotions/usePromotionAdminData.js`; regression tests, production build, output verification и GitHub Pages deployment прошли успешно (workflow `47816796798`). Пользователь подтвердил, что баннеры открываются, добавляются и обновляются; этап 4 принят.
 - Подробная история, зависимости, изменённые файлы, коммиты и шаги ручной проверки находятся в `docs/AI_WORK_LOG.md`.
 
 
@@ -137,3 +137,10 @@
 
 
 **Deployment status:** Supabase production Edge Function `api` deployed successfully as active version `138` after user approval. Verified the deployed source contains `sendAdminReport("promotion_added", ...)`. Ready for manual Telegram Mini App verification; no database changes were made.
+
+
+### Актуальный этап 5 — выделение административного управления баннерами
+
+Пользователь подтвердил переход к следующему этапу. Выбран только административный сценарий: состояние формы/экрана/деталей и действия создания, открытия, изменения срока и снятия баннера. Список и его загрузчик остаются в `src/features/promotions/usePromotionAdminData.js` (этап 4).
+
+Реализация выделяется в `src/features/promotions/usePromotionAdminManagement.js`. Компоненты `PromotionComposer`, `PromotionSlots`, `PromotionDetail`, `PromotionConfirmDialog` и их props не меняются. Не затрагивать пользовательскую покупку Stars, Telegram invoice, публичную карусель, общий слот allocator, API/Edge Function, SQL, RLS и production data. После автоматических проверок и Pages workflow остановиться для ручной проверки добавления, открытия, изменения срока и снятия административного баннера в Telegram Mini App.
