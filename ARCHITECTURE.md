@@ -94,7 +94,7 @@ Bendor-X — Telegram Mini App для поиска и продвижения Tel
 | `src/components/PublicationAnalyticsPage.jsx` | статистика публикации и действия с ней |
 | `src/components/NotificationsPage.jsx` | уведомления |
 | `src/components/SupportPage.jsx` | пользовательская поддержка |
-| `src/components/SuggestionsPage.jsx` | отправка предложений по улучшению |
+| `src/components/SuggestionsPage.jsx` | форма отправки предложений по улучшению; состояние и submit-handler вынесены в `src/features/suggestions/` |
 
 ### Карточки, модальные окна и общие элементы
 
@@ -530,7 +530,7 @@ Telegram `my_chat_member` → webhook → `bot_connected_chats` → `my_connecte
 | `MyFavoritesPage` | `favCommunities`, `CommunityCard`, общий `communityCardProps` | Повторное использование общей карточки |
 | `NotificationsPage` | `unreadNotes`, `notesDeleting`, `deleteAllNotes` | Уведомления и массовое удаление |
 | `SupportPage` | список/выбранный тикет, reply draft, создание тикета, category/subject/message, загрузка и callbacks | Полный пользовательский цикл поддержки: список → тикет → ответ/создание |
-| `SuggestionsPage` | `suggestionDraft`, `setSuggestionDraft`, `suggestionSending`, `submitSuggestion` | Предложение улучшений |
+| `SuggestionsPage` | `suggestionDraft`, `setSuggestionDraft`, `suggestionSending`, `submitSuggestion` из `useSuggestionState` и `useSuggestionActions` | Форма остаётся в `src/components/`; draft/loading и отправка изолированы в `src/features/suggestions/`; action `suggestion_create` и таблица `improvement_suggestions` без изменений |
 | `CategorySubscriptionsPage` | `categories`, `api`, `notify`, Telegram gate | Самостоятельный экран подписок на категории, вызывает API через переданную функцию |
 
 ### Административные компоненты
