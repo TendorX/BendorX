@@ -12,6 +12,7 @@ const migrationText = () => read('../supabase/migrations/20261207165659_harden_s
 const listMigrationText = () => read('../supabase/migrations/20261207165725_support_paged_lists.sql');
 const readWatermarkMigrationText = () => read('../supabase/migrations/20261207171313_validate_support_read_watermarks.sql');
 const unreadMigrationText = () => read('../supabase/migrations/20261207171113_support_global_unread_flags.sql');
+const paginationIndexMigrationText = () => read('../supabase/migrations/20261207171437_support_queue_and_message_pagination_indexes.sql');
 
 test('support notifications use a five-minute quiet period', () => {
   const now = Date.parse('2026-12-07T12:05:00.000Z');
@@ -82,7 +83,7 @@ test('read markers stop at the last message actually loaded, so newer arrivals r
 });
 
 test('support queues are paginated and return unread state without loading message bodies', async () => {
-  const [api, sql, unreadSql] = await Promise.all([apiText(), listMigrationText(), unreadMigrationText()]);
+  const [api, sql, unreadSql, indexSql] = await Promise.all([apiText(), listMigrationText(), unreadMigrationText(), paginationIndexMigrationText()]);
   assert.match(api, /tx_support_user_list/);
   assert.match(api, /tx_support_admin_list/);
   assert.match(sql, /limit p_limit\+1/);
@@ -90,6 +91,8 @@ test('support queues are paginated and return unread state without loading messa
   assert.match(sql, /unread_for_user/);
   assert.match(sql, /unread_for_staff/);
   assert.match(unreadSql, /'has_unread',v_has_unread/);
+  assert.match(indexSql, /support_messages \(ticket_id, id desc\)/);
+  assert.match(indexSql, /support_tickets \(updated_at desc, id desc\)/);
   assert.doesNotMatch(api.slice(api.indexOf('case "support_list":'), api.indexOf('case "support_conversation":')), /support_messages/);
   assert.doesNotMatch(api.slice(api.indexOf('case "support_admin_list":'), api.indexOf('case "support_admin_conversation":')), /support_messages/);
 });
