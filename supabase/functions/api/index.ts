@@ -2941,6 +2941,9 @@ Deno.serve(async (req: Request) => {
         const { data: ticket, error: ticketError } = await db.from("support_tickets")
           .select("id,user_tid,status,updated_at").eq("id", ticketId).maybeSingle();
         if (ticketError || !ticket) throw new ApiError(404, "Обращение не найдено.");
+        if (ticket.status !== "in_progress") {
+          throw new ApiError(409, "Сначала нажми «В работу», чтобы ответить пользователю.");
+        }
 
         // Тот же пятиминутный интервал действует и для ответов поддержки.
         const { data: lastMessage, error: lastMessageError } = await db.from("support_messages")
