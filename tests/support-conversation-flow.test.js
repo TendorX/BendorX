@@ -85,7 +85,7 @@ test('support queues are paginated and return unread state without loading messa
   assert.match(sql, /offset p_offset/);
   assert.match(sql, /unread_for_user/);
   assert.match(sql, /unread_for_staff/);
-  assert.doesNotMatch(api.slice(api.indexOf('case "support_list":'), api.indexOf('case "suggestion_create":')), /support_messages/);
+  assert.doesNotMatch(api.slice(api.indexOf('case "support_list":'), api.indexOf('case "support_conversation":')), /support_messages/);
   assert.doesNotMatch(api.slice(api.indexOf('case "support_admin_list":'), api.indexOf('case "support_admin_conversation":')), /support_messages/);
 });
 
