@@ -676,3 +676,16 @@ UI и параметры не менялись; цель проверки — у
 **Статус:** изменения кода и regression tests внесены в `main`. GitHub Pages CI должен подтвердить тесты и сборку. Supabase Edge Function `api` содержит новый серверный guard в исходниках, но production deployment этой версии ещё не выполнялся; для его публикации требуется отдельное подтверждение пользователя. До публикации серверной функции backend-защита ещё не активна в production.
 
 **Production deployment completed:** Supabase Edge Function `api` deployed to project `jbqyndtrbqmvzghqihak`, version **144**. Preserved `verify_jwt=false`. Post-deployment read-back confirmed both deployed files (`index.ts`, `supportConversationFlow.js`), the server-side `in_progress` guard and the five-minute notification helper. No SQL, migrations, schema, RLS, secrets, or production data were changed.
+
+
+### Исправление поведения окна обращения при смене статуса — 7 декабря 2026
+
+Пользователь сообщил, что после нажатия «В работу» обращение корректно получало статус `in_progress`, но окно переписки сворачивалось. Причина: `setAdminSupportStatus` безусловно сбрасывал `supportAdminSelectedId` после любого изменения статуса.
+
+Исправлено только поведение UI:
+- при переходе в `in_progress` выбранный ID обращения сохраняется, список переключается на «Активные», открытая карточка остаётся раскрытой и отображает форму ответа;
+- при переходе в `resolved` или `closed` выбранное обращение сбрасывается, окно переписки сворачивается, как и задумано;
+- возврат из архива в работу также оставляет карточку раскрытой;
+- уведомления, серверные проверки прав, статусы и пятиминутная логика не менялись.
+
+Добавлен regression test на сохранение выбранного обращения для `in_progress` и закрытие для `resolved/closed`. Автоматические проверки и Pages deployment фиксируются после завершения GitHub Actions. Ручная проверка в Telegram Mini App ожидает пользователя.
