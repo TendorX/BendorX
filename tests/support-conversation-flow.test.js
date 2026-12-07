@@ -63,6 +63,19 @@ test('staff can reply only after a ticket is taken into work, and access is shar
   assert.match(modal, /ticket\.status !== 'in_progress'/);
 });
 
+test('taking a support ticket into work keeps its conversation open; resolving it closes it', async () => {
+  const actions = await readFile(new URL('../src/features/support/useSupportActions.js', import.meta.url), 'utf8');
+  const start = actions.indexOf('const setAdminSupportStatus = async');
+  const end = actions.indexOf('const createSupportTicket = async', start);
+  assert.ok(start >= 0 && end > start, 'admin status handler must exist');
+  const handler = actions.slice(start, end);
+
+  assert.match(handler, /if \(status === 'resolved' \|\| status === 'closed'\)\s*\{\s*setSupportAdminSelectedId\(null\)/);
+  assert.match(handler, /else if \(status === 'in_progress'\)\s*\{[\s\S]*?setSupportAdminSelectedId\(Number\(ticketId\)\)/);
+  assert.match(handler, /setSupportAdminView\('active'\)/);
+  assert.doesNotMatch(handler, /setSupportAdminSelectedId\(null\)[\s\S]*?if \(status === 'in_progress'\)/);
+});
+
 test('creating a support ticket still sends the one initial moderation notification', async () => {
   const api = await apiText();
   const start = api.indexOf('case "support_create":');
