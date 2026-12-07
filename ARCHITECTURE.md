@@ -79,6 +79,7 @@ Bendor-X — Telegram Mini App для поиска и продвижения Tel
 | `src/hooks/useStaffActions.js` | загрузка списка сотрудников, поиск и изменение роли |
 | `src/features/rating/useLeaderboard.js` | состояние рейтинга и загрузка данных через существующий RPC `tx_leaderboard` |
 | `src/features/promotions/usePromotionAdminData.js` | состояние списка административных рекламных размещений и загрузка через API action `promotion_admin_list` |
+| `src/features/promotions/usePromotionAdminManagement.js` | состояние формы/деталей административных баннеров и действия создания, изменения срока и снятия; использует существующие API actions и загрузчики |
 | `src/styles.css` | глобальные стили всех страниц, карточек, модалок, адаптивности и анимаций |
 
 ### Компоненты страниц
@@ -141,7 +142,6 @@ Bendor-X — Telegram Mini App для поиска и продвижения Tel
 | `src/utils/moderationFlowActions.js` | общая модерация, проверка владельца, сценарий обращения владельца в поддержку |
 | `src/utils/communityAdminModerationActions.js` | заморозка, восстановление, архивирование и окончательное удаление сообщества |
 | `src/utils/adminCommunityActions.js` | просмотр истории сообщества, подтверждение владельца, админское редактирование |
-| `src/utils/promotionAdminActions.js` | создание/изменение/удаление административной рекламы |
 | `src/utils/promoPostActions.js` | выбор подключённого чата и публикация рекламного поста |
 | `src/utils/supportActions.js` | создание обращения и ответы пользователя/администратора |
 | `src/utils/supportTicketActions.js` | открытие обращений, отметка прочтения и изменение статуса |
