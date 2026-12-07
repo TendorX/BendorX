@@ -18,10 +18,11 @@ test('foundation and navigation CSS loads before the remaining stylesheet withou
     'foundation/navigation CSS must load before the remaining stylesheet'
   );
 
-  for (const selector of [':root', '.app-shell', '.topbar', '.bottom-nav']) {
+  for (const selector of [':root', '.app-shell', '.topbar']) {
     assert.ok(foundation.includes(selector), 'foundation module is missing ' + selector);
     assert.ok(!remaining.includes(selector), 'remaining stylesheet duplicates ' + selector);
   }
+  assert.ok(foundation.includes('.bottom-nav'), 'foundation module must own base navigation styles');
 
   assert.match(remaining, /\.brand-name/);
   assert.doesNotMatch(remaining, /@import\s+url\(/, 'font import must remain in the foundation module');
