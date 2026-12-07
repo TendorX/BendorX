@@ -160,3 +160,6 @@
 - App подключает hooks; старые support action factories удалены. UI-компоненты, props, backend API, SQL/RPC и permissions сохранены.
 - Регрессионные проверки добавлены в tests/support-feature.test.js; карта архитектуры обновлена.
 - GitHub Actions: ожидается завершение regression tests, production build и Pages deployment. До результата CI и последующей ручной проверки этап не считать принятым.
+
+
+**CI этапа 6:** GitHub Actions #967 (run 47856568007) — regression tests, production build, output verification и GitHub Pages deployment: success. Код этапа 6 готов; ручная проверка полного цикла поддержки ожидается. До подтверждения пользователя следующий функциональный этап не начинать.
