@@ -474,3 +474,6 @@ UI и параметры не менялись; цель проверки — у
 - Коммиты: журнал/план `8cb202d50b34f810e7c77054b3770ac0e1a7ed5d` и `ee20661e37961fdc421988c2e5dc0af6001d800c`; API `4a8c6cf088684fbd00ccd8adf4718fc9b0f0b3cf`; regression test `5ccd0b040fd0ffb7cf6ed04d1c5d87d0a73ec9d7`; архитектура `af6efa8658e9192089c78bf92706eacf19f56bd9`.
 - Автоматическое GitHub Pages workflow выполняет npm test и production build; Edge Function deployment в workflow отсутствует и автоматически не выполняется. Production Edge Function не развёртывать без отдельного согласования.
 - Статус: код и regression test добавлены; ожидать результат GitHub Actions. После успешного CI отдельным шагом согласовать deploy Edge Function, затем пользователь проверяет добавление и снятие баннера в Telegram Mini App.
+
+
+**Результат CI для исправления уведомления:** GitHub Actions run `47824804327` (commit `5ccd0b040fd0ffb7cf6ed04d1c5d87d0a73ec9d7`): установка зависимостей, `npm test`, production build и проверка dist завершились успешно. Последующий docs-only push отменил ожидавшийся Pages deploy job; frontend в этой задаче не менялся. Это не является деплоем Supabase Edge Function. Код исправления находится в main, но production API пока не обновлён.
