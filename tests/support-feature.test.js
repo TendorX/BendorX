@@ -24,7 +24,7 @@ test('support state is isolated without changing the support screen state contra
   }
 
   assert.match(app, /useSupportState\(\)/);
-  assert.match(app, /useSupportActions\(\{ api, notify, initData, isStaff, loadAdmin, state: supportState \}\)/);
+  assert.match(app, /useSupportActions\(\{ api, notify, initData, isStaff, state: supportState \}\)/);
   assert.match(page, /supportSelectedTicketId/);
   assert.match(page, /createSupportTicket/);
   assert.match(page, /openSupportTicket/);
@@ -41,7 +41,7 @@ test('support actions preserve existing API contracts and loading states', async
   ]);
 
   for (const action of [
-    'support_list', 'support_create', 'support_reply', 'support_admin_list',
+    'support_list', 'support_conversation', 'support_create', 'support_reply', 'support_admin_list', 'support_admin_conversation',
     'support_admin_reply', 'support_mark_read', 'support_admin_mark_read',
     'support_admin_status',
   ]) {
@@ -53,13 +53,13 @@ test('support actions preserve existing API contracts and loading states', async
   assert.match(actions, /api\('support_admin_reply', \{ ticket_id: supportAdminSelectedId, message \}\)/);
   assert.match(actions, /api\('support_admin_status', \{ ticket_id: ticketId, status \}\)/);
   assert.match(actions, /setSupportLoading\(true\)/);
-  assert.match(actions, /finally \{\s*setSupportLoading\(false\)/);
+  assert.match(actions, /finally \{[\s\S]*?if \(!quiet\) setSupportLoading\(false\)/);
   assert.match(actions, /setSupportSending\(true\)/);
   assert.match(actions, /finally \{\s*setSupportSending\(false\)/);
   assert.match(actions, /setSupportAdminSending\(true\)/);
   assert.match(actions, /finally \{\s*setSupportAdminSending\(false\)/);
   assert.match(actions, /supportSelectedTicketId \|\| supportAdminSelectedId \? 5000 : 30000/);
-  assert.match(actions, /checkSupportUnread\(\);/);
+  assert.match(actions, /check\(\);/);
   assert.match(actions, /if \(isStaff\)/);
   assert.match(app, /supportTickets=\{supportTickets\}/);
   assert.match(app, /supportAdminOpen=|<SupportAdminModal open=\{supportAdminOpen\}/);
