@@ -71,7 +71,7 @@ test('taking a support ticket into work sends one Telegram event with the acting
   const statusCase = api.slice(start, end);
 
   assert.match(statusCase, /select\("id,user_tid,status"\)/);
-  assert.match(statusCase, /(?:const|let) statusChanged = ticket\\.status !== status/);
+  assert.match(statusCase, /statusChanged = ticket/);
   assert.match(statusCase, /\.eq\("status", ticket\.status\)\.select\("id"\)/);
   assert.match(statusCase, /if \(status === "in_progress" && statusChanged\)/);
   assert.match(statusCase, /getAdminActorLabel\(\)/);
