@@ -703,4 +703,4 @@ Telegram `my_chat_member` → webhook → `bot_connected_chats` → `my_connecte
 - `support_conversation` и `support_admin_conversation` загружают только выбранную переписку: до 50 сообщений за запрос, более ранняя история запрашивается по ID курсору.
 - Polling использует single-flight guard; в каждом цикле обновляет короткие списки и только выбранные диалоги. Интервалы: 5 секунд при открытой переписке, 30 секунд в остальное время.
 - Автор staff-сообщения отображается по имени профиля; Telegram ID не передаётся в интерфейс.
-- SQL-реализация и порядок миграций: `20261207160000_harden_support_transactions.sql`, `20261207161000_support_paged_lists.sql`.
+- SQL-реализация и порядок миграций: `20261207165659_harden_support_transactions.sql`, `20261207165725_support_paged_lists.sql`.
