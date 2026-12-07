@@ -38,13 +38,13 @@ export default function SupportPage({
 
   useEffect(() => {
     const lastMessage = conversationRef.current?.lastElementChild;
-    if (lastMessage) lastMessage.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    if (lastMessage) conversationRef.current?.scrollTo({ top: conversationRef.current.scrollHeight, behavior: 'smooth' });
   }, [supportSelectedTicketId, messageCount]);
 
   return (
-    <>
+    <div className={selected ? 'support-screen support-screen-chat' : 'support-screen'}>
       <PageHeader eyebrow="ПОМОЩЬ И ПОДДЕРЖКА" title="Техподдержка" subtitle="Задайте вопрос команде Bendor-X и следите за ответами здесь."/>
-      {!initData ? <TelegramGate/> : <div className="support-page">
+      {!initData ? <TelegramGate/> : <div className={selected ? 'support-page support-page-chat' : 'support-page'}>
         {selected ? <>
           <button className="pub-back-link support-back-link" onClick={() => { setSupportSelectedTicketId(null); setSupportReplyDraft(''); }}><ArrowLeft size={16}/> Все обращения</button>
           <section className="support-ticket-hero">
@@ -86,6 +86,6 @@ export default function SupportPage({
           {!supportLoading && supportHasMore && <button type="button" className="secondary-button support-load-more" onClick={loadMoreSupportTickets}>Загрузить ещё обращения</button>}
         </>}
       </div>}
-    </>
+    </div>
   );
 }
