@@ -324,3 +324,40 @@ UI и параметры не менялись; цель проверки — у
   - Выполнить `npm test`, `npm run build`, проверить CI и deployment.
   - Ручная проверка после публикации: администратор открывает управление баннерами; проверяется отображение списка и счётчика занятых мест, а также обновление списка после уже существующего админского действия. Не просить пользователя создавать/удалять реальные баннеры специально ради теста.
 - Production note: push в `main` запускает действующий GitHub Pages deployment. Production backend и DB в рамках этого этапа не меняются.
+
+
+### Результат этапа 4 — загрузка списка рекламных размещений для администраторов
+
+- Статус: кодовый этап завершён; **ручная проверка пользователя ожидается**.
+- Создан `src/features/promotions/usePromotionAdminData.js`: hook владеет `promotionAdminRows` state и callback `loadPromotionAdmin`.
+- Hook принимает `api`, `initData`, `role`; сохраняет прежний guard (только при наличии initData и роли `master_admin`/ `admin`), вызывает существующий action `promotion_admin_list` и записывает `rows || []`.
+- `src/App.jsx`: импортирован hook; прежнее inline-состояние и inline-loader удалены. Callback остался подключён к прежним местам: `removePromotion`, `loadAdmin`, `createPromotionAdminActions`; список по-прежнему используется для счётчика занятых рекламных мест.
+- `src/utils/promotionAdminActions.js` не менялся; создание/изменение/удаление рекламных размещений осталось прежним.
+- `supabase/functions/api/index.ts` не менялся. Action `promotion_admin_list`, серверная проверка роли/banned, запрос к `promotions` и join к `communities` сохранены. SQL/RPC, миграции, RLS, production DB и Telegram integrations не менялись.
+- Подготовленный источник `integration/staged-main-2026-12-06:src/features/promotions/usePromotionManagement.js` использован только для сверки loader; широкий модуль не переносился.
+- Добавлен `tests/promotion-admin-data.test.js`: проверяет hook, роль/initData guard, action, App wiring, сохранение call sites и неизменность серверного API action.
+- Первый CI запуск `47816695836` выявил ошибку в новом тесте: проверка искала вызов `loadPromotionAdmin/loadPromotions` в App, хотя он находится в `src/utils/promotionAdminActions.js`. Исправлена только привязка assertion в тесте; функциональный код не менялся после этого.
+- Финальный GitHub Actions run `47816796798`: regression tests — success; production build — success; output verification — success; GitHub Pages deployment — success.
+- Обновлён `ARCHITECTURE.md`: добавлена ответственность `src/features/promotions/usePromotionAdminData.js`.
+
+**Изменённые файлы этапа 4:**
+- `src/features/promotions/usePromotionAdminData.js` (новый)
+- `src/App.jsx`
+- `tests/promotion-admin-data.test.js` (новый)
+- `ARCHITECTURE.md`
+- `docs/AI_WORK_LOG.md`
+- `docs/MAIN_STAGED_MIGRATION.md`
+
+**Коммиты:**
+- План этапа 4: `fefeef41dd43d88cd65de1b36f590ece01461ac0`.
+- Синхронизация рабочего промпта: `0730f903ae3ff4141215f18214df5bcf78f92f36`.
+- Feature hook: `d39a3a5d638006e992d554917181c014b4c99589`.
+- Regression test: `bb8620a0cb55392f0321797ecaea37144b3f37e3`.
+- App wiring: `10e21c0ca2a3b90958753a4d1aff555cda63d9da`.
+- Architecture: `cc4b03505eb0c48257ab4f962a7a01bd26a0638b`.
+- Test assertion correction: `eac58df77f64f59d36ea185bbf2c6827f5953c2d`.
+
+**Ручная проверка:**
+После публикации открыть Bendor-X в Telegram Mini App под администраторской учётной записью → управление баннерами. Проверить, что список размещений отображается и счётчик занятых мест показывает те же значения. Не создавать/удалять реальные баннеры специально для теста. Пользователь должен подтвердить результат вручную.
+
+**Следующий шаг:** остановиться до подтверждения этапа 4. Не начинать этап 5.
