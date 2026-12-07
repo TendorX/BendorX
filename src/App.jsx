@@ -61,6 +61,7 @@ import { createCommunityAdminModerationActions } from './utils/communityAdminMod
 import { categoryLabel, categoryNames, categoryCountLabel } from './utils/categories.js';
 import useSuggestionState from './features/suggestions/useSuggestionState.js';
 import useSuggestionActions from './features/suggestions/useSuggestionActions.js';
+import useNotificationActions from './features/notifications/useNotificationActions.js';
 
 const CFG = window.CFG || {};
 const supabase = CFG.url && CFG.anon ? createClient(CFG.url, CFG.anon, {
@@ -525,6 +526,8 @@ export default function App() {
     setSupportTickets(tickets || []);
     setSupportUnread((tickets || []).some(ticket => ticket.unread_for_user));
   }, [api, initData]);
+
+  const { deleteAllNotes } = useNotificationActions({ api, loadMe, notify, setNotesDeleting });
 
   const loadPromotionAdmin = useCallback(async () => {
     if (!initData || !["master_admin", "admin"].includes(me?.role)) return;
@@ -1253,20 +1256,6 @@ export default function App() {
       communityCardProps={communityCardProps}
     />
   );
-
-  const deleteAllNotes = async () => {
-    if (!window.confirm('Удалить все уведомления?')) return;
-    setNotesDeleting(true);
-    try {
-      const count = await api('notes_delete_all');
-      await loadMe();
-      notify(count ? `Удалено уведомлений: ${count}` : 'Уведомлений нет.');
-    } catch (err) {
-      notify(err.message || 'Не удалось удалить уведомления.');
-    } finally {
-      setNotesDeleting(false);
-    }
-  };
 
   const renderNotifications = () => (
     <NotificationsPage
