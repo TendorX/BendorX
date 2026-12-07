@@ -6,7 +6,7 @@
 // Service Role Key и токен бота хранятся только в Secrets Supabase.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { getSupportUserReplyTransition } from "./supportConversationFlow.js";
+import { shouldNotifySupportCounterpart } from "./supportConversationFlow.js";
 
 const HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -2839,55 +2839,36 @@ Deno.serve(async (req: Request) => {
         const { data: ticket, error: ticketError } = await db.from("support_tickets")
           .select("id,status,updated_at").eq("id", ticketId).eq("user_tid", tid).maybeSingle();
         if (ticketError || !ticket) throw new ApiError(404, "Обращение не найдено.");
+
+        // Пауза считается по последнему сообщению, а updated_at используется
+        // только как атомарный маркер, чтобы параллельные ответы не дублировали отчёт.
+        const { data: lastMessage, error: lastMessageError } = await db.from("support_messages")
+          .select("created_at").eq("ticket_id", ticketId)
+          .order("created_at", { ascending: false }).limit(1).maybeSingle();
+        if (lastMessageError) throw new ApiError(500, "Не удалось проверить историю переписки.");
+
         const { data: saved, error: saveError } = await db.from("support_messages")
           .insert({ ticket_id: ticketId, sender_tid: tid, sender_role: "user", body: message })
           .select("id,created_at").single();
         if (saveError) throw new ApiError(500, "Не удалось отправить сообщение.");
 
-        // Повторные сообщения остаются в том же обращении. Уведомляем модерацию
-        // только когда пользователь отвечает на реплику поддержки или повторно
-        // открывает уже решённое обращение.
-        // Compare both status and updated_at so only one concurrent reply can trigger a moderation alert.
-        let currentTicket = ticket;
-        let shouldNotifyStaff = false;
-        let ticketUpdated = false;
-        for (let attempt = 0; attempt < 3; attempt++) {
-          const transition = getSupportUserReplyTransition(currentTicket.status);
-          let updateQuery = db.from("support_tickets")
-            .update({
-              ...(transition.shouldNotifyStaff ? { status: transition.nextStatus, closed_at: null } : {}),
-              updated_at: saved.created_at,
-            })
-            .eq("id", ticketId)
-            .eq("user_tid", tid)
-            .eq("status", currentTicket.status);
-          if (currentTicket.updated_at) updateQuery = updateQuery.eq("updated_at", currentTicket.updated_at);
-          const { data: updatedTicket, error: updateError } = await updateQuery.select("id").maybeSingle();
-          if (updateError) throw new ApiError(500, "Сообщение отправлено, но статус обращения не обновился.");
-          if (updatedTicket) {
-            ticketUpdated = true;
-            shouldNotifyStaff = transition.shouldNotifyStaff;
-            currentTicket = { ...currentTicket, status: transition.nextStatus };
-            break;
-          }
+        const shouldNotifyAfterPause = shouldNotifySupportCounterpart(lastMessage?.created_at);
+        const shouldReopen = ["waiting_user", "resolved", "closed"].includes(ticket.status);
+        let updateQuery = db.from("support_tickets").update({
+          updated_at: saved.created_at,
+          ...(shouldReopen ? { status: "open", closed_at: null } : {}),
+        }).eq("id", ticketId).eq("user_tid", tid);
+        updateQuery = ticket.updated_at
+          ? updateQuery.eq("updated_at", ticket.updated_at)
+          : updateQuery.is("updated_at", null);
+        const { data: activityClaim, error: updateError } = await updateQuery.select("id").maybeSingle();
+        if (updateError) throw new ApiError(500, "Сообщение отправлено, но обращение не обновилось.");
 
-          // Если модератор успел ответить/изменить статус параллельно,
-          // перечитываем актуальное состояние и не перетираем более новое действие.
-          const { data: latestTicket, error: latestError } = await db.from("support_tickets")
-            .select("id,status,updated_at").eq("id", ticketId).eq("user_tid", tid).maybeSingle();
-          if (latestError || !latestTicket) throw new ApiError(500, "Не удалось обновить состояние обращения.");
-          if (new Date(latestTicket.updated_at).getTime() > new Date(saved.created_at).getTime()) {
-            currentTicket = latestTicket;
-            ticketUpdated = true;
-            break;
-          }
-          currentTicket = latestTicket;
-        }
-        if (!ticketUpdated) throw new ApiError(409, "Сообщение сохранено, но обращение одновременно изменилось. Обнови страницу.");
-
+        // Только запрос, который атомарно обновил маркер активности, может уведомить staff.
+        const shouldNotifyStaff = Boolean(activityClaim) && shouldNotifyAfterPause;
         if (shouldNotifyStaff) {
           await sendAdminReport("support_user_reply", [
-            "🔔 Пользователь ответил в существующем обращении",
+            "🔔 Пользователь возобновил переписку в обращении",
             "",
             "Обращение №" + ticketId,
             "Это продолжение переписки, не новое обращение.",
@@ -2895,9 +2876,13 @@ Deno.serve(async (req: Request) => {
             "Telegram ID: " + tid,
             "",
             message,
-          ].join("\n"));
+          ].join("\\n"));
         }
-        data = { id: saved.id, created_at: saved.created_at, status: currentTicket.status };
+        data = {
+          id: saved.id,
+          created_at: saved.created_at,
+          status: activityClaim && shouldReopen ? "open" : ticket.status,
+        };
         break;
       }
 
@@ -2954,16 +2939,48 @@ Deno.serve(async (req: Request) => {
         const message = cleanText(body.message, 4000);
         if (message.length < 2) throw new ApiError(400, "Напиши ответ.");
         const { data: ticket, error: ticketError } = await db.from("support_tickets")
-          .select("id,user_tid,status").eq("id", ticketId).maybeSingle();
+          .select("id,user_tid,status,updated_at").eq("id", ticketId).maybeSingle();
         if (ticketError || !ticket) throw new ApiError(404, "Обращение не найдено.");
+
+        // Тот же пятиминутный интервал действует и для ответов поддержки.
+        const { data: lastMessage, error: lastMessageError } = await db.from("support_messages")
+          .select("created_at").eq("ticket_id", ticketId)
+          .order("created_at", { ascending: false }).limit(1).maybeSingle();
+        if (lastMessageError) throw new ApiError(500, "Не удалось проверить историю переписки.");
+
         const { data: saved, error: saveError } = await db.from("support_messages")
           .insert({ ticket_id: ticketId, sender_tid: tid, sender_role: "staff", body: message })
           .select("id,created_at").single();
         if (saveError) throw new ApiError(500, "Не удалось отправить ответ.");
-        const { error: updateError } = await db.from("support_tickets")
-          .update({ status: "waiting_user", updated_at: saved.created_at, closed_at: null }).eq("id", ticketId);
-        if (updateError) throw new ApiError(500, "Ответ отправлен, но статус обращения не обновился.");
-        data = { id: saved.id, created_at: saved.created_at, status: "waiting_user" };
+
+        const shouldNotifyAfterPause = shouldNotifySupportCounterpart(lastMessage?.created_at);
+        const shouldReopen = ["resolved", "closed"].includes(ticket.status);
+        let updateQuery = db.from("support_tickets").update({
+          updated_at: saved.created_at,
+          ...(shouldReopen ? { status: "open", closed_at: null } : {}),
+        }).eq("id", ticketId);
+        updateQuery = ticket.updated_at
+          ? updateQuery.eq("updated_at", ticket.updated_at)
+          : updateQuery.is("updated_at", null);
+        const { data: activityClaim, error: updateError } = await updateQuery.select("id").maybeSingle();
+        if (updateError) throw new ApiError(500, "Ответ отправлен, но обращение не обновилось.");
+
+        // Уведомление пользователю создаём только после паузы и только один раз
+        // на конкурентную группу сообщений. Используется существующий центр уведомлений.
+        const shouldNotifyUser = Boolean(activityClaim) && shouldNotifyAfterPause;
+        if (shouldNotifyUser) {
+          const { error: notificationError } = await db.from("notifications").insert({
+            tid: Number(ticket.user_tid),
+            title: "Ответ техподдержки",
+            body: "В обращении №" + ticketId + " появился новый ответ. Открой техподдержку, чтобы продолжить переписку.",
+          });
+          if (notificationError) console.warn("Support reply notification failed", notificationError.code);
+        }
+        data = {
+          id: saved.id,
+          created_at: saved.created_at,
+          status: activityClaim && shouldReopen ? "open" : ticket.status,
+        };
         break;
       }
 
