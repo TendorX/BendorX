@@ -47,3 +47,16 @@ test('support_reply sends a moderation report only after a real ticket-state tra
   assert.match(replyCase, /Это продолжение переписки, не новое обращение\./);
   assert.doesNotMatch(replyCase, /const nextStatus = \["resolved", "closed"\]/);
 });
+
+test('creating a support ticket still sends the one initial moderation notification', async () => {
+  const api = await readFile(apiPath, 'utf8');
+  const start = api.indexOf('case "support_create":');
+  const end = api.indexOf('case "support_reply":', start);
+  assert.ok(start >= 0 && end > start, 'support create API case must exist');
+  const createCase = api.slice(start, end);
+
+  assert.match(createCase, /\.from\("support_tickets"\)\s*\.insert/);
+  assert.match(createCase, /\.from\("support_messages"\)\s*\.insert/);
+  assert.match(createCase, /sendAdminReport\("support_ticket_created"/);
+  assert.match(createCase, /Обращение №/);
+});
