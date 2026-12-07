@@ -60,7 +60,7 @@ test('support actions preserve existing API contracts and loading states', async
   assert.match(actions, /finally \{\s*setSupportAdminSending\(false\)/);
   assert.match(actions, /supportSelectedTicketId \|\| supportAdminSelectedId \? 5000 : 30000/);
   assert.match(actions, /check\(\);/);
-  assert.match(actions, /if \(isStaff\)/);
+  assert.match(actions, /isStaff \? api\('support_admin_list'/);
   assert.match(app, /supportTickets=\{supportTickets\}/);
   assert.match(app, /supportAdminOpen=|<SupportAdminModal open=\{supportAdminOpen\}/);
 });
