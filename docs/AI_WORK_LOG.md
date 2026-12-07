@@ -563,3 +563,17 @@ UI и параметры не менялись; цель проверки — у
 - Сохранить текущие API payloads, уведомления, очистку выбранных тикетов/черновиков, loading/sending состояния и текущий интервал unread polling (30 секунд). Переносить поведение из main, не подменять его новой логикой без отдельного обоснования.
 - Критерии: regression tests на сохранение support API actions, state/wiring, loading, unread polling и защиту от изменения соседних сценариев; npm test, production build, output verification и Pages workflow. После зелёного CI остановиться для ручной проверки полного пользовательского и административного цикла поддержки в Telegram Mini App.
 
+
+
+### Реализация этапа 6 — модуль поддержки пользователя и администратора
+
+- Вынесено состояние 17 support-полей в src/features/support/useSupportState.js.
+- Вынесены действия и загрузчик пользовательских обращений в src/features/support/useSupportActions.js: create/open/reply user ticket, open/reply admin ticket, change admin status, loadSupportTickets и 30-секундная синхронизация unread-индикаторов.
+- src/App.jsx подключает два feature hooks. Из App удалены support state declarations, loader, две action-factory связи и polling effect. loadMe и loadAdmin продолжают обновлять поддержку через те же state setters; loadAdmin остался в App, так как также загружает очередь модерации, метрики и сообщества.
+- Удалены старые src/utils/supportActions.js и src/utils/supportTicketActions.js. SupportPage.jsx, SupportAdminModal.jsx, utils/support.js и их props не менялись.
+- Сохранены текущие API action names и payloads, роли, тексты уведомлений, 30-секундный polling, загрузочные/отправочные флаги и существующее поведение main. Улучшения конкурентного поведения из подготовленной integration-версии не переносились.
+- supabase/functions/api/index.ts, SQL/RPC, таблицы, RLS, production data, предложения, уведомления, модерация, промопосты и навигация не менялись.
+- Добавлен tests/support-feature.test.js: проверяет набор state, App wiring, API contract, loading flags, polling и удаление старых action factories.
+- Обновлён ARCHITECTURE.md.
+- Коммиты: state hook 4c10bdfda4d9ed446dfac137f12abe82d1fc8a0f; actions hook 5b071e53addd32240299c12ee4f2bb9a18427956; App wiring 26308f5574e00bcb060f054fd7d231f04e03df9b; cleanup hook a062ce3d76f059a403a761998d2da6ec7aebb5a7; regression tests f578e5ae326b4bce9674a1bf59adea23fc2ab482; architecture 956180e029b0c1d119026ecc1387bb9a7f59e6c8.
+- Статус: функциональный перенос выполнен; regression tests/production build/Pages CI ожидаются. После зелёного CI остановиться для ручной проверки пользовательского и административного цикла поддержки.
