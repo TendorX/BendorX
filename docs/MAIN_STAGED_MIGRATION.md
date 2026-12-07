@@ -192,3 +192,5 @@
 
 
 Дополнение: в открытом обращении список сообщений и unread-индикаторы обновляются polling-запросом каждые 5 секунд; при закрытой переписке сохраняется прежний интервал 30 секунд. Проверка выполняется сразу при открытии/смене обращения. GitHub Actions #1006 / run `47864836566` — success; Pages deployment завершён.
+
+**Production deployment completed:** Supabase Edge Function `api` deployed to project `jbqyndtrbqmvzghqihak`, version **144**. Preserved `verify_jwt=false`. Post-deployment read-back confirmed both deployed files (`index.ts`, `supportConversationFlow.js`), the server-side `in_progress` guard and the five-minute notification helper. No SQL, migrations, schema, RLS, secrets, or production data were changed.
