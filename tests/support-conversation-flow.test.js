@@ -10,7 +10,7 @@ const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 const apiText = () => read('../supabase/functions/api/index.ts');
 const migrationText = () => read('../supabase/migrations/20261207165659_harden_support_transactions.sql');
 const listMigrationText = () => read('../supabase/migrations/20261207165725_support_paged_lists.sql');
-const readWatermarkMigrationText = () => read('../supabase/migrations/20261207173000_validate_support_read_watermarks.sql');
+const readWatermarkMigrationText = () => read('../supabase/migrations/20261207171313_validate_support_read_watermarks.sql');
 const unreadMigrationText = () => read('../supabase/migrations/20261207171113_support_global_unread_flags.sql');
 
 test('support notifications use a five-minute quiet period', () => {
