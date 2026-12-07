@@ -427,3 +427,17 @@ UI и параметры не менялись; цель проверки — у
 **Текущий технический факт:** frontend PromotionComposer вызывает существующий createAdminPromotion; src/utils/promotionAdminActions.js отправляет promotion_admin_create, а Edge API вставляет активное admin-размещение. Текущий trigger allocator из миграции 20261130160101_order_promotion_slots_for_admin_banner.sql жёстко закрепляет admin за слотом 4 и возвращает PROMOTION_ADMIN_SLOT_OCCUPIED, даже если другие слоты свободны. Это и есть исправляемое ограничение. Пользовательская форма/механика не нуждается в изменениях.
 
 **Статус:** реализация ещё не начата. Пользователь дал явное разрешение выполнить именно это исправление. Этап 4 (вынос загрузчика списка админских баннеров) остаётся отдельно отмеченным как ожидающий ручного подтверждения; он не является причиной текущей ошибки и не будет изменяться в рамках этого исправления.
+
+
+### Реализация исправления распределения рекламных слотов — 7 декабря 2026
+
+- Статус: код и additive-миграция добавлены в `main`; ожидается CI. Production migration не применялась.
+- Исправлен только общий SQL allocator; frontend-компоненты, форма администратора, Edge API actions, покупка Stars и пользовательский UX не менялись.
+- Новая миграция `supabase/migrations/20261207124343_fix_admin_promotion_slot_allocation.sql` снимает привязку admin banner к слоту № 4. Все новые размещения сначала получают любой свободный слот 1–5. Если свободных мест нет, только платная пользовательская покупка может временно вытеснить активный admin banner с `allow_paid_replacement=true`. Admin create не вытесняет существующие размещения. Сохранены advisory lock, return slot, preemption metadata и контракт существующего restore trigger.
+- Добавлен `tests/promotion-slot-allocation.test.js`: регрессионные проверки контракта SQL allocator, порядка free-slot/preemption, ограничений admin replacement и метаданных возврата; также проверяется, что API/UI контракты создания admin и user promotion остались прежними.
+- Обновлён `ARCHITECTURE.md` с описанием нового allocator и важным статусом production migration.
+- Коммиты: уточнение плана `202b7855773eb17f7bc4a83de5b4b1c73ad46fb3`; уточнение рабочего промпта `20dce422b6166f18c3d9c072c0898aeab9926c23`; SQL migration `6f79f060cdbe1efc74beab2ebe34086b2f154281`; regression test `a0f6e0eb6dbd596b9cd91d6d67f49b44c1d3cfac`; correction test assertion `93f0bf9855d8e72d83d3a0a67b37a7e84da64ed5`; architecture `0fd040c1d9eaf724f662ddaf09cbf5ba6afd1290`.
+- Ограничение локальной проверки: в рабочем runtime отсутствуют Supabase CLI, `psql` и Docker, поэтому SQL migration не выполнялась на локальном PostgreSQL. Node regression tests и production build должны пройти GitHub Actions; это не заменяет применение и проверку SQL в отдельной non-production базе.
+- Push в `main` запускает GitHub Pages workflow. Это публикует текущий frontend, который в этой задаче не менялся; SQL migration автоматически не применяется.
+
+**Следующий шаг:** дождаться финального GitHub Actions run на последнем commit. Затем отдельно запросить подтверждение перед применением SQL migration к production Supabase. После применения проверить admin create через плюсик в свободных местах и обычную пользовательскую покупку; затем остановиться и дождаться ручной проверки пользователя.
