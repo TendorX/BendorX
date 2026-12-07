@@ -8,7 +8,7 @@ test('admin promotion rows and loader are isolated in the promotions feature hoo
   const [hook, app, actions] = await Promise.all([
     read('../src/features/promotions/usePromotionAdminData.js'),
     read('../src/App.jsx'),
-    read('../src/utils/promotionAdminActions.js'),
+    read('../src/features/promotions/usePromotionAdminManagement.js'),
   ]);
 
   assert.match(hook, /useState\(\[\]\)/);
