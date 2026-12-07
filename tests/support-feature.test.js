@@ -87,7 +87,7 @@ test('user and staff support conversations scroll to the latest message', async 
   ]);
 
   assert.match(page, /useRef\(null\)/);
-  assert.match(page, /lastElementChild;\\s*if \\(lastMessage\\) conversationRef\\.current\\?\\.scrollTo\\(\\{ top: conversationRef\\.current\\.scrollHeight, behavior: 'smooth' \\}\\)/);
+  assert.match(page, /lastElementChild;\s*if \(lastMessage\) conversationRef\.current\?\.scrollTo\(\{ top: conversationRef\.current\.scrollHeight, behavior: 'smooth' \}\)/);
   assert.match(page, /supportSelectedTicketId, messageCount/);
   assert.match(page, /support-screen-chat/);
   assert.match(page, /support-page-chat/);
