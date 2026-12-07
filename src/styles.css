@@ -2724,3 +2724,55 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
 @media(prefers-reduced-motion:reduce){
   .holiday-snowflake{animation-duration:30s!important}
 }
+
+/* Пользовательский чат поддержки: история прокручивается внутри, composer над нижней навигацией */
+@media(max-width:560px){
+  .main-content:has(.support-screen-chat){
+    display:flex;
+    flex-direction:column;
+    height:calc(100dvh - 64px - 20px - 68px - env(safe-area-inset-bottom));
+    min-height:0;
+    overflow:hidden;
+  }
+  .support-screen-chat{
+    display:flex;
+    flex:1 1 auto;
+    flex-direction:column;
+    min-height:0;
+  }
+  .support-screen-chat>.page-heading{
+    flex:0 0 auto;
+    margin-bottom:12px;
+  }
+  .support-screen-chat>.support-page-chat{
+    display:flex;
+    flex:1 1 auto;
+    flex-direction:column;
+    min-height:0;
+    padding-bottom:0;
+    overflow:hidden;
+  }
+  .support-page-chat>.support-back-link,
+  .support-page-chat>.support-ticket-hero,
+  .support-page-chat>.support-resolved-note{
+    flex:0 0 auto;
+  }
+  .support-page-chat>.support-conversation{
+    display:flex;
+    flex:1 1 auto;
+    flex-direction:column;
+    min-height:0;
+    overflow-x:hidden;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+    padding:2px 2px 10px;
+    margin:10px 0;
+  }
+  .support-page-chat .support-message-user{align-self:flex-end}
+  .support-page-chat .support-message-staff{align-self:flex-start}
+  .support-page-chat>.support-reply-form{
+    flex:0 0 auto;
+    margin:0 0 6px;
+  }
+}
