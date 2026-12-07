@@ -92,7 +92,7 @@ Bendor-X — Telegram Mini App для поиска и продвижения Tel
 | `src/components/MyVotesPage.jsx` | сообщества, за которые пользователь голосовал |
 | `src/components/MyFavoritesPage.jsx` | избранное |
 | `src/components/PublicationAnalyticsPage.jsx` | статистика публикации и действия с ней |
-| `src/components/NotificationsPage.jsx` | уведомления |
+| `src/components/NotificationsPage.jsx` | уведомления; действие удаления всех уведомлений передаётся из `src/features/notifications/useNotificationActions.js` |
 | `src/components/SupportPage.jsx` | пользовательская поддержка |
 | `src/components/SuggestionsPage.jsx` | форма отправки предложений по улучшению; состояние и submit-handler вынесены в `src/features/suggestions/` |
 
