@@ -298,3 +298,29 @@
 UI и параметры не менялись; цель проверки — убедиться, что после переноса поведение осталось прежним.
 
 **Результат ручной проверки:** пользователь подтвердил работу всех переключателей рейтинга и отсутствие потери данных. Этап 3 закрыт. **Следующий шаг:** выбрать одну следующую функцию после анализа текущего `main`, её прямых и косвенных зависимостей и подготовленного источника; до изменения кода записать новый план и границы в журнал.
+
+
+## Этап 4 — загрузка списка рекламных размещений для администраторов (план до изменения кода)
+
+- Дата: 7 декабря 2026.
+- Статус: **план записан до изменения функционального кода**.
+- Цель: вынести только состояние списка админских рекламных размещений и загрузчик `loadPromotionAdmin` из `src/App.jsx` в отдельный hook `src/features/promotions/usePromotionAdminData.js`.
+- Текущая реализация в `main`:
+  - State: `promotionAdminRows` / `setPromotionAdminRows`.
+  - Loader: `loadPromotionAdmin` проверяет наличие `initData` и роль `master_admin` или `admin`; затем вызывает `api("promotion_admin_list")` и записывает `rows || []`.
+  - Использования callback: `removePromotion` (после удаления обновляет список для администраторов), `loadAdmin` (подтягивает список для master_admin/admin), а также фабрика `createPromotionAdminActions` / `src/utils/promotionAdminActions.js` (после создания/изменения баннера обновляет данные). UI использует `promotionAdminRows` для отображения количества занятых мест.
+- Backend/API dependency:
+  - `supabase/functions/api/index.ts`, action `promotion_admin_list` (около строки 2527): повторно проверяет роль и banned-статус на сервере, обновляет истёкшие/просроченные размещения, читает до 100 строк из `promotions` с join на `communities`.
+  - Серверная авторизация остаётся главным контролем доступа; клиентскую проверку роли сохраняем без изменений.
+- Подготовленный источник: `integration/staged-main-2026-12-06:src/features/promotions/usePromotionManagement.js` объединяет `loadPromotionAdmin` с покупкой, удалением, preview, загрузкой изображений и изменением баннеров. Целиком переносить этот файл нельзя. Использовать только реализацию `loadPromotionAdmin` как справочник и создать узкий hook в `main`.
+- Границы этапа:
+  - Перенести `promotionAdminRows` state и только `loadPromotionAdmin` callback в `src/features/promotions/usePromotionAdminData.js`.
+  - Hook принимает `api`, `initData`, `role`; возвращает `promotionAdminRows`, `setPromotionAdminRows`, `loadPromotionAdmin`.
+  - В `src/App.jsx` подключить hook и удалить только прежнее состояние и inline callback; сохранить все существующие call sites, пропсы, проверки роли и зависимости `loadAdmin`.
+  - Не переносить `loadPromotions`, `removePromotion`, покупку Stars, Telegram preview, upload Storage, admin create/update/remove actions, фильтры/формы админки или promo posts.
+  - Не менять UI, RPC/API payload, таблицы, статусную логику, авторизацию, SQL/RLS, Edge Functions и production DB.
+- Проверки:
+  - Добавить `tests/promotion-admin-data.test.js`: проверить роль/initData guard, action name, результат `rows || []`, hook wiring, отсутствие inline state/loader, сохранение потребителей callback и props.
+  - Выполнить `npm test`, `npm run build`, проверить CI и deployment.
+  - Ручная проверка после публикации: администратор открывает управление баннерами; проверяется отображение списка и счётчика занятых мест, а также обновление списка после уже существующего админского действия. Не просить пользователя создавать/удалять реальные баннеры специально ради теста.
+- Production note: push в `main` запускает действующий GitHub Pages deployment. Production backend и DB в рамках этого этапа не меняются.
