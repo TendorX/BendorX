@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useRef } from 'react';
 
-const PAGE_SIZE = 25;
-
 function mergeTicketRows(current, incoming, append) {
   const previous = new Map((current || []).map(ticket => [Number(ticket.id), ticket]));
   const rows = (incoming || []).map(ticket => {
     const old = previous.get(Number(ticket.id));
     return old ? { ...ticket, messages: old.messages || [], messages_has_more: old.messages_has_more || false, messages_next_before: old.messages_next_before || null } : ticket;
   });
-  if (!append) return rows;
+  if (!append) {
+    const incomingIds = new Set(rows.map(ticket => Number(ticket.id)));
+    const previouslyLoadedPages = (current || []).filter(ticket => !incomingIds.has(Number(ticket.id)));
+    return [...rows, ...previouslyLoadedPages];
+  }
   const merged = [...(current || [])];
   for (const row of rows) {
     const index = merged.findIndex(ticket => Number(ticket.id) === Number(row.id));
@@ -22,10 +24,20 @@ function updateConversation(setTickets, ticketId, conversation, prepend = false)
   setTickets(current => current.map(ticket => {
     if (Number(ticket.id) !== Number(ticketId)) return ticket;
     const oldMessages = ticket.messages || [];
+    const incoming = conversation.messages || [];
+    const incomingIds = new Set(incoming.map(message => Number(message.id)));
+    const oldestIncomingId = incoming.length ? Number(incoming[0].id) : Infinity;
+    const olderLoaded = oldMessages.filter(message => !incomingIds.has(Number(message.id)) && Number(message.id) < oldestIncomingId);
     const messages = prepend
-      ? [...conversation.messages, ...oldMessages.filter(old => !conversation.messages.some(item => Number(item.id) === Number(old.id)))]
-      : conversation.messages;
-    return { ...ticket, messages, messages_has_more: conversation.has_more, messages_next_before: conversation.next_before };
+      ? [...incoming, ...oldMessages.filter(old => !incomingIds.has(Number(old.id)))]
+      : [...olderLoaded, ...incoming];
+    const retainedOlderPage = !prepend && olderLoaded.length > 0;
+    return {
+      ...ticket,
+      messages,
+      messages_has_more: prepend ? Boolean(conversation.has_more) : Boolean(conversation.has_more || (retainedOlderPage && ticket.messages_has_more)),
+      messages_next_before: prepend ? conversation.next_before : (retainedOlderPage ? ticket.messages_next_before : conversation.next_before),
+    };
   }));
 }
 
@@ -54,7 +66,7 @@ export default function useSupportActions({ api, notify, initData, isStaff, stat
       setSupportTickets(current => mergeTicketRows(current, rows, append));
       setSupportUnread(current => append ? current || rows.some(ticket => ticket.unread_for_user) : rows.some(ticket => ticket.unread_for_user));
       setSupportHasMore(Boolean(result?.has_more));
-      userOffset.current = offset + rows.length;
+      userOffset.current = append ? offset + rows.length : Math.max(userOffset.current, rows.length);
     } finally {
       if (!quiet) setSupportLoading(false);
     }
@@ -68,7 +80,7 @@ export default function useSupportActions({ api, notify, initData, isStaff, stat
     setSupportAdminTickets(current => mergeTicketRows(current, rows, append));
     setSupportAdminUnread(current => append ? current || rows.some(ticket => ticket.unread_for_staff) : rows.some(ticket => ticket.unread_for_staff));
     setSupportAdminHasMore(Boolean(result?.has_more));
-    staffOffset.current = offset + rows.length;
+    staffOffset.current = append ? offset + rows.length : Math.max(staffOffset.current, rows.length);
     return rows;
   }, [api, initData, isStaff, setSupportAdminTickets, setSupportAdminUnread, setSupportAdminHasMore]);
 
@@ -215,13 +227,13 @@ export default function useSupportActions({ api, notify, initData, isStaff, stat
         setSupportTickets(current => mergeTicketRows(current, userRows, false));
         setSupportUnread(userRows.some(ticket => ticket.unread_for_user));
         setSupportHasMore(Boolean(userResult?.has_more));
-        userOffset.current = userRows.length;
+        userOffset.current = Math.max(userOffset.current, userRows.length);
         if (isStaff && staffResult) {
           const staffRows = staffResult?.tickets || [];
           setSupportAdminTickets(current => mergeTicketRows(current, staffRows, false));
           setSupportAdminUnread(staffRows.some(ticket => ticket.unread_for_staff));
           setSupportAdminHasMore(Boolean(staffResult?.has_more));
-          staffOffset.current = staffRows.length;
+          staffOffset.current = Math.max(staffOffset.current, staffRows.length);
         }
         if (supportSelectedTicketId) {
           const conversation = await api('support_conversation', { ticket_id: supportSelectedTicketId });
