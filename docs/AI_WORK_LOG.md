@@ -8,7 +8,7 @@
 ## Текущая точка — 7 декабря 2026
 
 - Репозиторий: `TendorX/BendorX`.
-- Рабочая ветка: `fix/refactor-stability`; актуальный HEAD после документационной фиксации: `8e3a4a54701ca8a0de5d980be8ffacee69e571f2`.
+- Рабочая ветка: `fix/refactor-stability`; актуальный HEAD после фиксации аудита: `db78db344e47959c005ca1cbc00930645879da5c`.
 - `main` остаётся на `a6438bf3d46091d5ffebdbf5b79c8ca988db5434`; не изменять.
 - Последний завершённый функциональный участок: Storage hardening новых community avatars. Серверная проверка реального Storage object, размера 1..8 MiB и JPEG signature FF D8 FF подключена к submit, owner edit и admin edit.
 - GitHub Actions run `47675836187` для HEAD `5002e641` завершился success: production build, unit tests, Deno Edge Function type-check, clean local Supabase migration apply, database regression tests и build output verification.
