@@ -1,35 +1,14 @@
 import React, { useEffect, useRef } from 'react';
-import { ArrowLeft, LoaderCircle, Send, Headset, Plus, RefreshCw, ChevronRight } from 'lucide-react';
+import { ArrowLeft, LoaderCircle, Send, Headset, Plus, RefreshCw, ChevronRight, X } from 'lucide-react';
 
 export default function SupportPage({
-  PageHeader,
-  EmptyState,
-  TelegramGate,
-  initData,
-  supportTickets,
-  supportSelectedTicketId,
-  setSupportSelectedTicketId,
-  supportReplyDraft,
-  setSupportReplyDraft,
-  replySupportTicket,
-  supportSending,
-  supportCreateOpen,
-  setSupportCreateOpen,
-  createSupportTicket,
-  supportSubject,
-  setSupportSubject,
-  supportCategory,
-  setSupportCategory,
-  supportMessage,
-  setSupportMessage,
-  supportLoading,
-  supportHasMore,
-  loadMoreSupportTickets,
-  loadMoreSupportMessages,
-  loadSupportTickets,
-  notify,
-  openSupportTicket,
-  supportStatusLabel,
+  PageHeader, EmptyState, TelegramGate, initData, supportTickets,
+  supportSelectedTicketId, setSupportSelectedTicketId, supportReplyDraft,
+  setSupportReplyDraft, replySupportTicket, supportSending, supportCreateOpen,
+  setSupportCreateOpen, createSupportTicket, supportSubject, setSupportSubject,
+  supportCategory, setSupportCategory, supportMessage, setSupportMessage,
+  supportLoading, supportHasMore, loadMoreSupportTickets, loadMoreSupportMessages,
+  loadSupportTickets, notify, openSupportTicket, supportStatusLabel,
   supportCategoryLabel,
 }) {
   const selected = supportTickets.find((ticket) => Number(ticket.id) === Number(supportSelectedTicketId));
@@ -37,33 +16,21 @@ export default function SupportPage({
   const messageCount = selected?.messages?.length || 0;
 
   useEffect(() => {
-    const lastMessage = conversationRef.current?.lastElementChild;
-    if (lastMessage) conversationRef.current?.scrollTo({ top: conversationRef.current.scrollHeight, behavior: 'smooth' });
+    if (!selected) return;
+    const conversation = conversationRef.current;
+    if (conversation) conversation.scrollTo({ top: conversation.scrollHeight, behavior: 'smooth' });
   }, [supportSelectedTicketId, messageCount]);
 
+  const closeConversation = () => {
+    setSupportSelectedTicketId(null);
+    setSupportReplyDraft('');
+  };
+
   return (
-    <div className={selected ? 'support-screen support-screen-chat' : 'support-screen'}>
+    <div className="support-screen">
       <PageHeader eyebrow="ПОМОЩЬ И ПОДДЕРЖКА" title="Техподдержка" subtitle="Задайте вопрос команде Bendor-X и следите за ответами здесь."/>
-      {!initData ? <TelegramGate/> : <div className={selected ? 'support-page support-page-chat' : 'support-page'}>
-        {selected ? <>
-          <button className="pub-back-link support-back-link" onClick={() => { setSupportSelectedTicketId(null); setSupportReplyDraft(''); }}><ArrowLeft size={16}/> Все обращения</button>
-          <section className="support-ticket-hero">
-            <div><span className="support-ticket-number">ОБРАЩЕНИЕ №{selected.id}</span><h2>{selected.subject}</h2><p>{supportCategoryLabel(selected.category)}</p></div>
-            <span className={'support-status support-status-' + selected.status}>{supportStatusLabel(selected.status)}</span>
-          </section>
-          <div className="support-conversation" ref={conversationRef}>
-            {selected.messages_has_more && <button type="button" className="text-action support-history-more" onClick={()=>loadMoreSupportMessages(selected.id)}>Загрузить предыдущие сообщения</button>}
-            {(selected.messages || []).map((message) => <article className={'support-message ' + (message.sender_role === 'staff' ? 'support-message-staff' : 'support-message-user')} key={message.id}>
-              <div className="support-message-meta"><b>{message.sender_role === 'staff' ? (message.sender_name || 'Техподдержка Bendor-X') : 'Вы'}</b><time>{message.created_at ? new Date(message.created_at).toLocaleString('ru-RU') : ''}</time></div>
-              <p>{message.body}</p>
-            </article>)}
-          </div>
-          {['resolved','closed'].includes(selected.status) && <div className="support-resolved-note">Обращение отмечено как решённое. Если вопрос остался, отправьте новое сообщение — мы откроем обращение повторно.</div>}
-          <form className="support-reply-form" onSubmit={replySupportTicket}>
-            <textarea value={supportReplyDraft} onChange={(e)=>setSupportReplyDraft(e.target.value)} rows={3} maxLength={4000} placeholder="Напишите сообщение или уточнение…"/>
-            <div><small>{supportReplyDraft.length}/4000</small><button className="primary-button" type="submit" disabled={supportSending || supportReplyDraft.trim().length < 2}>{supportSending ? <LoaderCircle className="spin" size={15}/> : <Send size={15}/>} Отправить</button></div>
-          </form>
-        </> : <>
+      {!initData ? <TelegramGate/> : <>
+        <div className="support-page">
           <div className="support-intro-card"><span className="support-intro-icon"><Headset size={22}/></span><div><b>Мы на связи</b><p>Опишите проблему или задайте вопрос. Ответ команды появится в этом разделе, а о новом ответе мы дополнительно уведомим Вас.</p></div></div>
           <button className="support-new-button" onClick={()=>setSupportCreateOpen(!supportCreateOpen)}><Plus size={17}/>{supportCreateOpen ? 'Скрыть форму' : 'Создать обращение'}</button>
           {supportCreateOpen && <form className="support-create-form" onSubmit={createSupportTicket}>
@@ -84,8 +51,30 @@ export default function SupportPage({
               <span className={'support-status support-status-' + ticket.status}>{supportStatusLabel(ticket.status)}</span><ChevronRight size={17}/>
             </button>)}</div> : <EmptyState text="Пока обращений нет. Если нужна помощь, создай первое обращение."/>}
           {!supportLoading && supportHasMore && <button type="button" className="secondary-button support-load-more" onClick={loadMoreSupportTickets}>Загрузить ещё обращения</button>}
-        </>}
-      </div>}
+        </div>
+
+        {selected && <div className="modal-backdrop support-ticket-modal-backdrop support-user-ticket-backdrop" onClick={closeConversation}>
+          <section className="detail-modal support-ticket-dialog support-user-ticket-dialog" role="dialog" aria-modal="true" aria-label={'Обращение '+selected.id} onClick={e=>e.stopPropagation()}>
+            <button type="button" className="modal-close" onClick={closeConversation} aria-label="Закрыть"><X size={18}/></button>
+            <div className="support-admin-detail-head">
+              <div><span className="support-ticket-number">ОБРАЩЕНИЕ №{selected.id}</span><h2>{selected.subject}</h2><small>{supportCategoryLabel(selected.category)}</small></div>
+              <span className={'support-status support-status-'+selected.status}>{supportStatusLabel(selected.status)}</span>
+            </div>
+            {['resolved','closed'].includes(selected.status) && <div className="support-resolved-note support-user-resolved-note">Обращение отмечено как решённое. Если вопрос остался, отправьте новое сообщение — мы откроем обращение повторно.</div>}
+            <div className="support-conversation support-admin-conversation" ref={conversationRef}>
+              {selected.messages_has_more && <button type="button" className="text-action support-history-more" onClick={()=>loadMoreSupportMessages(selected.id)}>Загрузить предыдущие сообщения</button>}
+              {(selected.messages || []).map((message) => <article className={'support-message ' + (message.sender_role === 'staff' ? 'support-message-staff' : 'support-message-user')} key={message.id}>
+                <div className="support-message-meta"><b>{message.sender_role === 'staff' ? (message.sender_name || 'Техподдержка Bendor-X') : 'Вы'}</b><time>{message.created_at ? new Date(message.created_at).toLocaleString('ru-RU') : ''}</time></div>
+                <p>{message.body}</p>
+              </article>)}
+            </div>
+            <form className="support-reply-form support-user-reply-form" onSubmit={replySupportTicket}>
+              <textarea value={supportReplyDraft} onChange={(e)=>setSupportReplyDraft(e.target.value)} rows={3} maxLength={4000} placeholder="Напишите сообщение или уточнение…"/>
+              <div><small>{supportReplyDraft.length}/4000</small><button className="primary-button" type="submit" disabled={supportSending || supportReplyDraft.trim().length < 2}>{supportSending ? <LoaderCircle className="spin" size={15}/> : <Send size={15}/>} Отправить</button></div>
+            </form>
+          </section>
+        </div>}
+      </>}
     </div>
   );
 }
