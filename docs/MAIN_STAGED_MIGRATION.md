@@ -134,3 +134,6 @@
 ### Текущий этап: уведомление об административном добавлении баннера
 
 При удалении баннера уже вызывается sendAdminReport("promotion_removed", ...) в supabase/functions/api/index.ts. При создании в promotion_admin_create после успешного INSERT отчёт не отправляется. Исправление ограничить добавлением симметричного sendAdminReport("promotion_added", ...) с названием сообщества, ID, слотом, сроком, флагом замещения, данными администратора и датой МСК. Ошибка доставки отчёта не должна отменять создание баннера. Не менять UI, слот-аллокатор, оплату и пользовательские уведомления. После тестов/build остановиться; deployment Edge Function отдельно согласовать.
+
+
+**Deployment status:** Supabase production Edge Function `api` deployed successfully as active version `138` after user approval. Verified the deployed source contains `sendAdminReport("promotion_added", ...)`. Ready for manual Telegram Mini App verification; no database changes were made.
