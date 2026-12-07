@@ -62,7 +62,7 @@ test('support actions preserve existing API contracts and loading states', async
   assert.match(actions, /check\(\);/);
   assert.match(actions, /isStaff \? api\('support_admin_list'/);
   assert.match(app, /supportTickets=\{supportTickets\}/);
-  assert.match(app, /supportAdminOpen=|<SupportAdminModal open=\{supportAdminOpen\}/);
+  assert.match(app, /<SupportAdminModal[^>]*open=\{supportAdminOpen\}/s);
 });
 
 test('support workflow is no longer implemented by the root App or legacy utility factories', async () => {
