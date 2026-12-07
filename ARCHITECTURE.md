@@ -1,6 +1,6 @@
 # Bendor-X — карта архитектуры проекта
 
-> Документ описывает фактическую структуру ветки `main` на момент проверки: **commit `5c722283925c7cd0b25efad5d8f48047ab35f352`** (`Fix line breaks in category Telegram alerts`, 2026-12-04 19:36 UTC).
+> Документ описывает фактическую структуру ветки `main` и обновляется по мере поэтапного выделения функций. Проверенные детали SQL и production Supabase отмечены отдельно в соответствующих разделах.
 >
 > Это рабочая карта зависимостей для сопровождения и безопасных изменений. Она не означает, что все сценарии уже прошли ручное тестирование внутри Telegram.
 
@@ -41,11 +41,12 @@ Bendor-X — Telegram Mini App для поиска и продвижения Tel
 Файл `.github/workflows/pages.yml`:
 1. запускается при push в `main` или вручную;
 2. использует Node.js 22;
-3. выполняет `npm install` и `npm run build`;
-4. проверяет `dist/index.html`, `dist/config.js` и путь assets;
-5. публикует `dist/` в GitHub Pages.
+3. устанавливает зависимости;
+4. выполняет regression tests через `npm test`;
+5. собирает production app через `npm run build`;
+6. проверяет production output и публикует `dist/` в GitHub Pages.
 
-В `package.json` сейчас есть только scripts `dev` и `build`; отдельного тестового или lint-скрипта нет.
+В `package.json` есть scripts `dev`, `test` (встроенный Node.js test runner) и `build`; отдельного lint-скрипта нет.
 
 `.github/workflows/gpt-preview.yml` относится к отдельной preview-ветке `GPT-version-2-auto-card-background`, не к production-деплою `main`.
 
@@ -55,7 +56,7 @@ Bendor-X — Telegram Mini App для поиска и продвижения Tel
 
 ### Центральный координатор
 
-`src/App.jsx` — главный координатор приложения (около 1 500 строк на проверенном commit). Здесь пока сосредоточены:
+`src/App.jsx` — главный координатор приложения. Здесь пока сосредоточены:
 - большая часть React state и refs;
 - Telegram-контекст, initData и роли;
 - Supabase client и общий API helper;
@@ -76,6 +77,7 @@ Bendor-X — Telegram Mini App для поиска и продвижения Tel
 | `src/constants/app.js` | роли сотрудников, категории жалоб, статусы, темы карточек |
 | `src/hooks/useHomeData.js` | производные списки главной: сортировка, промо-слайды, доступные для рулетки сообщества, избранное и голоса |
 | `src/hooks/useStaffActions.js` | загрузка списка сотрудников, поиск и изменение роли |
+| `src/features/rating/useLeaderboard.js` | состояние рейтинга и загрузка данных через существующий RPC `tx_leaderboard` |
 | `src/styles.css` | глобальные стили всех страниц, карточек, модалок, адаптивности и анимаций |
 
 ### Компоненты страниц
@@ -86,7 +88,7 @@ Bendor-X — Telegram Mini App для поиска и продвижения Tel
 | `src/components/CatalogPage.jsx` | каталог, фильтр категорий, поиск, переключение боты/сообщества |
 | `src/components/CategorySubscriptionsPage.jsx` | подписки пользователя на уведомления по категориям |
 | `src/components/AddCommunityPage.jsx` | форма добавления, выбор подключённого Telegram-чата, загрузка превью |
-| `src/components/RatingPage.jsx` | рейтинг и переключатели типа/метрики/периода |
+| `src/components/RatingPage.jsx` | интерфейс рейтинга и переключатели типа/метрики/периода; данные и загрузчик передаются из `src/features/rating/useLeaderboard.js` |
 | `src/components/ProfilePage.jsx` | профиль и переходы в пользовательские разделы |
 | `src/components/MyPublicationsPage.jsx` | публикации пользователя |
 | `src/components/MyVotesPage.jsx` | сообщества, за которые пользователь голосовал |
@@ -480,7 +482,7 @@ Telegram `my_chat_member` → webhook → `bot_connected_chats` → `my_connecte
 | `HomePage` | `PromotionCarousel`, `CommunityCard`, `communityCardProps`, `promotionSlides`, `setPromotionOpen`, `surpriseState`, `startSurprise`, refs рулетки, поиск, `loadPublic`, `notify`, `homeCommunities` | Главная, рекламный carousel, случайное сообщество, поиск |
 | `CatalogPage` | категории и фильтры, `selectCatalogCategory`, `query/setQuery`, `loadPublic`, `notify`, `filtered`, `CommunityCard`, `communityCardProps` | Каталог, категории, фильтрация и поиск |
 | `AddCommunityPage` | `add/setAdd`, `submitCommunity`, подключённые чаты, выбор приватного chat ID, Telegram preview refs/loading, image file/preview, категории | Добавление сообщества/бота, выбор подключённого чата, получение Telegram-данных и загрузка изображения |
-| `RatingPage` | вид рейтинга, метрика, период, загрузка/данные leaderboard, `openCommunity`, категории и форматирование | Рейтинг сообществ и ботов |
+| `RatingPage` | интерфейс рейтинга; состояние и `loadLeaderboard` находятся в `src/features/rating/useLeaderboard.js`; `openCommunity`, категории и форматирование остаются в App | Рейтинг сообществ и ботов |
 | `PublicationAnalyticsPage` | выбранная публикация, статистика и loading, `setTab`, `openTelegram`, `openPromoPostForCommunity`, `openEditPublication` | Детальная аналитика публикации, переход в Telegram, рекламный пост, редактирование |
 
 ### Общие props карточки сообщества
