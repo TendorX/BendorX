@@ -188,10 +188,9 @@ export default function App() {
   const [adminEditReason, setAdminEditReason] = useState('');
   const supportState = useSupportState();
   const {
-    supportTickets, setSupportTickets,
-    supportUnread, setSupportUnread, supportHasMore,
-    supportAdminUnread, setSupportAdminUnread, supportAdminHasMore,
-    supportLoading, setSupportLoading,
+    supportTickets, supportUnread, supportHasMore,
+    supportAdminUnread, supportAdminHasMore,
+    supportLoading,
     supportCreateOpen, setSupportCreateOpen,
     supportSubject, setSupportSubject,
     supportCategory, setSupportCategory,
@@ -199,7 +198,7 @@ export default function App() {
     supportReplyDraft, setSupportReplyDraft,
     supportSelectedTicketId, setSupportSelectedTicketId,
     supportSending, setSupportSending,
-    supportAdminTickets, setSupportAdminTickets,
+    supportAdminTickets,
     supportAdminSelectedId, setSupportAdminSelectedId,
     supportAdminOpen, setSupportAdminOpen,
     supportAdminView, setSupportAdminView,
