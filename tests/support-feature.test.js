@@ -135,7 +135,7 @@ test('support admin can contact the ticket author through Telegram', async () =>
     read('../src/utils/telegramNavigationActions.js'),
     read('../supabase/migrations/20261207165725_support_paged_lists.sql'),
   ]);
-  assert.match(modal, /openTelegramUser\?\.\(ticket\.user_username,ticket\.user_tid\)/);
+  assert.match(modal, /openTelegramUser\?\.\(ticket\.user_username,\s*ticket\.user_tid\)/);
   assert.match(modal, /Связаться/);
   assert.match(app, /openTelegramUser=\{openTelegramUser\}/);
   assert.match(navigation, /const openTelegramUser = \(username, userId\)/);
