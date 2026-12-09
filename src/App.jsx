@@ -928,7 +928,7 @@ export default function App() {
     });
     const reveal = window.setTimeout(() => {
       setSurpriseState((current) => current.phase === 'spinning' ? { ...current, phase: 'revealed', animate: true } : current);
-    }, 4500);
+    }, 3300);
     return () => { window.cancelAnimationFrame(frame); window.clearTimeout(reveal); };
   }, [surpriseState.phase, surpriseState.item]);
   useEffect(() => {
@@ -1010,8 +1010,8 @@ export default function App() {
       catch { surprisePopupRef.current = null; }
     }
     const winner = surpriseCommunities[Math.floor(Math.random() * surpriseCommunities.length)];
-    const winnerIndex = 35;
-    const track = Array.from({ length: 42 }, () => surpriseCommunities[Math.floor(Math.random() * surpriseCommunities.length)]);
+    const winnerIndex = 24;
+    const track = Array.from({ length: 30 }, () => surpriseCommunities[Math.floor(Math.random() * surpriseCommunities.length)]);
     track[winnerIndex] = winner;
     setSurpriseState({ phase: 'spinning', item: winner, track, winnerIndex, animate: false, stopOffset: 0 });
   };
