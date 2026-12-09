@@ -60,13 +60,15 @@ export default function SupportPage({
               <div><span className="support-ticket-number">ОБРАЩЕНИЕ №{selected.id}</span><h2>{selected.subject}</h2><small>{supportCategoryLabel(selected.category)}</small></div>
               <span className={'support-status support-status-'+selected.status}>{supportStatusLabel(selected.status)}</span>
             </div>
-            {['resolved','closed'].includes(selected.status) && <div className="support-resolved-note support-user-resolved-note">Обращение отмечено как решённое. Если вопрос остался, отправьте новое сообщение — мы откроем обращение повторно.</div>}
-            <div className="support-conversation support-admin-conversation" ref={conversationRef}>
-              {selected.messages_has_more && <button type="button" className="text-action support-history-more" onClick={()=>loadMoreSupportMessages(selected.id)}>Загрузить предыдущие сообщения</button>}
-              {(selected.messages || []).map((message) => <article className={'support-message ' + (message.sender_role === 'staff' ? 'support-message-staff' : 'support-message-user')} key={message.id}>
-                <div className="support-message-meta"><b>{message.sender_role === 'staff' ? (message.sender_name || 'Техподдержка Bendor-X') : 'Вы'}</b><time>{message.created_at ? new Date(message.created_at).toLocaleString('ru-RU') : ''}</time></div>
-                <p>{message.body}</p>
-              </article>)}
+            <div className="support-user-chat-body">
+              {['resolved','closed'].includes(selected.status) && <div className="support-resolved-note support-user-resolved-note">Обращение отмечено как решённое. Если вопрос остался, отправьте новое сообщение — мы откроем обращение повторно.</div>}
+              <div className="support-conversation support-admin-conversation" ref={conversationRef}>
+                {selected.messages_has_more && <button type="button" className="text-action support-history-more" onClick={()=>loadMoreSupportMessages(selected.id)}>Загрузить предыдущие сообщения</button>}
+                {(selected.messages || []).map((message) => <article className={'support-message ' + (message.sender_role === 'staff' ? 'support-message-staff' : 'support-message-user')} key={message.id}>
+                  <div className="support-message-meta"><b>{message.sender_role === 'staff' ? (message.sender_name || 'Техподдержка Bendor-X') : 'Вы'}</b><time>{message.created_at ? new Date(message.created_at).toLocaleString('ru-RU') : ''}</time></div>
+                  <p>{message.body}</p>
+                </article>)}
+              </div>
             </div>
             <form className="support-reply-form support-user-reply-form" onSubmit={replySupportTicket}>
               <textarea value={supportReplyDraft} onChange={(e)=>setSupportReplyDraft(e.target.value)} rows={3} maxLength={4000} placeholder="Напишите сообщение или уточнение…"/>
