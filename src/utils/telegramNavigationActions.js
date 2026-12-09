@@ -18,23 +18,30 @@ export function createTelegramNavigationActions({ tg, notify, api, initData }) {
     openTelegram(target);
   };
 
-  const openTelegramUser = (username, userId) => {
+  const openTelegramUser = async (username, userId, ticketId) => {
     const cleanUsername = String(username || '').trim().replace(/^@/, '');
     if (cleanUsername) {
-      const link = `https://t.me/${cleanUsername}`;
+      const link = 'https://t.me/' + cleanUsername;
       try {
-        // Hand the user profile URL to the device browser so Android can
-        // resolve the t.me universal link to the installed Telegram app.
-        if (tg?.openLink) tg.openLink(link);
-        else if (tg?.openTelegramLink) tg.openTelegramLink(link);
+        // t.me links must use Telegram's dedicated Mini App method.
+        if (tg?.openTelegramLink) tg.openTelegramLink(link);
         else window.open(link, '_blank', 'noopener,noreferrer');
       } catch {
         notify('Не удалось открыть Telegram-профиль. Попробуй ещё раз.');
       }
       return;
     }
+    if (userId && ticketId) {
+      try {
+        await api('support_admin_contact', { ticket_id: ticketId });
+        notify('Ссылка на профиль отправлена в чат администрации. Открой её там, чтобы перейти к автору обращения.');
+      } catch (error) {
+        notify(error?.message || 'Не удалось отправить ссылку на профиль в чат администрации.');
+      }
+      return;
+    }
     if (userId) {
-      notify('У пользователя нет публичного username. Открытие профиля по Telegram ID из Mini App не поддерживается.');
+      notify('Не удалось определить обращение для отправки ссылки на профиль.');
       return;
     }
     notify('У отправителя нет доступной ссылки на Telegram.');
