@@ -140,9 +140,23 @@ test('support admin can contact the ticket author through Telegram', async () =>
   assert.match(app, /openTelegramUser=\{openTelegramUser\}/);
   assert.match(navigation, /const openTelegramUser = \(username, userId\)/);
   assert.match(navigation, /if \(cleanUsername\)\s*\{\s*openTelegram\(cleanUsername\)/);
-  assert.match(navigation, /tg:\/\/user\?id=/);
-  assert.match(navigation, /window\.open\(deepLink, '_blank'\)/);
-  assert.doesNotMatch(navigation, /window\.location\.href = `tg:/);
+  assert.match(navigation, /notify\('У пользователя нет публичного username/);
+  assert.doesNotMatch(navigation, /tg:\/\/user\?id=/);
+  assert.match(app, /<SupportAdminModal api=\{api\}/);
+  assert.match(modal, /api\('support_admin_contact', \{ ticket_id: ticket\.id \}\)/);
+  assert.match(modal, /Ссылка на профиль отправлена в чат администрации/);
+  assert.match(modal, /onClick=\{\(\)=>contactAuthor\(ticket\)\}/);
   assert.match(listMigration, /t\.user_tid/);
   assert.match(listMigration, /p\.username as user_username/);
+});
+
+test('support contact fallback sends an ID-only author link through a Telegram bot inline button', async () => {
+  const api = await read('../supabase/functions/api/index.ts');
+  assert.match(api, /case "support_admin_contact"/);
+  assert.match(api, /\["master_admin","admin","moderator"\]\.includes\(actor\.role\)/);
+  assert.match(api, /from\("support_tickets"\)[\s\S]*?select\("id,user_tid,subject"\)/);
+  assert.match(api, /from\("profiles"\)[\s\S]*?select\("username"\)/);
+  assert.match(api, /reply_markup:[\s\S]*?inline_keyboard:[\s\S]*?url: profileUrl/);
+  assert.match(api, /"tg:\/\/user\?id="/);
+  assert.match(api, /BENDORX_ADMIN_CHAT_ID/);
 });
