@@ -141,7 +141,7 @@ test('support admin ticket contact requests the Telegram ID button for the selec
   assert.ok(navigation.includes('const requestSupportAuthorContact = async (userId, ticketId) =>'));
   assert.ok(navigation.includes("api('support_admin_contact', { ticket_id: targetTicketId })"));
   assert.ok(navigation.includes('Ссылка отправлена в чат администрации'));
-  const supportHandler = navigation.slice(navigation.indexOf('const requestSupportAuthorContact = async'), navigation.indexOf('\\n\\n  return {'));
+  const supportHandler = navigation.slice(navigation.indexOf('const requestSupportAuthorContact = async'), navigation.indexOf('  return { openTelegram'));
   assert.ok(!supportHandler.includes('https://t.me/user?id='));
 });
 
