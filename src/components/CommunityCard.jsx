@@ -23,7 +23,7 @@ export default function CommunityCard({
     <article className={`community-card ${compact ? 'compact' : ''} ${featured ? 'featured-promotion-card' : ''} card-theme-${cardThemes.some((theme) => theme.id === item.card_theme) ? item.card_theme : 'default'} ${item.card_emoji ? 'has-card-emoji' : ''} ${imageUrl ? 'community-card-art' : ''}`} style={imageUrl ? { '--community-art': `url("${imageUrl}")` } : undefined}>
       {item.card_emoji && <div className="community-emoji-pattern" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <span key={i} className={`emoji-mark emoji-mark-${i + 1}`}>{item.card_emoji}</span>)}</div>}
       <button className="community-main" onClick={() => featured ? onOpenCommunity(item) : item.is_external_promotion ? onOpenTelegram(item.link || item.username) : onOpenCommunity(item)}>
-        {imageUrl ? <img className="avatar" src={imageUrl} alt="" /> : <div className="avatar fallback">{(item.title || '?').slice(0, 1).toUpperCase()}</div>}
+        {imageUrl ? <img className="avatar" src={imageUrl} alt="" loading={featured ? 'eager' : 'lazy'} decoding="async" /> : <div className="avatar fallback">{(item.title || '?').slice(0, 1).toUpperCase()}</div>}
         <span className="community-copy">
           <strong>{item.title}</strong>
           {badge && <span className="community-card-badge">{badge}</span>}
