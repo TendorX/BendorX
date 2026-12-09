@@ -128,9 +128,19 @@ test('mobile user support ticket uses separate header, scroll body and composer 
 });
 
 
-test('support admin ticket detail does not render a contact button', async () => {
-  const modal = await read('../src/components/SupportAdminModal.jsx');
-  assert.doesNotMatch(modal, /Связаться|support-contact-button|contactAuthor|contactSending/);
+test('support admin ticket contact button opens the exact author Telegram profile', async () => {
+  const [modal, app, navigation] = await Promise.all([
+    read('../src/components/SupportAdminModal.jsx'),
+    read('../src/App.jsx'),
+    read('../src/utils/telegramNavigationActions.js'),
+  ]);
+  assert.match(modal, /Связаться/);
+  assert.match(modal, /openTelegramUser\\(ticket\\.user_username,ticket\\.user_tid\\)/);
+  assert.match(modal, /disabled=\\{!ticket\\.user_username && !ticket\\.user_tid\\}/);
+  assert.match(app, /<SupportAdminModal[^>]*openTelegramUser=\\{openTelegramUser\\}/s);
+  assert.match(navigation, /if \\(cleanUsername\\) \\{[\\s\\S]*?openTelegram\\(cleanUsername\\)/);
+  assert.match(navigation, /if \\(tg\\?\\.openTelegramLink\\) tg\\.openTelegramLink\\(link\\)/);
+  assert.match(navigation, /Telegram ID из Mini App не поддерживается/);
 });
 
 test('support contact fallback sends an ID-only author link through a Telegram bot inline button', async () => {
