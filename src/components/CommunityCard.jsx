@@ -1,7 +1,7 @@
 import React from 'react';
 import { ThumbsUp, Flame } from 'lucide-react';
 
-export default function CommunityCard({
+function CommunityCard({
   item,
   compact = false,
   badge = '',
@@ -51,3 +51,5 @@ export default function CommunityCard({
     </article>
   );
 }
+
+export default React.memo(CommunityCard);
