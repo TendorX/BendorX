@@ -2787,3 +2787,74 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
     resize:none!important;
   }
 }
+
+
+/* User support chat: three strictly separated rows (header / scrollable body / composer). */
+@media(max-width:560px){
+  .support-user-ticket-backdrop{
+    inset:0 0 calc(68px + env(safe-area-inset-bottom)) 0!important;
+    padding:8px 8px 6px!important;
+  }
+  .support-user-ticket-dialog{
+    display:grid!important;
+    grid-template-rows:auto minmax(0,1fr) auto!important;
+    gap:0!important;
+    min-height:0!important;
+    height:100%!important;
+    max-height:100%!important;
+    overflow:hidden!important;
+  }
+  .support-user-ticket-dialog>.support-admin-detail-head{
+    min-height:0!important;
+    flex:none!important;
+  }
+  .support-user-ticket-dialog .support-user-chat-body{
+    display:flex!important;
+    flex-direction:column!important;
+    min-height:0!important;
+    overflow:hidden!important;
+  }
+  .support-user-ticket-dialog .support-user-resolved-note{
+    flex:0 0 auto!important;
+    margin:8px 12px!important;
+  }
+  .support-user-ticket-dialog .support-admin-conversation{
+    flex:1 1 0!important;
+    min-height:0!important;
+    max-height:none!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    margin:0!important;
+    padding:12px!important;
+    overscroll-behavior:contain!important;
+    -webkit-overflow-scrolling:touch;
+  }
+  .support-user-ticket-dialog .support-user-reply-form{
+    display:grid!important;
+    grid-template-rows:auto auto!important;
+    flex:none!important;
+    min-height:0!important;
+    margin:0 10px 8px!important;
+    padding:10px!important;
+  }
+  .support-user-ticket-dialog .support-user-reply-form textarea{
+    display:block!important;
+    width:100%!important;
+    min-width:0!important;
+    min-height:64px!important;
+    max-height:104px!important;
+    margin:0!important;
+    resize:none!important;
+  }
+  .support-user-ticket-dialog .support-user-reply-form>div{
+    min-width:0!important;
+    flex-wrap:nowrap!important;
+    align-items:center!important;
+  }
+  .support-user-ticket-dialog .support-user-reply-form .primary-button{
+    flex:0 0 auto!important;
+    min-height:38px!important;
+    padding:9px 12px!important;
+    white-space:nowrap!important;
+  }
+}
