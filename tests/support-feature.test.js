@@ -128,23 +128,33 @@ test('mobile user support ticket uses separate header, scroll body and composer 
 });
 
 
-test('support admin ticket contact button opens the author Telegram profile directly by ID', async () => {
+test('support admin ticket contact requests the Telegram ID button for the selected ticket', async () => {
   const [modal, app, navigation] = await Promise.all([
     read('../src/components/SupportAdminModal.jsx'),
     read('../src/App.jsx'),
     read('../src/utils/telegramNavigationActions.js'),
   ]);
   assert.ok(modal.includes('Связаться'));
-  assert.ok(modal.includes('openTelegramUser(ticket.user_tid)'));
+  assert.ok(modal.includes('requestSupportAuthorContact(ticket.user_tid,ticket.id)'));
   assert.ok(modal.includes('disabled={!ticket.user_tid}'));
-  assert.ok(app.includes('openTelegramUser={openTelegramUser}'));
-  assert.match(navigation, /const openTelegramUser = \(userId\) =>/);
-  assert.match(navigation, /https:\/\/t\.me\/user\?id=/);
-  assert.match(navigation, /if \(tg\?\.openTelegramLink\) tg\.openTelegramLink\(profileLink\)/);
-  assert.doesNotMatch(navigation, /support_admin_contact/);
-  assert.doesNotMatch(navigation, /Запрос на связь отправлен/);
+  assert.ok(app.includes('requestSupportAuthorContact={requestSupportAuthorContact}'));
+  assert.match(navigation, /const requestSupportAuthorContact = async \\(userId, ticketId\\) =>/);
+  assert.match(navigation, /api\\('support_admin_contact', \\{ ticket_id: targetTicketId \\}\\)/);
+  assert.ok(navigation.includes('Ссылка отправлена в чат администрации'));
+  assert.doesNotMatch(navigation, /https:\\/\\/t\\.me\\/user\\?id=/);
 });
 
-
-
-
+test('support contact API sends the Telegram ID inline button and reports privacy restrictions', async () => {
+  const api = await read('../supabase/functions/api/index.ts');
+  const start = api.indexOf('case "support_admin_contact"');
+  const end = api.indexOf('case "support_admin_conversation"', start);
+  assert.ok(start >= 0 && end > start, 'support contact API action must exist');
+  const action = api.slice(start, end);
+  assert.match(action, /\["master_admin","admin","moderator"\]\.includes\(actor\.role\)/);
+  assert.match(action, /from\("support_tickets"\)[\s\S]*?select\("id,user_tid"\)/);
+  assert.match(action, /url:\s*"tg:\/\/user\?id="/);
+  assert.match(action, /BENDORX_ADMIN_CHAT_ID/);
+  assert.match(action, /BUTTON_USER_PRIVACY_RESTRICTED/);
+  assert.match(action, /Telegram ограничил открытие профиля этого автора настройками приватности/);
+  assert.doesNotMatch(action, /select\("username"\)|https:\/\/t\.me\//);
+});
