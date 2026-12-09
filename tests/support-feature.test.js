@@ -140,9 +140,12 @@ test('support admin ticket contact button opens the exact author Telegram profil
   assert.ok(modal.includes('disabled={!ticket.user_username && !ticket.user_tid}'));
   assert.ok(app.includes('openTelegramUser={openTelegramUser}'));
   assert.ok(navigation.includes('const link = `https://t.me/${cleanUsername}`'));
-  assert.ok(navigation.includes('tg.openLink(link)'));
   assert.ok(navigation.includes('tg.openTelegramLink(link)'));
-  assert.ok(navigation.includes('Telegram ID из Mini App не поддерживается'));
+  assert.ok(!navigation.includes('tg.openLink(link)'));
+  assert.ok(navigation.includes("api('support_admin_contact', { ticket_id: ticketId })"));
+  assert.ok(navigation.includes('Ссылка на профиль отправлена в чат администрации'));
+  assert.ok(modal.includes('openTelegramUser(ticket.user_username,ticket.user_tid,ticket.id)'));
+  assert.ok(modal.includes('contactingTicketId === ticket.id'));
 });
 
 test('support contact fallback sends an ID-only author link through a Telegram bot inline button', async () => {
