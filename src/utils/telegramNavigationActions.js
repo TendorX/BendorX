@@ -11,10 +11,11 @@ export function createTelegramNavigationActions({ tg, notify, api, initData }) {
     else window.open(link, '_blank', 'noopener,noreferrer');
   };
 
-  const openCommunityTelegram = async (item) => {
+  const openCommunityTelegram = (item) => {
     const target = item?.link || item?.username;
     if (!target) return notify('У сообщества нет доступной ссылки Telegram.');
-    try { if (initData) await api('click', { id: item.id }); } catch {}
+    // Не ждём статистику клика: Telegram открывается сразу после нажатия.
+    if (initData && item?.id) api('click', { id: item.id }).catch(() => {});
     openTelegram(target);
   };
 
