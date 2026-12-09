@@ -25,9 +25,7 @@ export function createTelegramNavigationActions({ tg, notify, api, initData }) {
       return;
     }
     if (userId) {
-      const deepLink = `tg://user?id=${encodeURIComponent(String(userId))}`;
-      const opened = window.open(deepLink, '_blank');
-      if (!opened) notify('Не удалось открыть Telegram. У автора нет username — попробуй связаться с ним по Telegram ID вручную.');
+      notify('У пользователя нет публичного username. Открытие профиля по Telegram ID из Mini App не поддерживается.');
       return;
     }
     notify('У отправителя нет доступной ссылки на Telegram.');
