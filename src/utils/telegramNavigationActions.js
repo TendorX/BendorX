@@ -21,7 +21,16 @@ export function createTelegramNavigationActions({ tg, notify, api, initData }) {
   const openTelegramUser = (username, userId) => {
     const cleanUsername = String(username || '').trim().replace(/^@/, '');
     if (cleanUsername) {
-      openTelegram(cleanUsername);
+      const link = `https://t.me/${cleanUsername}`;
+      try {
+        // Hand the user profile URL to the device browser so Android can
+        // resolve the t.me universal link to the installed Telegram app.
+        if (tg?.openLink) tg.openLink(link);
+        else if (tg?.openTelegramLink) tg.openTelegramLink(link);
+        else window.open(link, '_blank', 'noopener,noreferrer');
+      } catch {
+        notify('Не удалось открыть Telegram-профиль. Попробуй ещё раз.');
+      }
       return;
     }
     if (userId) {
