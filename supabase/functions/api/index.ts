@@ -2924,6 +2924,56 @@ Deno.serve(async (req: Request) => {
         const message=cleanText(body.message,4000);
         if(message.length<2) throw new ApiError(400,"Напиши ответ.");
         data=await rpc("tx_support_admin_reply",{p_tid:tid,p_ticket_id:ticketId,p_message:message});
+        if (data?.should_notify_user === true) {
+          try {
+            const { data: recipient, error: recipientError } = await db
+              .from("support_tickets")
+              .select("user_tid")
+              .eq("id",ticketId)
+              .maybeSingle();
+            const recipientTid = Number(recipient?.user_tid);
+            if (recipientError || !Number.isSafeInteger(recipientTid) || recipientTid <= 0) {
+              console.warn("Support Telegram notification skipped: recipient lookup failed", {
+                ticketId,
+                code: recipientError?.code ?? "INVALID_RECIPIENT",
+              });
+            } else {
+              const telegramResponse = await fetch(`https://api.telegram.org/bot${verifiedBotToken}/sendMessage`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  chat_id: recipientTid,
+                  text: "Вам ответила техподдержка.\\n\\nОткройте Bendor-X, чтобы прочитать ответ.",
+                  reply_markup: {
+                    inline_keyboard: [[{
+                      text: "Открыть Bendor-X",
+                      web_app: { url: "https://tendorx.github.io/BendorX/" },
+                    }]],
+                  },
+                  disable_web_page_preview: true,
+                }),
+              });
+              const telegramResult = await telegramResponse.json().catch(() => null);
+              if (!telegramResponse.ok || telegramResult?.ok !== true) {
+                console.warn("Support Telegram notification delivery failed", {
+                  ticketId,
+                  status: telegramResponse.status,
+                  errorCode: telegramResult?.error_code ?? null,
+                });
+              } else {
+                console.info("Support Telegram notification sent", {
+                  ticketId,
+                  messageId: telegramResult.result?.message_id ?? null,
+                });
+              }
+            }
+          } catch (notificationError) {
+            console.warn("Support Telegram notification failed without affecting the reply", {
+              ticketId,
+              error: notificationError instanceof Error ? notificationError.message : "unknown",
+            });
+          }
+        }
         break;
       }
 
