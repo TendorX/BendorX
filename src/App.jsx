@@ -670,9 +670,9 @@ export default function App() {
   }, [loadPublic, initData, loadMe, isStaff, loadAdmin]);
 
   const { changeVote, changeFavorite, openCommunity } = useMemo(() => createCommunityInteractionActions({
-    api, initData, votedIds, setMe, setVoteNoticeIds, notify, reloadEverything,
+    api, initData, votedIds, setMe, setVoteNoticeIds, notify, loadPublic,
     loadMe, favoriteIds, setDetails,
-  }), [api, initData, votedIds, notify, reloadEverything, loadMe, favoriteIds]);
+  }), [api, initData, votedIds, notify, loadPublic, loadMe, favoriteIds]);
 
 
 
