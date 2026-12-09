@@ -140,7 +140,7 @@ test('support admin ticket contact button opens the author Telegram profile dire
   assert.ok(app.includes('openTelegramUser={openTelegramUser}'));
   assert.match(navigation, /const openTelegramUser = \(userId\) =>/);
   assert.match(navigation, /tg:\/\/user\?id=/);
-  assert.match(navigation, /tg\?\.openTelegramLink\(profileLink\)/);
+  assert.match(navigation, /if \(tg\?\.openTelegramLink\) tg\.openTelegramLink\(profileLink\)/);
   assert.doesNotMatch(navigation, /support_admin_contact/);
   assert.doesNotMatch(navigation, /Запрос на связь отправлен/);
 });
