@@ -128,7 +128,7 @@ test('mobile user support ticket uses separate header, scroll body and composer 
 });
 
 
-test('support admin can open the ticket author Telegram profile from the conversation', async () => {
+test('support admin can contact the ticket author through Telegram', async () => {
   const [modal, app, navigation, listMigration] = await Promise.all([
     read('../src/components/SupportAdminModal.jsx'),
     read('../src/App.jsx'),
@@ -136,7 +136,7 @@ test('support admin can open the ticket author Telegram profile from the convers
     read('../supabase/migrations/20261207165725_support_paged_lists.sql'),
   ]);
   assert.match(modal, /openTelegramUser\?\.\(ticket\.user_username,ticket\.user_tid\)/);
-  assert.match(modal, /Открыть профиль и написать/);
+  assert.match(modal, /Связаться/);
   assert.match(app, /openTelegramUser=\{openTelegramUser\}/);
   assert.match(navigation, /const openTelegramUser = \(username, userId\)/);
   assert.match(navigation, /if \(username\)\s*\{\s*openTelegram\(username\)/);
