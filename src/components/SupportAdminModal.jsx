@@ -1,10 +1,11 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Check, ChevronRight, ExternalLink, Headset, LoaderCircle, RefreshCw, Send, X } from 'lucide-react';
 import { EmptyState } from './AppStates.jsx';
 import { supportStatusLabel, supportCategoryLabel } from '../utils/support.js';
 
 export default function SupportAdminModal({ open, selectedId, setSelectedId, setOpen, replyDraft, setReplyDraft, unread, view, setView, tickets, hasMore, loadMoreTickets, loadMoreMessages, refreshTickets, notify, openTicket, openTelegramUser, canManage, replyTicket, sending, setStatus }) {
   const conversationRef = useRef(null);
+  const [contactingTicketId, setContactingTicketId] = useState(null);
   const selectedTicket = tickets.find(ticket => Number(ticket.id) === Number(selectedId));
   const messageCount = selectedTicket?.messages?.length || 0;
   useEffect(() => {
@@ -38,7 +39,7 @@ export default function SupportAdminModal({ open, selectedId, setSelectedId, set
         <section className="detail-modal support-ticket-dialog" role="dialog" aria-modal="true" aria-label={'Обращение '+ticket.id} onClick={e=>e.stopPropagation()}>
           <button type="button" className="modal-close" onClick={closeTicket} aria-label="Закрыть"><X size={18}/></button>
           <div className="support-admin-detail-head"><div><span className="support-ticket-number">ОБРАЩЕНИЕ №{ticket.id}</span><h2>{ticket.subject}</h2><small>{ticket.user_name}{ticket.user_username?' · @'+ticket.user_username:''} · {supportCategoryLabel(ticket.category)}</small></div><span className={'support-status support-status-'+ticket.status}>{supportStatusLabel(ticket.status)}</span></div>
-          <button type="button" className="secondary-button support-user-profile-link" disabled={!ticket.user_username && !ticket.user_tid} onClick={event=>{event.preventDefault();event.stopPropagation();openTelegramUser(ticket.user_username,ticket.user_tid);}}><ExternalLink size={15}/> Связаться</button>
+          <button type="button" className="secondary-button support-user-profile-link" disabled={(!ticket.user_username && !ticket.user_tid) || contactingTicketId === ticket.id} onClick={async event=>{event.preventDefault();event.stopPropagation();setContactingTicketId(ticket.id);try{await openTelegramUser(ticket.user_username,ticket.user_tid,ticket.id);}finally{setContactingTicketId(null);}}}><ExternalLink size={15}/> {contactingTicketId === ticket.id ? 'Отправляем…' : 'Связаться'}</button>
           <div className="support-conversation support-admin-conversation" ref={conversationRef}>{ticket.messages_has_more && <button type="button" className="text-action support-history-more" onClick={()=>loadMoreMessages(ticket.id)}>Загрузить предыдущие сообщения</button>}{(ticket.messages||[]).map(message=><article className={'support-message '+(message.sender_role==='staff'?'support-message-staff':'support-message-user')} key={message.id}><div className="support-message-meta"><b>{message.sender_name || (message.sender_role==='staff'?'Техподдержка':ticket.user_name)}</b><time>{new Date(message.created_at).toLocaleString('ru-RU')}</time></div><p>{message.body}</p></article>)}</div>
           {canManage ? <>
             {ticket.status === 'in_progress' ? (
