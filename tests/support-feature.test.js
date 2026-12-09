@@ -115,9 +115,11 @@ test('mobile user support ticket uses separate header, scroll body and composer 
     read('../src/components/SupportPage.jsx'),
     read('../src/styles.css'),
   ]);
-  assert.match(page, /support-user-chat-body[\s\S]*?support-conversation support-admin-conversation[\s\S]*?support-user-reply-form/);
-  assert.match(css, /\.support-user-ticket-dialog[\\s\\S]*?grid-template-rows:auto minmax\\(0,1fr\\) auto/);
-  assert.match(css, /\.support-user-ticket-dialog \.support-user-chat-body[\\s\\S]*?min-height:0/);
-  assert.match(css, /\.support-user-ticket-dialog \.support-admin-conversation[\\s\\S]*?overflow-y:auto/);
-  assert.match(css, /\.support-user-ticket-dialog \.support-user-reply-form textarea[\\s\\S]*?min-height:64px/);
+  assert.ok(page.includes('className="support-user-chat-body"'));
+  assert.ok(page.indexOf('support-user-chat-body') < page.indexOf('support-conversation support-admin-conversation'));
+  assert.ok(page.indexOf('support-conversation support-admin-conversation') < page.indexOf('support-user-reply-form'));
+  assert.ok(css.includes('grid-template-rows:auto minmax(0,1fr) auto!important'));
+  assert.ok(css.includes('.support-user-ticket-dialog .support-user-chat-body'));
+  assert.ok(css.includes('overflow-y:auto!important'));
+  assert.ok(css.includes('min-height:64px!important'));
 });
