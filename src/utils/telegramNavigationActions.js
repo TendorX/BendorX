@@ -18,17 +18,15 @@ export function createTelegramNavigationActions({ tg, notify, api, initData }) {
     openTelegram(target);
   };
 
-  const openTelegramUser = async (_username, userId, ticketId) => {
-    if (userId && ticketId) {
-      try {
-        await api('support_admin_contact', { ticket_id: ticketId });
-        notify('Запрос на связь отправлен в чат администрации. Открой сообщение бота и нажми «Открыть профиль автора».');
-      } catch (error) {
-        notify(error?.message || 'Не удалось отправить запрос на связь с автором обращения.');
-      }
+  const openTelegramUser = (userId) => {
+    const targetId = Number(userId);
+    if (!Number.isSafeInteger(targetId) || targetId <= 0) {
+      notify('Не удалось определить Telegram ID автора обращения.');
       return;
     }
-    notify('Не удалось определить автора или номер обращения для связи.');
+    const profileLink = 'tg://user?id=' + encodeURIComponent(String(targetId));
+    if (tg?.openTelegramLink) tg.openTelegramLink(profileLink);
+    else window.open(profileLink, '_blank', 'noopener,noreferrer');
   };
 
   return { openTelegram, openCommunityTelegram, openTelegramUser };
