@@ -86,9 +86,12 @@ test('user and staff support conversations scroll to the latest message', async 
     read('../src/components/SupportAdminModal.jsx'),
   ]);
 
-  assert.match(page, /useRef\(null\)/);
-  assert.match(page, /const conversation = conversationRef\.current;\s*if \(conversation\) conversation\.scrollTo\(\{ top: conversation\.scrollHeight, behavior: 'smooth' \}\)/);
-  assert.match(page, /supportSelectedTicketId, messageCount/);
+  assert.match(page, /useLayoutEffect\(\(\) =>/);
+  assert.match(page, /conversation\.scrollTop = conversation\.scrollHeight/);
+  assert.match(page, /olderMessagesPrepended/);
+  assert.match(page, /previous\.scrollTop \+ \(conversation\.scrollHeight - previous\.scrollHeight\)/);
+  assert.doesNotMatch(page, /scrollTo\(\{ top: conversation\.scrollHeight, behavior: 'smooth' \}\)/);
+  assert.match(page, /supportSelectedTicketId, messageCount, firstMessageId, lastMessageId/);
   assert.match(page, /support-user-ticket-backdrop/);
   assert.match(page, /support-user-ticket-dialog/);
   assert.match(page, /support-user-reply-form/);

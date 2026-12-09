@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import { ArrowLeft, LoaderCircle, Send, Headset, Plus, RefreshCw, ChevronRight, X } from 'lucide-react';
 
 export default function SupportPage({
@@ -13,13 +13,45 @@ export default function SupportPage({
 }) {
   const selected = supportTickets.find((ticket) => Number(ticket.id) === Number(supportSelectedTicketId));
   const conversationRef = useRef(null);
-  const messageCount = selected?.messages?.length || 0;
+  const previousConversationRef = useRef({
+    ticketId: null, firstMessageId: null, lastMessageId: null, scrollHeight: 0, scrollTop: 0,
+  });
+  const messages = selected?.messages || [];
+  const messageCount = messages.length;
+  const firstMessageId = messages[0]?.id ?? null;
+  const lastMessageId = messages[messages.length - 1]?.id ?? null;
 
-  useEffect(() => {
-    if (!selected) return;
+  useLayoutEffect(() => {
     const conversation = conversationRef.current;
-    if (conversation) conversation.scrollTo({ top: conversation.scrollHeight, behavior: 'smooth' });
-  }, [supportSelectedTicketId, messageCount]);
+    if (!selected || !conversation) {
+      previousConversationRef.current = {
+        ticketId: null, firstMessageId: null, lastMessageId: null, scrollHeight: 0, scrollTop: 0,
+      };
+      return;
+    }
+
+    const previous = previousConversationRef.current;
+    const openingAnotherTicket = Number(previous.ticketId) !== Number(supportSelectedTicketId);
+    const olderMessagesPrepended = !openingAnotherTicket
+      && previous.firstMessageId !== firstMessageId
+      && previous.lastMessageId === lastMessageId;
+
+    if (openingAnotherTicket || (previous.lastMessageId !== lastMessageId && !olderMessagesPrepended)) {
+      // Place the latest message before the browser paints; no visible top-to-bottom scroll.
+      conversation.scrollTop = conversation.scrollHeight;
+    } else if (olderMessagesPrepended) {
+      // Keep the reader at the same message when an older page is inserted above.
+      conversation.scrollTop = previous.scrollTop + (conversation.scrollHeight - previous.scrollHeight);
+    }
+
+    previousConversationRef.current = {
+      ticketId: Number(supportSelectedTicketId),
+      firstMessageId,
+      lastMessageId,
+      scrollHeight: conversation.scrollHeight,
+      scrollTop: conversation.scrollTop,
+    };
+  }, [supportSelectedTicketId, messageCount, firstMessageId, lastMessageId, selected]);
 
   const closeConversation = () => {
     setSupportSelectedTicketId(null);
