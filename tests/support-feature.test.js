@@ -128,28 +128,24 @@ test('mobile user support ticket uses separate header, scroll body and composer 
 });
 
 
-test('support admin ticket contact button opens the exact author Telegram profile', async () => {
+test('support admin ticket contact button opens the author Telegram profile directly by ID', async () => {
   const [modal, app, navigation] = await Promise.all([
     read('../src/components/SupportAdminModal.jsx'),
     read('../src/App.jsx'),
     read('../src/utils/telegramNavigationActions.js'),
   ]);
   assert.ok(modal.includes('Связаться'));
-  assert.ok(modal.includes('openTelegramUser(ticket.user_username,ticket.user_tid,ticket.id)'));
-  assert.ok(modal.includes('event.preventDefault();event.stopPropagation()'));
-  assert.ok(modal.includes('disabled={(!ticket.user_username && !ticket.user_tid) || contactingTicketId === ticket.id}'));
+  assert.ok(modal.includes('openTelegramUser(ticket.user_tid)'));
+  assert.ok(modal.includes('disabled={!ticket.user_tid}'));
   assert.ok(app.includes('openTelegramUser={openTelegramUser}'));
-  assert.ok(navigation.includes("api('support_admin_contact', { ticket_id: ticketId })"));
-  const contactHandler = navigation.slice(navigation.indexOf('const openTelegramUser = async'), navigation.indexOf('\n\n  return {'));
-  assert.doesNotMatch(contactHandler, /https:\/\/t\.me\//);
-  assert.doesNotMatch(contactHandler, /openTelegramLink/);
-  assert.ok(navigation.includes('Запрос на связь отправлен в чат администрации'));
-  assert.ok(navigation.includes('const openTelegramUser = async (_username, userId, ticketId)'));
-  assert.ok(!navigation.includes('https://t.me/'));
-  
-  assert.ok(modal.includes('openTelegramUser(ticket.user_username,ticket.user_tid,ticket.id)'));
-  assert.ok(modal.includes('contactingTicketId === ticket.id'));
+  assert.match(navigation, /const openTelegramUser = \(userId\) =>/);
+  assert.match(navigation, /tg:\/\/user\?id=/);
+  assert.match(navigation, /tg\?\.openTelegramLink\(profileLink\)/);
+  assert.doesNotMatch(navigation, /support_admin_contact/);
+  assert.doesNotMatch(navigation, /Запрос на связь отправлен/);
 });
+
+
 
 test('support contact prefers Telegram ID and falls back to username when privacy blocks the ID link', async () => {
   const api = await read('../supabase/functions/api/index.ts');
