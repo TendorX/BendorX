@@ -79,6 +79,7 @@ export default function App() {
   const [homeExitArmed, setHomeExitArmed] = useState(false);
   const [showCatalogTopButton, setShowCatalogTopButton] = useState(false);
   const publicRequestIdRef = useRef(0);
+  const previousTabRef = useRef(tab);
   useEffect(() => {
     // При переходе на другой раздел открываем его с начала страницы.
     window.scrollTo(0, 0);
@@ -456,12 +457,13 @@ export default function App() {
   }, [query, category, sort]);
 
   const openHome = () => {
+    const wasHome = tab === 'home';
     setTab('home');
     setQuery('');
     setCategory('all');
     setCategoryQuery('');
     setSort('top');
-    loadPublic({ query: '', category: 'all', sort: 'top' });
+    if (wasHome) loadPublic({ query: '', category: 'all', sort: 'top' });
   };
 
   const openCategories = () => {
@@ -473,10 +475,13 @@ export default function App() {
     loadPublic({ query: '', category: 'all', sort: 'top' });
   };
 
-  // При каждом возврате на главную загружаем полный каталог,
-  // чтобы выбранная в разделе категорий тема не оставалась активным фильтром.
+  // Загружаем каталог только при реальном переходе на главную.
+  // Первичную загрузку уже выполняет refresh(), а повторный клик по главной
+  // обрабатывается непосредственно в openHome().
   useEffect(() => {
-    if (tab !== 'home') return;
+    const previousTab = previousTabRef.current;
+    previousTabRef.current = tab;
+    if (tab !== 'home' || previousTab === 'home') return;
     loadPublic({ query, category: 'all', sort: 'top' }).catch((err) => notify(err.message));
   }, [tab]);
 
@@ -1336,7 +1341,7 @@ export default function App() {
     <div className="app-shell">
       <HolidayEffects />
       <header className="topbar"><button className="brand" onClick={openHome} aria-label="Bendor-X — главная"><span className="brand-mark" aria-hidden="true"><b>B</b><i>X</i></span><span className="brand-name">Bendor<span className="brand-suffix"><span className="brand-hyphen">-</span><span className="brand-x">X</span></span><small>TELEGRAM DISCOVERY</small></span></button><div className="topbar-actions"><button className="icon-button" onClick={()=>setSearchOpen(!searchOpen)} aria-label="Поиск"><Search size={18}/></button></div></header>
-      {searchOpen && <div className="global-search"><Search size={18}/><input autoFocus value={query} onChange={(e)=>setQuery(e.target.value)} onKeyDown={(e)=>{if(e.key==='Enter'){const value=e.currentTarget.value;setQuery(value);setTab('home');setCategory('all');setSort('top');loadPublic({query:value,category:'all',sort:'top'}).catch(err=>notify(err.message));setSearchOpen(false);}}} placeholder="Найти сообщество…"/><button onClick={()=>setSearchOpen(false)}><X size={17}/></button></div>}
+      {searchOpen && <div className="global-search"><Search size={18}/><input autoFocus value={query} onChange={(e)=>setQuery(e.target.value)} onKeyDown={(e)=>{if(e.key==='Enter'){const value=e.currentTarget.value;const wasHome=tab==='home';setQuery(value);setTab('home');setCategory('all');setSort('top');if(wasHome)loadPublic({query:value,category:'all',sort:'top'}).catch(err=>notify(err.message));setSearchOpen(false);}}} placeholder="Найти сообщество…"/><button onClick={()=>setSearchOpen(false)}><X size={17}/></button></div>}
       <main className="main-content">
         {error && <div className="error-banner"><span>{error}</span><button onClick={()=>refresh()}><RefreshCw size={15}/> Повторить</button></div>}
         {appContent}
