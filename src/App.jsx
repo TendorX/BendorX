@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import HolidayEffects from './components/HolidayEffects.jsx';
+import HolidayEffects from './components/common/HolidayEffects.jsx';
 import { createClient } from '@supabase/supabase-js';
 import {
   Activity, ArrowLeft, ArrowRight, ArrowUp, Bell, Bookmark, Check, Headset, Flag,
