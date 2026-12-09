@@ -52,7 +52,14 @@ test('staff reply is atomically guarded by in_progress and shared across permitt
   const [api, sql] = await Promise.all([apiText(), migrationText()]);
   const start = api.indexOf('case "support_admin_reply":');
   const end = api.indexOf('case "support_mark_read":', start);
-  assert.match(api.slice(start, end), /rpc\("tx_support_admin_reply"/);
+  const route = api.slice(start, end);
+  assert.match(route, /rpc\("tx_support_admin_reply"/);
+  assert.match(route, /data\?\.should_notify_user === true/);
+  assert.match(route, /\.select\("user_tid"\)/);
+  assert.match(route, /api\.telegram\.org\/bot.*\/sendMessage/);
+  assert.match(route, /Вам ответила техподдержка/);
+  assert.match(route, /web_app:\s*\{\s*url:/);
+  assert.match(route, /catch \(notificationError\)/);
   assert.match(sql, /role in \('master_admin','admin','moderator'\)/);
   assert.match(sql, /v_ticket\.status <> 'in_progress'/);
   assert.match(sql, /using errcode = 'TX409'/);
