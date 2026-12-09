@@ -2943,7 +2943,7 @@ Deno.serve(async (req: Request) => {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                   chat_id: recipientTid,
-                  text: "Вам ответила техподдержка.\\n\\nОткройте Bendor-X, чтобы прочитать ответ.",
+                  text: "Вам ответила техподдержка.\n\nОткройте Bendor-X, чтобы прочитать ответ.",
                   reply_markup: {
                     inline_keyboard: [[{
                       text: "Открыть Bendor-X",
