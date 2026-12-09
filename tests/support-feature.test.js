@@ -159,3 +159,13 @@ test('support contact API sends the Telegram ID inline button and reports privac
   assert.match(action, /Telegram ограничил открытие профиля этого автора настройками приватности/);
   assert.doesNotMatch(action, /select\("username"\)|https:\/\/t\.me\//);
 });
+
+
+test('support privacy error toast stays above every open support modal', async () => {
+  const css = await read('../src/styles.css');
+  const toastRule = css.match(/\.toast-message\s*\{([^}]*)\}/);
+  assert.ok(toastRule, 'global toast style must exist');
+  const zIndex = Number(toastRule[1].match(/z-index\s*:\s*(\d+)/)?.[1]);
+  assert.ok(Number.isFinite(zIndex) && zIndex > 100000, 'toast must stack above the highest application modal layer');
+  assert.match(toastRule[1], /pointer-events\s*:\s*none/);
+});
