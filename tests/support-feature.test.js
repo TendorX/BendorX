@@ -108,3 +108,16 @@ test('mobile user support chat keeps the composer above bottom navigation', asyn
   assert.match(css, /\.support-user-ticket-dialog \.support-user-reply-form[\s\S]*?flex:0 0 auto/);
   assert.doesNotMatch(css, /\.main-content:has\(\.support-screen-chat\)/);
 });
+
+
+test('mobile user support ticket uses separate header, scroll body and composer rows', async () => {
+  const [page, css] = await Promise.all([
+    read('../src/components/SupportPage.jsx'),
+    read('../src/styles.css'),
+  ]);
+  assert.match(page, /support-user-chat-body[\\s\\S]*?support-conversation support-admin-conversation[\\s\\S]*?support-user-reply-form/);
+  assert.match(css, /\.support-user-ticket-dialog[\\s\\S]*?grid-template-rows:auto minmax\\(0,1fr\\) auto/);
+  assert.match(css, /\.support-user-ticket-dialog \.support-user-chat-body[\\s\\S]*?min-height:0/);
+  assert.match(css, /\.support-user-ticket-dialog \.support-admin-conversation[\\s\\S]*?overflow-y:auto/);
+  assert.match(css, /\.support-user-ticket-dialog \.support-user-reply-form textarea[\\s\\S]*?min-height:64px/);
+});
