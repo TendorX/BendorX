@@ -2778,7 +2778,7 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
   .support-user-ticket-dialog .support-message-staff{align-self:flex-start}
   .support-user-ticket-dialog .support-user-reply-form{
     flex:0 0 auto!important;
-    margin:0 10px calc(8px + env(safe-area-inset-bottom))!important;
+    margin:0 10px 8px!important;
     padding:10px!important;
   }
   .support-user-ticket-dialog .support-user-reply-form textarea{
