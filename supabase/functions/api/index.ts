@@ -2848,13 +2848,8 @@ Deno.serve(async (req: Request) => {
         if (ticketError || !ticket) throw new ApiError(404,"Обращение не найдено.");
         const targetTid = positiveInteger(ticket.user_tid);
         if (!targetTid) throw new ApiError(400,"Не удалось определить Telegram ID автора обращения.");
-        const { data: author, error: authorError } = await db.from("profiles")
-          .select("username").eq("tid",targetTid).maybeSingle();
-        if (authorError) throw new ApiError(500,"Не удалось получить данные автора обращения.");
-        const username = cleanText(author?.username,32).replace(/^@/,"");
-        const profileUrl = username
-          ? "https://t.me/" + username
-          : "tg://user?id=" + encodeURIComponent(String(targetTid));
+        // Username может устареть или быть скрыт. Для связи используем стабильный Telegram ID.
+        const profileUrl = "tg://user?id=" + encodeURIComponent(String(targetTid));
         const adminChatId = (Deno.env.get("BENDORX_ADMIN_CHAT_ID") || "").trim();
         if (!adminChatId) throw new ApiError(503,"Не настроен чат администрации для отправки ссылки.");
         const telegramResponse = await fetch(`https://api.telegram.org/bot${verifiedBotToken}/sendMessage`, {
