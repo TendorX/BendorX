@@ -87,7 +87,7 @@ test('user and staff support conversations scroll to the latest message', async 
   ]);
 
   assert.match(page, /useRef\(null\)/);
-  assert.match(page, /lastElementChild;\s*if \(lastMessage\) conversationRef\.current\?\.scrollTo\(\{ top: conversationRef\.current\.scrollHeight, behavior: 'smooth' \}\)/);
+  assert.match(page, /const conversation = conversationRef\.current;\s*if \(conversation\) conversation\.scrollTo\(\{ top: conversation\.scrollHeight, behavior: 'smooth' \}\)/);
   assert.match(page, /supportSelectedTicketId, messageCount/);
   assert.match(page, /support-user-ticket-backdrop/);
   assert.match(page, /support-user-ticket-dialog/);
@@ -115,7 +115,7 @@ test('mobile user support ticket uses separate header, scroll body and composer 
     read('../src/components/SupportPage.jsx'),
     read('../src/styles.css'),
   ]);
-  assert.match(page, /support-user-chat-body[\\s\\S]*?support-conversation support-admin-conversation[\\s\\S]*?support-user-reply-form/);
+  assert.match(page, /support-user-chat-body[\s\S]*?support-conversation support-admin-conversation[\s\S]*?support-user-reply-form/);
   assert.match(css, /\.support-user-ticket-dialog[\\s\\S]*?grid-template-rows:auto minmax\\(0,1fr\\) auto/);
   assert.match(css, /\.support-user-ticket-dialog \.support-user-chat-body[\\s\\S]*?min-height:0/);
   assert.match(css, /\.support-user-ticket-dialog \.support-admin-conversation[\\s\\S]*?overflow-y:auto/);
