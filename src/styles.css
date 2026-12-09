@@ -2859,3 +2859,6 @@ body { min-width:320px; overflow-x:hidden; -webkit-text-size-adjust:100%; }
   }
 }
 
+/* Admin support contact button */
+.support-contact-button{display:inline-flex;align-items:center;justify-content:center;width:max-content;min-width:116px;min-height:42px;margin-top:7px;padding:10px 16px;border:1px solid var(--line);border-radius:11px;background:#252933;color:#e1e5ed;font-size:12px;font-weight:700;line-height:1.2;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.support-contact-button:active{background:#303744;transform:scale(.98)}
