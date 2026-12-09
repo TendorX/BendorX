@@ -137,6 +137,8 @@ test('support admin can contact the ticket author through Telegram', async () =>
   ]);
   assert.match(modal, /openTelegramUser\?\.\(ticket\.user_username,\s*ticket\.user_tid\)/);
   assert.match(modal, /Связаться/);
+  assert.match(modal, /className="secondary-button support-contact-button"/);
+  assert.doesNotMatch(modal, /support-user-profile-link/);
   assert.match(app, /openTelegramUser=\{openTelegramUser\}/);
   assert.match(navigation, /const openTelegramUser = \(username, userId\)/);
   assert.match(navigation, /if \(cleanUsername\)\s*\{\s*openTelegram\(cleanUsername\)/);
