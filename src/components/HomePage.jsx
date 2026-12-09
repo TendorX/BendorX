@@ -64,7 +64,7 @@ export default function HomePage({
         {query.trim() && <button className="text-action" onClick={()=>{setQuery('');loadPublic({query:'',category:'all',sort:'top'}).catch(err=>notify(err.message));}}>Очистить поиск <X size={14}/></button>}
       </div>
       {visibleCommunities.length
-        ? <div className="community-list">{visibleCommunities.map(item=><CommunityCard {...communityCardProps} key={item.id} item={item}/>)}</div>
+        ? <div className="community-list home-community-list">{visibleCommunities.map(item=><CommunityCard {...communityCardProps} key={item.id} item={item}/>)}</div>
         : <EmptyState text={query.trim() ? 'По этому запросу ничего не найдено. Попробуй другое название или @username.' : homeKind === 'bots' ? 'Пока нет одобренных ботов. После модерации они появятся здесь.' : 'Пока нет одобренных каналов и чатов. После модерации они появятся здесь.'}/>}
     </>
   );
