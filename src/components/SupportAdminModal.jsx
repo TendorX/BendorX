@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, ChevronRight, Headset, LoaderCircle, RefreshCw, Send, X } from 'lucide-react';
+import { Check, ChevronRight, ExternalLink, Headset, LoaderCircle, RefreshCw, Send, X } from 'lucide-react';
 import { EmptyState } from './AppStates.jsx';
 import { supportStatusLabel, supportCategoryLabel } from '../utils/support.js';
 
