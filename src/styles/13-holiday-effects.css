@@ -1,7 +1,8 @@
-/* Зимний эффект: лёгкий падающий снег без гирлянд и персонажей. */
+/* Зимний эффект: оптимизированный падающий снег. */
 .holiday-effects{position:fixed;inset:0;z-index:18;pointer-events:none;overflow:hidden;isolation:isolate}
 .holiday-snow{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.holiday-snowflake{position:absolute;top:-28px;display:block;color:rgba(244,249,255,.9);filter:drop-shadow(0 0 3px rgba(220,237,255,.38));animation:holiday-flake-fall linear infinite;will-change:transform}
+.holiday-snowflake{position:absolute;top:-28px;display:block;color:rgba(244,249,255,.9);animation:holiday-flake-fall linear infinite}
+.holiday-effects.is-paused .holiday-snowflake{animation-play-state:paused}
 @keyframes holiday-flake-fall{
   0%{transform:translate3d(0,-5vh,0) rotate(var(--snow-rotate));opacity:0}
   12%{opacity:.82}
@@ -9,8 +10,8 @@
   100%{transform:translate3d(var(--snow-drift),108vh,0) rotate(calc(var(--snow-rotate) + 220deg));opacity:0}
 }
 @media(max-width:600px){
-  .holiday-snowflake{filter:drop-shadow(0 0 2px rgba(220,237,255,.3))}
+  .holiday-snowflake:nth-child(n + 13){display:none}
 }
 @media(prefers-reduced-motion:reduce){
-  .holiday-snowflake{animation-duration:30s!important}
+  .holiday-effects{display:none!important}
 }

@@ -1,4 +1,6 @@
-const flakes = Array.from({ length: 30 }, (_, index) => ({
+import React, { memo, useEffect, useState } from 'react';
+
+const flakes = Array.from({ length: 20 }, (_, index) => ({
   left: `${(index * 37 + 11) % 100}%`,
   delay: `${-((index * 7) % 24)}s`,
   duration: `${18 + ((index * 13) % 17)}s`,
@@ -16,9 +18,21 @@ function Snowflake() {
   );
 }
 
-export default function HolidayEffects() {
+function HolidayEffects() {
+  const [isPageVisible, setIsPageVisible] = useState(true);
+
+  useEffect(() => {
+    const syncVisibility = () => {
+      setIsPageVisible(document.visibilityState === 'visible');
+    };
+
+    syncVisibility();
+    document.addEventListener('visibilitychange', syncVisibility);
+    return () => document.removeEventListener('visibilitychange', syncVisibility);
+  }, []);
+
   return (
-    <div className="holiday-effects" aria-hidden="true">
+    <div className={`holiday-effects${isPageVisible ? '' : ' is-paused'}`} aria-hidden="true">
       <div className="holiday-snow">
         {flakes.map((flake, index) => (
           <span
@@ -41,3 +55,5 @@ export default function HolidayEffects() {
     </div>
   );
 }
+
+export default memo(HolidayEffects);
