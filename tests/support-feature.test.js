@@ -161,7 +161,7 @@ test('support contact API sends the Telegram ID inline button and reports privac
 });
 
 
-test('support privacy error toast stays above every open support modal', async () => {
+test('support privacy restriction toast is layered above all application modals', async () => {
   const css = await read('../src/styles.css');
   const toastRule = css.match(/\.toast-message\s*\{([^}]*)\}/);
   assert.ok(toastRule, 'global toast style must exist');
