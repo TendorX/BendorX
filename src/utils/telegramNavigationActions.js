@@ -24,7 +24,7 @@ export function createTelegramNavigationActions({ tg, notify, api, initData }) {
       notify('Не удалось определить Telegram ID автора обращения.');
       return;
     }
-    const profileLink = 'tg://user?id=' + encodeURIComponent(String(targetId));
+    const profileLink = 'https://t.me/user?id=' + encodeURIComponent(String(targetId));
     if (tg?.openTelegramLink) tg.openTelegramLink(profileLink);
     else window.open(profileLink, '_blank', 'noopener,noreferrer');
   };
