@@ -141,6 +141,8 @@ test('support admin can contact the ticket author through Telegram', async () =>
   assert.match(navigation, /const openTelegramUser = \(username, userId\)/);
   assert.match(navigation, /if \(username\)\s*\{\s*openTelegram\(username\)/);
   assert.match(navigation, /tg:\/\/user\?id=/);
+  assert.match(navigation, /window\.open\(deepLink, '_blank'\)/);
+  assert.doesNotMatch(navigation, /window\.location\.href = `tg:/);
   assert.match(listMigration, /t\.user_tid/);
   assert.match(listMigration, /p\.username as user_username/);
 });
