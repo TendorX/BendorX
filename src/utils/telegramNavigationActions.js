@@ -21,7 +21,7 @@ export function createTelegramNavigationActions({ tg, notify, api, initData }) {
   const openTelegramUser = (userId) => {
     const targetId = Number(userId);
     if (!Number.isSafeInteger(targetId) || targetId <= 0) {
-      notify('Не удалось определить Telegram ID автора обращения.');
+      notify('Не удалось определить Telegram ID пользователя.');
       return;
     }
     const profileLink = 'https://t.me/user?id=' + encodeURIComponent(String(targetId));
@@ -29,5 +29,21 @@ export function createTelegramNavigationActions({ tg, notify, api, initData }) {
     else window.open(profileLink, '_blank', 'noopener,noreferrer');
   };
 
-  return { openTelegram, openCommunityTelegram, openTelegramUser };
+  const requestSupportAuthorContact = async (userId, ticketId) => {
+    const targetId = Number(userId);
+    const targetTicketId = Number(ticketId);
+    if (!Number.isSafeInteger(targetId) || targetId <= 0
+        || !Number.isSafeInteger(targetTicketId) || targetTicketId <= 0) {
+      notify('Не удалось определить автора или номер обращения для связи.');
+      return;
+    }
+    try {
+      await api('support_admin_contact', { ticket_id: targetTicketId });
+      notify('Ссылка отправлена в чат администрации. Открой сообщение бота и нажми «Открыть профиль автора».');
+    } catch (error) {
+      notify(error?.message || 'Не удалось отправить ссылку на профиль автора.');
+    }
+  };
+
+  return { openTelegram, openCommunityTelegram, openTelegramUser, requestSupportAuthorContact };
 }
