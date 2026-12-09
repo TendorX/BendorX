@@ -151,7 +151,7 @@ test('support admin ticket contact button opens the exact author Telegram profil
   assert.ok(modal.includes('contactingTicketId === ticket.id'));
 });
 
-test('support contact fallback sends an ID-only author link through a Telegram bot inline button', async () => {
+test('support contact prefers Telegram ID and falls back to username when privacy blocks the ID link', async () => {
   const api = await read('../supabase/functions/api/index.ts');
   assert.match(api, /case "support_admin_contact"/);
   assert.match(api, /\["master_admin","admin","moderator"\]\.includes\(actor\.role\)/);
