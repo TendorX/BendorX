@@ -137,7 +137,7 @@ test('support admin ticket contact button opens the exact author Telegram profil
   assert.ok(modal.includes('Связаться'));
   assert.ok(modal.includes('openTelegramUser(ticket.user_username,ticket.user_tid,ticket.id)'));
   assert.ok(modal.includes('event.preventDefault();event.stopPropagation()'));
-  assert.ok(modal.includes('disabled={!ticket.user_username && !ticket.user_tid}'));
+  assert.ok(modal.includes('disabled={(!ticket.user_username && !ticket.user_tid) || contactingTicketId === ticket.id}'));
   assert.ok(app.includes('openTelegramUser={openTelegramUser}'));
   assert.ok(navigation.includes("api('support_admin_contact', { ticket_id: ticketId })"));
   const contactHandler = navigation.slice(navigation.indexOf('const openTelegramUser = async'), navigation.indexOf('\n\n  return {'));
