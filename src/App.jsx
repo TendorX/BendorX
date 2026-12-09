@@ -663,16 +663,16 @@ export default function App() {
     if (tab === 'support') loadSupportTickets().catch((err) => notify(err.message));
   }, [tab, loadLeaderboard, loadSupportTickets, notify]);
 
-  const reloadEverything = async () => {
+  const reloadEverything = useCallback(async () => {
     await loadPublic();
     if (initData) await loadMe();
     if (isStaff) await loadAdmin();
-  };
+  }, [loadPublic, initData, loadMe, isStaff, loadAdmin]);
 
-  const { changeVote, changeFavorite, openCommunity } = createCommunityInteractionActions({
+  const { changeVote, changeFavorite, openCommunity } = useMemo(() => createCommunityInteractionActions({
     api, initData, votedIds, setMe, setVoteNoticeIds, notify, reloadEverything,
     loadMe, favoriteIds, setDetails,
-  });
+  }), [api, initData, votedIds, notify, reloadEverything, loadMe, favoriteIds]);
 
 
 
@@ -748,9 +748,9 @@ export default function App() {
     }
   };
 
-  const { openTelegram, openCommunityTelegram, openTelegramUser, requestSupportAuthorContact } = createTelegramNavigationActions({
+  const { openTelegram, openCommunityTelegram, openTelegramUser, requestSupportAuthorContact } = useMemo(() => createTelegramNavigationActions({
     tg, notify, api, initData,
-  });
+  }), [notify, api, initData]);
 
   const uploadAvatar = async () => {
     if (!imageFile) return '';
@@ -970,8 +970,22 @@ export default function App() {
     return edit ? { ...item, edit_status: edit.status, edit_reason: edit.reject_reason, edit_created_at: edit.created_at } : item;
   });
 
-  const avatarUrl = (item) => { const path = media[item.id] || item.avatar_path; return path ? `${CFG.url}/storage/v1/object/public/community-media/${path}` : ''; };
-  const communityCardProps = { cardThemes: CARD_THEMES, avatarUrl, categories, onOpenCommunity: openCommunity, onOpenTelegram: openTelegram, categoryNames, fmt, voteNoticeIds, votedIds, onVote: changeVote };
+  const avatarUrl = useCallback((item) => {
+    const path = media[item.id] || item.avatar_path;
+    return path ? `${CFG.url}/storage/v1/object/public/community-media/${path}` : '';
+  }, [media]);
+  const communityCardProps = useMemo(() => ({
+    cardThemes: CARD_THEMES,
+    avatarUrl,
+    categories,
+    onOpenCommunity: openCommunity,
+    onOpenTelegram: openTelegram,
+    categoryNames,
+    fmt,
+    voteNoticeIds,
+    votedIds,
+    onVote: changeVote,
+  }), [avatarUrl, categories, openCommunity, openTelegram, voteNoticeIds, votedIds, changeVote]);
 
   const PageHeader = ({ eyebrow, title, subtitle, action }) => {
     const showProfileBack = ['notifications', 'admin', 'support', 'suggestions', 'profile-publications', 'profile-votes', 'profile-favorites', 'publication-detail'].includes(tab);
