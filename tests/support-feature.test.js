@@ -156,8 +156,10 @@ test('support contact prefers Telegram ID and falls back to username when privac
   assert.match(api, /case "support_admin_contact"/);
   assert.match(api, /\["master_admin","admin","moderator"\]\.includes\(actor\.role\)/);
   assert.match(api, /from\("support_tickets"\)[\s\S]*?select\("id,user_tid,subject"\)/);
-  assert.match(api, /const profileUrl = "tg:\/\/user\?id=" \+ encodeURIComponent\(String\(targetTid\)\)/);
-  assert.doesNotMatch(api, /const profileUrl = username/);
+  assert.match(api, /sendContactLink\("tg:\/\/user\?id=" \+ encodeURIComponent\(String\(targetTid\)\)\)/);
+  assert.match(api, /BUTTON_USER_PRIVACY_RESTRICTED/);
+  assert.match(api, /sendContactLink\("https:\/\/t\.me\/" \+ username\)/);
+  assert.match(api, /select\("username"\)\.eq\("tid",targetTid\)/);
   assert.match(api, /reply_markup:[\s\S]*?inline_keyboard:[\s\S]*?url: profileUrl/);
   assert.match(api, /"tg:\/\/user\?id="/);
   assert.match(api, /BENDORX_ADMIN_CHAT_ID/);
