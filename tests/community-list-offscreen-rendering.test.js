@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
+// Keep the main feed and catalog on the same browser-native offscreen rendering contract.
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
 test('home and catalog keep the full ordered community list while deferring offscreen rendering', async () => {
