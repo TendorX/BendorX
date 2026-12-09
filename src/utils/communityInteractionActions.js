@@ -5,44 +5,64 @@ export function createCommunityInteractionActions({
   setMe,
   setVoteNoticeIds,
   notify,
-  reloadEverything,
+  loadPublic,
   loadMe,
   favoriteIds,
   setDetails,
 }) {
   const changeVote = async (id) => {
-    try {
-      if (!initData) return notify('Войди через Telegram, чтобы голосовать.');
-      const voteId = Number(id);
-      const removingVote = votedIds.has(voteId);
-      await api(removingVote ? 'unvote' : 'vote', { id });
-      setMe((current) => {
-        if (!current) return current;
-        const currentVotes = (current.voted || []).map(Number);
-        const nextVotes = removingVote
-          ? currentVotes.filter((value) => value !== voteId)
-          : [...new Set([...currentVotes, voteId])];
-        return { ...current, voted: nextVotes };
+    if (!initData) return notify('Войди через Telegram, чтобы голосовать.');
+    const voteId = Number(id);
+    const removingVote = votedIds.has(voteId);
+
+    // Сразу отражаем нажатие в интерфейсе; серверное подтверждение не блокирует UI.
+    setMe((current) => {
+      if (!current) return current;
+      const currentVotes = (current.voted || []).map(Number);
+      const nextVotes = removingVote
+        ? currentVotes.filter((value) => value !== voteId)
+        : [...new Set([...currentVotes, voteId])];
+      return { ...current, voted: nextVotes };
+    });
+    if (removingVote) {
+      setVoteNoticeIds((current) => {
+        const next = new Set(current);
+        next.delete(voteId);
+        return next;
       });
-      if (removingVote) {
+    } else {
+      setVoteNoticeIds((current) => new Set([...current, voteId]));
+      window.setTimeout(() => {
         setVoteNoticeIds((current) => {
           const next = new Set(current);
           next.delete(voteId);
           return next;
         });
-        notify('Голос отменён');
-      } else {
-        setVoteNoticeIds((current) => new Set([...current, voteId]));
-        window.setTimeout(() => {
-          setVoteNoticeIds((current) => {
-            const next = new Set(current);
-            next.delete(voteId);
-            return next;
-          });
-        }, 1000);
-      }
-      await reloadEverything();
-    } catch (err) { notify(err.message); }
+      }, 1000);
+    }
+
+    try {
+      await api(removingVote ? 'unvote' : 'vote', { id });
+      if (removingVote) notify('Голос отменён');
+      // Обновляем рейтинг в фоне: повторная загрузка профиля и админки не нужна.
+      loadPublic().catch(() => {});
+    } catch (err) {
+      // При ошибке сервера возвращаем прежнее состояние голоса.
+      setMe((current) => {
+        if (!current) return current;
+        const currentVotes = (current.voted || []).map(Number);
+        const nextVotes = removingVote
+          ? [...new Set([...currentVotes, voteId])]
+          : currentVotes.filter((value) => value !== voteId);
+        return { ...current, voted: nextVotes };
+      });
+      setVoteNoticeIds((current) => {
+        const next = new Set(current);
+        next.delete(voteId);
+        return next;
+      });
+      notify(err.message || 'Не удалось изменить голос');
+    }
   };
 
   const changeFavorite = async (id) => {
