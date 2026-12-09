@@ -48,7 +48,7 @@ test('user reply message, ticket status and quiet-period decision are one transa
   assert.match(sql, /update public\.support_tickets set status=v_new_status,updated_at=v_message\.created_at/);
 });
 
-test('staff reply is atomically guarded by in_progress and shared across permitted staff roles', async () => {
+test('staff reply is guarded by in_progress and sends a Telegram notice after the five-minute quiet period', async () => {
   const [api, sql] = await Promise.all([apiText(), migrationText()]);
   const start = api.indexOf('case "support_admin_reply":');
   const end = api.indexOf('case "support_mark_read":', start);
