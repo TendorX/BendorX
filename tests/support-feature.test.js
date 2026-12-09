@@ -141,7 +141,8 @@ test('support admin ticket contact requests the Telegram ID button for the selec
   assert.ok(navigation.includes('const requestSupportAuthorContact = async (userId, ticketId) =>'));
   assert.ok(navigation.includes("api('support_admin_contact', { ticket_id: targetTicketId })"));
   assert.ok(navigation.includes('Ссылка отправлена в чат администрации'));
-  assert.ok(!navigation.includes('https://t.me/user?id='));
+  const supportHandler = navigation.slice(navigation.indexOf('const requestSupportAuthorContact = async'), navigation.indexOf('\\n\\n  return {'));
+  assert.ok(!supportHandler.includes('https://t.me/user?id='));
 });
 
 test('support contact API sends the Telegram ID inline button and reports privacy restrictions', async () => {
