@@ -46,7 +46,7 @@ export default function HomePage({
           <div className="surprise-roulette-window" ref={surpriseWindowRef}>
             <div className="surprise-roulette-track" style={{ transform: surpriseState.animate ? `translateX(-${surpriseState.stopOffset || 0}px)` : 'translateX(0)' }}>
               {surpriseState.track.map((item, index) => <div ref={index === surpriseState.winnerIndex ? surpriseWinnerRef : undefined} className={"surprise-reel-item" + (index === surpriseState.winnerIndex ? " winner" : "")} key={index}>
-                {avatarUrl(item) ? <img src={avatarUrl(item)} alt=""/> : <span className="surprise-avatar-fallback">{(item.title || "?").slice(0,1).toUpperCase()}</span>}
+                {avatarUrl(item) ? <img src={avatarUrl(item)} alt="" loading="lazy" decoding="async"/> : <span className="surprise-avatar-fallback">{(item.title || "?").slice(0,1).toUpperCase()}</span>}
                 <b>{item.title || "Сообщество"}</b>
                 <small>{item.username && !String(item.username).startsWith('priv_') ? '@' + item.username : 'Закрытое сообщество'}</small>
               </div>)}
