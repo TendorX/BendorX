@@ -743,7 +743,7 @@ export default function App() {
     }
   };
 
-  const { openTelegram, openCommunityTelegram, openTelegramUser } = createTelegramNavigationActions({
+  const { openTelegram, openCommunityTelegram, openTelegramUser, requestSupportAuthorContact } = createTelegramNavigationActions({
     tg, notify, api, initData,
   });
 
@@ -1392,7 +1392,7 @@ export default function App() {
       />
       <RejectModal rejecting={rejecting} setRejecting={setRejecting} rejectReason={rejectReason} setRejectReason={setRejectReason} moderateEdit={moderateEdit} moderate={moderate}/>
       <ModerationActionModals reportActionItem={reportActionItem} setReportActionItem={setReportActionItem} reportActionChoice={reportActionChoice} setReportActionChoice={setReportActionChoice} reportActionReason={reportActionReason} setReportActionReason={setReportActionReason} resolveCommunityReport={resolveCommunityReport} communityAction={communityAction} setCommunityAction={setCommunityAction} communityActionReason={communityActionReason} setCommunityActionReason={setCommunityActionReason} communityActionSaving={communityActionSaving} submitCommunityAction={submitCommunityAction}/>
-      <SupportAdminModal hasMore={supportAdminHasMore} loadMoreTickets={loadMoreAdminSupportTickets} loadMoreMessages={loadMoreAdminSupportMessages} refreshTickets={loadAdminSupportTickets} open={supportAdminOpen} selectedId={supportAdminSelectedId} setSelectedId={setSupportAdminSelectedId} setOpen={setSupportAdminOpen} replyDraft={supportAdminReplyDraft} setReplyDraft={setSupportAdminReplyDraft} unread={supportAdminUnread} view={supportAdminView} setView={setSupportAdminView} tickets={supportAdminTickets} notify={notify} openTicket={openAdminSupportTicket} openTelegramUser={openTelegramUser} canManage={canManage} replyTicket={replyAdminSupportTicket} sending={supportAdminSending} setStatus={setAdminSupportStatus}/>
+      <SupportAdminModal hasMore={supportAdminHasMore} loadMoreTickets={loadMoreAdminSupportTickets} loadMoreMessages={loadMoreAdminSupportMessages} refreshTickets={loadAdminSupportTickets} open={supportAdminOpen} selectedId={supportAdminSelectedId} setSelectedId={setSupportAdminSelectedId} setOpen={setSupportAdminOpen} replyDraft={supportAdminReplyDraft} setReplyDraft={setSupportAdminReplyDraft} unread={supportAdminUnread} view={supportAdminView} setView={setSupportAdminView} tickets={supportAdminTickets} notify={notify} openTicket={openAdminSupportTicket} requestSupportAuthorContact={requestSupportAuthorContact} canManage={canManage} replyTicket={replyAdminSupportTicket} sending={supportAdminSending} setStatus={setAdminSupportStatus}/>
       <footer className="footer-note">Bendor-X · Каталог Telegram-сообществ</footer>
     </div>
   );
