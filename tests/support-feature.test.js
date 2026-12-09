@@ -128,26 +128,9 @@ test('mobile user support ticket uses separate header, scroll body and composer 
 });
 
 
-test('support admin can contact the ticket author through Telegram', async () => {
-  const [modal, app, navigation, listMigration] = await Promise.all([
-    read('../src/components/SupportAdminModal.jsx'),
-    read('../src/App.jsx'),
-    read('../src/utils/telegramNavigationActions.js'),
-    read('../supabase/migrations/20261207165725_support_paged_lists.sql'),
-  ]);
-  assert.match(modal, /openTelegramUser\?\.\(ticket\.user_username,\s*ticket\.user_tid\)/);
-  assert.match(modal, /Связаться/);
-  assert.match(modal, /className="secondary-button support-contact-button"/);
-  assert.match(app, /openTelegramUser=\{openTelegramUser\}/);
-  assert.match(navigation, /const openTelegramUser = \(username, userId\)/);
-  assert.match(navigation, /if \(cleanUsername\)\s*\{\s*openTelegram\(cleanUsername\)/);
-  assert.match(navigation, /notify\('У пользователя нет публичного username/);
-  assert.doesNotMatch(navigation, /tg:\/\/user\?id=/);
-  assert.match(app, /<SupportAdminModal api=\{api\}/);
-  assert.match(modal, /api\('support_admin_contact', \{ ticket_id: ticket\.id \}\)/);
-  assert.match(modal, /onClick=\{\(\)=>contactAuthor\(ticket\)\}/);
-  assert.match(listMigration, /t\.user_tid/);
-  assert.match(listMigration, /p\.username as user_username/);
+test('support admin ticket detail does not render a contact button', async () => {
+  const modal = await read('../src/components/SupportAdminModal.jsx');
+  assert.doesNotMatch(modal, /Связаться|support-contact-button|contactAuthor|contactSending/);
 });
 
 test('support contact fallback sends an ID-only author link through a Telegram bot inline button', async () => {
