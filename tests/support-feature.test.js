@@ -139,11 +139,12 @@ test('support admin ticket contact button opens the exact author Telegram profil
   assert.ok(modal.includes('event.preventDefault();event.stopPropagation()'));
   assert.ok(modal.includes('disabled={!ticket.user_username && !ticket.user_tid}'));
   assert.ok(app.includes('openTelegramUser={openTelegramUser}'));
-  assert.ok(navigation.includes('const link = `https://t.me/${cleanUsername}`'));
-  assert.ok(navigation.includes('tg.openTelegramLink(link)'));
-  assert.ok(!navigation.includes('tg.openLink(link)'));
   assert.ok(navigation.includes("api('support_admin_contact', { ticket_id: ticketId })"));
-  assert.ok(navigation.includes('Ссылка на профиль отправлена в чат администрации'));
+  assert.ok(navigation.includes('tg.openTelegramLink(link)') === false);
+  assert.ok(navigation.includes('Запрос на связь отправлен в чат администрации'));
+  assert.ok(navigation.includes('const openTelegramUser = async (_username, userId, ticketId)'));
+  assert.ok(!navigation.includes('https://t.me/'));
+  
   assert.ok(modal.includes('openTelegramUser(ticket.user_username,ticket.user_tid,ticket.id)'));
   assert.ok(modal.includes('contactingTicketId === ticket.id'));
 });
@@ -153,7 +154,8 @@ test('support contact fallback sends an ID-only author link through a Telegram b
   assert.match(api, /case "support_admin_contact"/);
   assert.match(api, /\["master_admin","admin","moderator"\]\.includes\(actor\.role\)/);
   assert.match(api, /from\("support_tickets"\)[\s\S]*?select\("id,user_tid,subject"\)/);
-  assert.match(api, /from\("profiles"\)[\s\S]*?select\("username"\)/);
+  assert.match(api, /const profileUrl = "tg:\/\/user\?id=" \+ encodeURIComponent\(String\(targetTid\)\)/);
+  assert.doesNotMatch(api, /const profileUrl = username/);
   assert.match(api, /reply_markup:[\s\S]*?inline_keyboard:[\s\S]*?url: profileUrl/);
   assert.match(api, /"tg:\/\/user\?id="/);
   assert.match(api, /BENDORX_ADMIN_CHAT_ID/);
