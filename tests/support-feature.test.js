@@ -92,7 +92,7 @@ test('user and staff support conversations scroll to the latest message', async 
   assert.match(page, /support-user-ticket-backdrop/);
   assert.match(page, /support-user-ticket-dialog/);
   assert.match(page, /support-user-reply-form/);
-  assert.match(page, /className="support-conversation" ref=\{conversationRef\}/);
+  assert.match(page, /className="support-conversation support-admin-conversation" ref=\{conversationRef\}/);
 
   assert.match(modal, /useRef\(null\)/);
   assert.match(modal, /lastElementChild;[\s\S]*?lastMessage\.scrollIntoView\(\{ behavior: 'smooth', block: 'end' \}\)/);
