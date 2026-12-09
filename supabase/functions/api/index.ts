@@ -2836,6 +2836,57 @@ Deno.serve(async (req: Request) => {
         break;
       }
 
+      case "support_admin_contact": {
+        const { data: actor, error: actorError } = await db.from("profiles")
+          .select("role,banned").eq("tid",tid).maybeSingle();
+        if (actorError || !actor || actor.banned || !["master_admin","admin","moderator"].includes(actor.role)) {
+          throw new ApiError(403,"Недостаточно прав.");
+        }
+
+        const ticketId = positiveInteger(body.ticket_id);
+        const { data: ticket, error: ticketError } = await db.from("support_tickets")
+          .select("id,user_tid").eq("id",ticketId).maybeSingle();
+        if (ticketError || !ticket) throw new ApiError(404,"Обращение не найдено.");
+
+        const targetTid = positiveInteger(ticket.user_tid);
+        if (!targetTid) throw new ApiError(400,"Не удалось определить Telegram ID автора обращения.");
+
+        const adminChatId = (Deno.env.get("BENDORX_ADMIN_CHAT_ID") || "").trim();
+        if (!adminChatId) throw new ApiError(503,"Не настроен чат администрации для отправки ссылки.");
+
+        const telegramResponse = await fetch(`https://api.telegram.org/bot${verifiedBotToken}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: adminChatId,
+            text: "Ссылка для связи с автором обращения №" + ticketId + ".",
+            disable_web_page_preview: true,
+            reply_markup: {
+              inline_keyboard: [[{
+                text: "Открыть профиль автора",
+                url: "tg://user?id=" + encodeURIComponent(String(targetTid)),
+              }]],
+            },
+          }),
+        });
+        const telegramResult = await telegramResponse.json().catch(() => null);
+        if (!telegramResponse.ok || telegramResult?.ok !== true) {
+          console.error("[SUPPORT CONTACT LINK DELIVERY FAILED]", {
+            ticketId,
+            status: telegramResponse.status,
+            errorCode: telegramResult?.error_code ?? null,
+            description: telegramResult?.description ?? null,
+          });
+          if (String(telegramResult?.description || "").includes("BUTTON_USER_PRIVACY_RESTRICTED")) {
+            throw new ApiError(409,"Telegram ограничил открытие профиля этого автора настройками приватности. Для этого обращения кнопка не сработает.");
+          }
+          throw new ApiError(502,"Telegram не смог отправить ссылку в чат администрации.");
+        }
+
+        data = { sent: true, ticket_id: ticketId };
+        break;
+      }
+
       case "support_admin_conversation": {
         const { data: actor, error: actorError } = await db.from("profiles")
           .select("role,banned").eq("tid",tid).maybeSingle();
