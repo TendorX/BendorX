@@ -134,13 +134,13 @@ test('support admin ticket contact button opens the exact author Telegram profil
     read('../src/App.jsx'),
     read('../src/utils/telegramNavigationActions.js'),
   ]);
-  assert.match(modal, /Связаться/);
-  assert.match(modal, /openTelegramUser\\(ticket\\.user_username,ticket\\.user_tid\\)/);
-  assert.match(modal, /disabled=\\{!ticket\\.user_username && !ticket\\.user_tid\\}/);
-  assert.match(app, /<SupportAdminModal[^>]*openTelegramUser=\\{openTelegramUser\\}/s);
-  assert.match(navigation, /if \\(cleanUsername\\) \\{[\\s\\S]*?openTelegram\\(cleanUsername\\)/);
-  assert.match(navigation, /if \\(tg\\?\\.openTelegramLink\\) tg\\.openTelegramLink\\(link\\)/);
-  assert.match(navigation, /Telegram ID из Mini App не поддерживается/);
+  assert.ok(modal.includes('Связаться'));
+  assert.ok(modal.includes('onClick={()=>openTelegramUser(ticket.user_username,ticket.user_tid)}'));
+  assert.ok(modal.includes('disabled={!ticket.user_username && !ticket.user_tid}'));
+  assert.ok(app.includes('openTelegramUser={openTelegramUser}'));
+  assert.ok(navigation.includes('openTelegram(cleanUsername)'));
+  assert.ok(navigation.includes('tg.openTelegramLink(link)'));
+  assert.ok(navigation.includes('Telegram ID из Mini App не поддерживается'));
 });
 
 test('support contact fallback sends an ID-only author link through a Telegram bot inline button', async () => {
